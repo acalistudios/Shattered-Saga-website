@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COMPANIONS, getCompanionForSkill, calculateCompanionSkillBonus } from './companions';
+import { COMPANIONS, getCompanionForSkill, calculateCompanionSkillBonus, getCompanionRollAssist } from './companions';
+import { ADVENTURES_LIST } from './adventures';
 import { SKILLS_LIST } from './gms';
 
 const validSkills = new Set(SKILLS_LIST.map(s => s.id));
@@ -49,5 +50,23 @@ describe('Companions & Teamwork System', () => {
     expect(calculateCompanionSkillBonus(activeCompanions, 'stealth')).toBe(1);
     expect(calculateCompanionSkillBonus(activeCompanions, 'arcane_shaping')).toBe(0);
     expect(calculateCompanionSkillBonus([], 'trapping')).toBe(0);
+  });
+
+  it('grants +1 on all rolls and +1 extra skill die on specialty skills, with valid originRooms', () => {
+    expect(getCompanionRollAssist([], 'stealth')).toEqual({ companion: null, flatBonus: 0, extraSkillDice: 0 });
+    const specialist = getCompanionRollAssist(['skritt_goblin'], 'stealth');
+    expect(specialist.flatBonus).toBe(1);
+    expect(specialist.extraSkillDice).toBe(1);
+    expect(specialist.companion.id).toBe('skritt_goblin');
+
+    const general = getCompanionRollAssist(['skritt_goblin'], 'arcane_shaping');
+    expect(general.flatBonus).toBe(1);
+    expect(general.extraSkillDice).toBe(0);
+    expect(general.companion.id).toBe('skritt_goblin');
+
+    for (const comp of COMPANIONS) {
+      const adv = ADVENTURES_LIST.find((a) => a.id === comp.adventureId);
+      expect(adv?.settings, `${comp.id} originRoom`).toContain(comp.originRoom);
+    }
   });
 });

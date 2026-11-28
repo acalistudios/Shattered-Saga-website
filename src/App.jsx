@@ -72,6 +72,7 @@ function App() {
     activeAdventureId,
     dynamicSuggestions,
     debugLog,
+    recruitCompanion,
     safetyState,
     createCharacter,
     sendPlayerAction,
@@ -1207,6 +1208,7 @@ function App() {
             clearDiceRollLog={clearDiceRollLog}
             dynamicSuggestions={dynamicSuggestions}
             debugLog={debugLog}
+            onRecruitCompanion={recruitCompanion}
           />
         )}
 

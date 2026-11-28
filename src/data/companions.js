@@ -7,6 +7,7 @@ export const COMPANIONS = [
     id: 'skritt_goblin',
     name: 'Skritt the Goblin Scout',
     adventureId: 'ashveil_keep',
+    originRoom: 'Great Hall',
     role: 'Vanguard Infiltrator & Trap-Disarmer',
     icon: '👺',
     skills: ['stealth', 'trapping', 'perception'],
@@ -29,6 +30,7 @@ export const COMPANIONS = [
     id: 'kaelen_miner',
     name: 'Kaelen Iron-Breaker',
     adventureId: 'saltblood_mines',
+    originRoom: 'Intake Cage',
     role: 'Freed Miner & Heavy Enforcer',
     icon: '⚒️',
     skills: ['heavy_weapons', 'athletics', 'smithing'],
@@ -51,6 +53,7 @@ export const COMPANIONS = [
     id: 'silas_hound',
     name: 'Silas the Timber-Hound',
     adventureId: 'blackroot_hollow',
+    originRoom: 'Webbed Root Gallery',
     role: 'Faithful Beast Companion',
     icon: '🐕',
     skills: ['tracking', 'animal_rapport', 'survival'],
@@ -74,6 +77,7 @@ export const COMPANIONS = [
     id: 'sister_maren',
     name: 'Sister Maren',
     adventureId: 'merrin_abbey_plague_bells',
+    originRoom: 'Infirmary Cloister',
     role: 'Consecrated Field Medic',
     icon: '🕊️',
     skills: ['healing', 'divine_communion', 'herbalism'],
@@ -97,6 +101,7 @@ export const COMPANIONS = [
     id: 'cogtail_familiar',
     name: 'Cog-Tail the Brass Familiar',
     adventureId: 'clockwork_conservatory',
+    originRoom: 'The Chronos Vault',
     role: 'Clockwork Artificer Familiar',
     icon: '⚙️',
     skills: ['crafting', 'lockpicking', 'arcane_drawing'],
@@ -144,4 +149,29 @@ export function getCompanionForSkill(companions = [], skillId) {
 export function calculateCompanionSkillBonus(companions = [], skillId) {
   const comp = getCompanionForSkill(companions, skillId);
   return comp ? (comp.assistBonus || 1) : 0;
+}
+
+/**
+ * Full teamwork assist for any opposed skill check (Hans, 2026-11-28):
+ * - Any active companion grants +1 flat bonus on ALL skill rolls.
+ * - A companion whose specialty skills include `skillId` also grants +1 extra
+ *   skill die (+1d2) on that roll.
+ */
+export function getCompanionRollAssist(companions = [], skillId = null) {
+  if (!Array.isArray(companions) || companions.length === 0) {
+    return { companion: null, flatBonus: 0, extraSkillDice: 0 };
+  }
+  const resolved = companions
+    .map((c) => (typeof c === 'string' ? getCompanionById(c) : c))
+    .filter(Boolean);
+  if (resolved.length === 0) {
+    return { companion: null, flatBonus: 0, extraSkillDice: 0 };
+  }
+  const specialist = skillId ? resolved.find((c) => Array.isArray(c.skills) && c.skills.includes(skillId)) : null;
+  const lead = specialist || resolved[0];
+  return {
+    companion: lead,
+    flatBonus: lead.assistBonus || 1,
+    extraSkillDice: specialist ? 1 : 0,
+  };
 }

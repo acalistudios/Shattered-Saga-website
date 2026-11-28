@@ -74,7 +74,7 @@ import { localSlotsOwnedByOtherAccount, prepareLocalSlotsForAccount } from '../u
 import { consumeRationFromInventory, resolveRest, restHealAmount, hungryRestFatigue } from '../utils/restEngine';
 import { canDeferNarrationCosts, createPreparedNarrationTurn } from '../utils/narrationTurn';
 import { luckRank, bendLuckBonus, isLuckArmed, bendRoll, armBendLuck, spendArmedLuck, cancelBendLuck } from '../utils/luck';
-import { getCompanionById, getCompanionForSkill, getCompanionsForAdventure } from '../data/companions';
+import { getCompanionById, getCompanionsForAdventure, getCompanionRollAssist } from '../data/companions';
 import { applyCompanionCampfireDuty } from '../data/campfireInterludes';
 import { getKeystoneStatModifiers } from '../data/keystoneShards';
 import { detectArtMoments, markArtSeen } from '../utils/artMoments';
@@ -2010,9 +2010,11 @@ export default function useGameState() {
           potencyModifier = 3 * spSpend;
         }
 
-        // Companion Teamwork Assist Bonus
-        const companionAssist = getCompanionForSkill(character.companions, finalSkillFocusId);
-        const companionBonus = companionAssist ? (companionAssist.assistBonus || 1) : 0;
+        // Companion Teamwork Assist: +1 on ALL rolls, plus +1 extra skill die (+1d2) on specialty skills
+        const rollAssist = getCompanionRollAssist(character.companions, finalSkillFocusId);
+        const companionAssist = rollAssist.companion;
+        const companionBonus = rollAssist.flatBonus;
+        const companionExtraDice = rollAssist.extraSkillDice;
 
         // Campfire Tool Preparation Bonus (e.g. Cog-Tail clockwork tuning)
         let campfireBonus = 0;
@@ -2047,13 +2049,16 @@ export default function useGameState() {
           primaryScore,
           secondaryAttr: skill.secondary.charAt(0).toUpperCase() + skill.secondary.slice(1),
           secondaryScore,
-          skillRanks,
+          skillRanks: skillRanks + companionExtraDice,
           difficulty: finalDifficulty,
           roleplayModifier: totalRoleplayModifier,
           resistanceModifier,
           potencyModifier,
           bendLuckBonus: isLuckArmed(character) && !luckSpent ? bendLuckBonus(luckRank(character)) : null
         });
+        if (companionAssist) {
+          rollDetails.text += ` [${companionAssist.name} assist: +${companionBonus}${companionExtraDice > 0 ? `, +${companionExtraDice}d2 ${skill.name}` : ''}]`;
+        }
         if (persistenceBonus > 0) {
           rollDetails.persistenceBonus = persistenceBonus;
           rollDetails.text += ` [Persistence: +${persistenceBonus} on retry]`;
@@ -3776,21 +3781,30 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (activeAdventureId) {
         const roomNow = newLocation || currentLocation || getAdventureById(activeAdventureId)?.settings?.[0] || '';
         const mentioned = detectMentionedMerchants(activeAdventureId, roomNow, `${actionText}\n${cleanedText}`);
-        if (mentioned.length > 0) {
+        const roomCompanions = getCompanionsForAdventure(activeAdventureId).filter(
+          (c) => c.originRoom && c.originRoom.toLowerCase() === roomNow.toLowerCase()
+        );
+        if (mentioned.length > 0 || roomCompanions.length > 0) {
           setCharacter(prev => {
-            const existing = prev.progression?.metMerchants?.[activeAdventureId] || [];
-            const next = [...new Set([...existing, ...mentioned])];
-            if (next.length === existing.length) return prev;
-            return {
-              ...prev,
-              progression: {
-                ...(prev.progression || DEFAULT_PROGRESSION),
-                metMerchants: {
-                  ...(prev.progression?.metMerchants || {}),
-                  [activeAdventureId]: next,
-                },
-              },
-            };
+            let nextProg = prev.progression || DEFAULT_PROGRESSION;
+            let changed = false;
+            if (mentioned.length > 0) {
+              const existing = nextProg.metMerchants?.[activeAdventureId] || [];
+              const next = [...new Set([...existing, ...mentioned])];
+              if (next.length !== existing.length) {
+                nextProg = { ...nextProg, metMerchants: { ...(nextProg.metMerchants || {}), [activeAdventureId]: next } };
+                changed = true;
+              }
+            }
+            if (roomCompanions.length > 0) {
+              const existingUnlocked = nextProg.unlockedCompanions?.[activeAdventureId] || [];
+              const nextUnlocked = [...new Set([...existingUnlocked, ...roomCompanions.map((c) => c.id)])];
+              if (nextUnlocked.length !== existingUnlocked.length) {
+                nextProg = { ...nextProg, unlockedCompanions: { ...(nextProg.unlockedCompanions || {}), [activeAdventureId]: nextUnlocked } };
+                changed = true;
+              }
+            }
+            return changed ? { ...prev, progression: nextProg } : prev;
           });
         }
       }
@@ -3893,6 +3907,26 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     setCharacter(prev => (prev ? { ...prev, preferredGm: gmId } : prev));
     setWarningMessage(null);
     setApiError(null);
+  };
+
+  // Explicitly recruit an unlocked companion from the Recruitment card.
+  const recruitCompanion = (companionId) => {
+    const comp = getCompanionById(companionId);
+    if (!comp) return false;
+    setCharacter((prev) => {
+      const current = Array.isArray(prev.companions) ? prev.companions : [];
+      if (current.some((c) => (c?.id || c) === comp.id)) return prev;
+      return { ...prev, companions: [...current, comp.id] };
+    });
+    setHistory((prev) => [
+      ...prev,
+      {
+        role: 'model',
+        content: `*${comp.name} joins your party as a companion! While travelling with you, ${comp.name.split(' ')[0]} assists your checks (+1 to all rolls and +1d2 on ${comp.skills.map((s) => s.replace(/_/g, ' ')).join(', ')}) and helps at camp.*`,
+        checkDetails: null,
+      },
+    ]);
+    return true;
   };
 
   // Legacy manual visualization retired (pollinations.ai removed in favor of
@@ -7419,6 +7453,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     clearDiceRollLog,
     recordDiceRoll,
     dynamicSuggestions,
-    debugLog
+    debugLog,
+    recruitCompanion
   };
 }

@@ -27,7 +27,7 @@ import ResurrectionModal from '../components/ResurrectionModal';
 import { stripEngineTags, stripJournalTags } from '../utils/playerInput';
 import { getToken } from '../utils/authApi';
 import { skillRankCost } from '../data/progressionRewards';
-import { getCompanionById } from '../data/companions';
+import { getCompanionById, getCompanionsForAdventure } from '../data/companions';
 import { getActiveKeystoneResonances } from '../data/keystoneShards';
 import CampfireModal from '../components/CampfireModal';
 import { getPatrolChoices } from '../utils/patrolEngine';
@@ -227,7 +227,8 @@ export default function PlayScreen({
   clearDiceRollLog,
   onSwapGm,
   dynamicSuggestions = [],
-  debugLog = []
+  debugLog = [],
+  onRecruitCompanion
 }) {
   const isDesktopLayout = layoutMode === 'desktop';
   const recoveryAction = getPlayRecovery(apiError || '');
@@ -293,6 +294,7 @@ export default function PlayScreen({
   const [showMilestoneModal, setShowMilestoneModal] = useState(false);
   const [isAreaMapOpen, setIsAreaMapOpen] = useState(false);
   const [visitedRooms, setVisitedRooms] = useState({});
+  const [recruitModalComp, setRecruitModalComp] = useState(null);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
   const [isStorageOpen, setIsStorageOpen] = useState(false);
   const [isStrongholdsOpen, setIsStrongholdsOpen] = useState(false);
@@ -2201,6 +2203,33 @@ export default function PlayScreen({
               />
             )}
 
+            {/* Unlockable Companion Recruitment option (once encountered in their room) */}
+            {(() => {
+              if (!activeAdventureId || !onRecruitCompanion) return null;
+              const unlockedIds = new Set(character.progression?.unlockedCompanions?.[activeAdventureId] || []);
+              const recruitedIds = new Set((character.companions || []).map((c) => c?.id || c));
+              const available = getCompanionsForAdventure(activeAdventureId).filter(
+                (c) => unlockedIds.has(c.id) && !recruitedIds.has(c.id)
+              );
+              if (!available.length) return null;
+              return (
+                <div className="space-y-1 mb-1">
+                  {available.map((comp) => (
+                    <button
+                      key={comp.id}
+                      type="button"
+                      disabled={isLoading || !!activeEnemy}
+                      onClick={() => setRecruitModalComp(comp)}
+                      className="w-full px-3 py-2 rounded border border-emerald-500/45 bg-emerald-950/35 hover:bg-emerald-900/45 disabled:opacity-40 text-2xs font-bold text-emerald-200 text-left cursor-pointer flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <span>{comp.icon} Recruit {comp.name}</span>
+                      <span className="text-4xs text-emerald-400 uppercase tracking-widest">View Assist &amp; Recruit</span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+
             {/* Active Companions HUD bar */}
             {(character.companions || []).length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-500/30 bg-emerald-950/20 px-3 py-1.5 mb-1">
@@ -2215,7 +2244,7 @@ export default function PlayScreen({
                     <div key={id} className="flex flex-wrap items-center justify-between gap-2 w-full">
                       <div className="text-3xs text-emerald-200">
                         <span className="font-bold text-amber-300">🤝 {comp.name}</span>
-                        <span className="text-slate-400"> · {comp.role} (+{comp.assistBonus || 1} {comp.skills.slice(0, 3).map(getSkillLabel).join(', ')})</span>
+                        <span className="text-slate-400"> · +1 all rolls · +1d2 {comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}</span>
                       </div>
                       <button
                         type="button"
@@ -3454,6 +3483,66 @@ export default function PlayScreen({
         character={character}
         onConfirm={completeResurrection}
       />
+
+      {/* Companion Recruitment Info & Confirm Modal */}
+      {recruitModalComp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-xl border border-emerald-500/50 bg-slate-950 p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="font-serif text-lg font-extrabold text-amber-300 flex items-center gap-2">
+                  <span>{recruitModalComp.icon}</span>
+                  <span>Recruit {recruitModalComp.name}</span>
+                </h3>
+                <p className="text-3xs uppercase tracking-widest text-emerald-400 font-bold mt-0.5">
+                  {recruitModalComp.role}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRecruitModalComp(null)}
+                className="text-slate-400 hover:text-white text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">{recruitModalComp.desc}</p>
+
+            <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-2 text-xs text-slate-300">
+              <p className="text-3xs uppercase tracking-wider font-bold text-amber-400">How Companions Help</p>
+              <p className="text-slate-300 leading-relaxed">
+                Companions <strong>assist you</strong> rather than acting or fighting independently — they don&apos;t take separate turns, attack on their own, or take damage.
+              </p>
+              <ul className="list-disc pl-4 space-y-1 text-slate-200">
+                <li><strong>+1 bonus</strong> on <strong>all skill rolls</strong> while travelling with you.</li>
+                <li><strong>+1 extra skill die (+1d2)</strong> on their specialty skills: <span className="text-emerald-300 font-semibold">{recruitModalComp.skills.map(getSkillLabel).join(', ')}</span>.</li>
+                <li>Campfire / shelter rest duties, plus a permanent parting relic when the adventure ends.</li>
+              </ul>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setRecruitModalComp(null)}
+                className="px-4 py-2 rounded bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300 text-xs font-bold uppercase tracking-wider cursor-pointer"
+              >
+                Not Yet
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onRecruitCompanion?.(recruitModalComp.id);
+                  setRecruitModalComp(null);
+                }}
+                className="px-4 py-2 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider cursor-pointer shadow"
+              >
+                Recruit {recruitModalComp.name.split(' ')[0]}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Campfire Interlude & Companion Rest Duties */}
       <CampfireModal
