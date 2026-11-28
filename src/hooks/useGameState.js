@@ -3916,7 +3916,17 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     setCharacter((prev) => {
       const current = Array.isArray(prev.companions) ? prev.companions : [];
       if (current.some((c) => (c?.id || c) === comp.id)) return prev;
-      return { ...prev, companions: [...current, comp.id] };
+      const separated = Array.isArray(prev.progression?.separatedCompanions)
+        ? prev.progression.separatedCompanions.filter((id) => id !== comp.id)
+        : [];
+      return {
+        ...prev,
+        companions: [...current, comp.id],
+        progression: {
+          ...(prev.progression || {}),
+          separatedCompanions: separated,
+        },
+      };
     });
     setHistory((prev) => [
       ...prev,
@@ -5905,6 +5915,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
   const completeResurrection = (attributeId, site) => {
     if (!pendingResurrection) return;
     const diedAtHours = getGameHourStamp(character.stats?.day, character.stats?.hour);
+    const separatedIds = (Array.isArray(character.companions) ? character.companions : [])
+      .map((c) => (typeof c === 'string' ? c : c?.id))
+      .filter(Boolean);
 
     const patrol = pendingResurrection.patrol;
     updateCharacterStats(prev => {
@@ -5942,10 +5955,22 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         ? ` Your gear was taken by ${recovery.killer}, last seen near ${recovery.location}. Find them before the trail goes cold.`
         : ` Your gear lies where you fell, near ${recovery.location}. Recover it before it is scattered.`
       : '';
+    const separatedDetails = separatedIds
+      .map((id) => {
+        const comp = getCompanionById(id);
+        if (!comp) return null;
+        return comp.originRoom
+          ? `${comp.name} (return to ${comp.originRoom})`
+          : comp.name;
+      })
+      .filter(Boolean);
+    const companionText = separatedDetails.length > 0
+      ? ` Separated from your party: ${separatedDetails.join('; ')}. Return to their location to re-recruit them.`
+      : '';
 
     setHistory(prev => [...prev, {
       role: 'model',
-      content: `[Resurrection: you return at ${site.name}, risen and no longer wholly living. Permanent -1 ${attributeId}. The living react poorly to the risen.${gearText}]`,
+      content: `[Resurrection: you return at ${site.name}, risen and no longer wholly living. Permanent -1 ${attributeId}. The living react poorly to the risen.${gearText}${companionText}]`,
       checkDetails: null,
     }]);
 

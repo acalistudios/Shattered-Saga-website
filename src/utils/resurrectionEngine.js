@@ -87,6 +87,9 @@ export function applyResurrection(character, {
 
   const recovery = adventureId ? resolveGearRecovery(adventureId, killerName) : null;
   const lostGear = collectCarriedGear(character);
+  const lostCompanions = (Array.isArray(character.companions) ? character.companions : [])
+    .map((c) => (typeof c === 'string' ? c : c?.id))
+    .filter(Boolean);
 
   return {
     ...character,
@@ -95,6 +98,8 @@ export function applyResurrection(character, {
     // equipment such as the starting backpack on the next load.
     equipment: Object.fromEntries(Object.keys(character.equipment || {}).map(slot => [slot, null])),
     inventory: [],
+    // Companions fall back to their NPC location on death and must be re-recruited there.
+    companions: [],
     stats: {
       ...character.stats,
       hp: 1,
@@ -109,6 +114,9 @@ export function applyResurrection(character, {
       npcReactionPenalty,
       lostAttributes: [...(character.progression?.lostAttributes || []), attributeId].filter(Boolean),
       interruptedAdventureId: adventureId,
+      separatedCompanions: lostCompanions.length > 0
+        ? [...new Set([...(character.progression?.separatedCompanions || []), ...lostCompanions])]
+        : (character.progression?.separatedCompanions || []),
       pendingGearRecovery: recovery
         ? {
             ...recovery,

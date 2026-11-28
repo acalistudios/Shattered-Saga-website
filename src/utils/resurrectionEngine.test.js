@@ -126,6 +126,19 @@ describe('applying resurrection', () => {
     expect(pending.items).toContain('Rations (3)');
   });
 
+  it('separates active companions on death so they must be re-recruited', () => {
+    const withCompanion = { ...character, companions: ['skritt_scout'] };
+    const c = applyResurrection(withCompanion, {
+      attributeId: 'body',
+      site: getAvailableResurrectionSites([])[0],
+      adventureId: 'ashveil_keep',
+      killerName: 'Malachar',
+      diedAtHours: 12,
+    });
+    expect(c.companions).toEqual([]);
+    expect(c.progression.separatedCompanions).toContain('skritt_scout');
+  });
+
   it('persists the interrupted adventure independently of gear-trail expiry', () => {
     const restored = JSON.parse(JSON.stringify(revived()));
     expect(restored.progression.interruptedAdventureId).toBe('saltblood_mines');

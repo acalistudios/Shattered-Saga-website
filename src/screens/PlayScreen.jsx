@@ -2207,14 +2207,18 @@ export default function PlayScreen({
             {(() => {
               if (!activeAdventureId || !onRecruitCompanion) return null;
               const unlockedIds = new Set(character.progression?.unlockedCompanions?.[activeAdventureId] || []);
+              const separatedIds = new Set(character.progression?.separatedCompanions || []);
               const recruitedIds = new Set((character.companions || []).map((c) => c?.id || c));
+              const roomLower = String(activeRoom || '').trim().toLowerCase();
               const available = getCompanionsForAdventure(activeAdventureId).filter(
-                (c) => unlockedIds.has(c.id) && !recruitedIds.has(c.id)
+                (c) => (unlockedIds.has(c.id) || separatedIds.has(c.id)) && !recruitedIds.has(c.id) && String(c.originRoom || '').trim().toLowerCase() === roomLower
               );
               if (!available.length) return null;
               return (
                 <div className="space-y-1 mb-1">
-                  {available.map((comp) => (
+                  {available.map((comp) => {
+                    const isReRecruit = separatedIds.has(comp.id);
+                    return (
                     <button
                       key={comp.id}
                       type="button"
@@ -2222,10 +2226,11 @@ export default function PlayScreen({
                       onClick={() => setRecruitModalComp(comp)}
                       className="w-full px-3 py-2 rounded border border-emerald-500/45 bg-emerald-950/35 hover:bg-emerald-900/45 disabled:opacity-40 text-2xs font-bold text-emerald-200 text-left cursor-pointer flex items-center justify-between gap-2 transition-colors"
                     >
-                      <span>{comp.icon} Recruit {comp.name}</span>
+                      <span>{comp.icon} {isReRecruit ? 'Re-Recruit' : 'Recruit'} {comp.name}</span>
                       <span className="text-4xs text-emerald-400 uppercase tracking-widest">View Assist &amp; Recruit</span>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             })()}
