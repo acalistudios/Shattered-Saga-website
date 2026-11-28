@@ -410,7 +410,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
       ],
       "Hungry Pines Camp": [
         { text: "Infiltrate the perimeter under the roar of pine winds to spike the camp ballista", skill: "stealth", intent: "stealth" },
-        { text: "Follow mud tracks and dropped stolen provisions back to the hidden supply caches", skill: "tracking", intent: "investigate" },
+        { text: "Follow mud tracks and scattered provisions leading away from the camp", skill: "tracking", intent: "investigate" },
         { text: "Slit open supply sacks and siphon the bandits' lamp oil into the camp well", skill: "thievery", intent: "utility" }
       ],
       "Deserter Ridge Camp": [
@@ -455,7 +455,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Interrogate the evasive Prior Malrec to uncover his role in locking out the infected", skill: "insight", intent: "social" }
       ],
       "Reliquary Library": [
-        { text: "Research the founding rite of the Abbey Bells to discover how to silence the sorrow toll", skill: "lore", intent: "investigate" },
+        { text: "Research the abbey's old records on the history of the great bells", skill: "lore", intent: "investigate" },
         { text: "Pick the silver filigree lock on the sacred reliquary tabernacle", skill: "lockpicking", intent: "utility" },
         { text: "Translate the ancient parchment roll bearing the names of the unburied dead", skill: "languages", intent: "investigate" }
       ],
@@ -671,7 +671,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Thrust precisely through the silver refraction focal node to crack the mirror maze", skill: "light_weapons", intent: "combat" }
       ],
       "Vestry Archive": [
-        { text: "Translate Saint Orra's hidden confession manuscript written in mirrored cipher", skill: "languages", intent: "investigate" },
+        { text: "Inspect the weathered manuscripts and mirrored script in the archive", skill: "languages", intent: "investigate" },
         { text: "Snatch the genuine silver prism relic before the duplicate priest can shatter it", skill: "thievery", intent: "stealth" },
         { text: "Verify the purity and antiquity of the true silver sacred reliquary bell", skill: "appraise", intent: "investigate" }
       ],

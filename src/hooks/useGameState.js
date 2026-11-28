@@ -78,6 +78,7 @@ import { getCompanionById, getCompanionForSkill } from '../data/companions';
 import { applyCompanionCampfireDuty } from '../data/campfireInterludes';
 import { getKeystoneStatModifiers } from '../data/keystoneShards';
 import { detectArtMoments, markArtSeen } from '../utils/artMoments';
+import { extractSuggestedActions } from '../utils/gmSuggestions';
 
 function addCopperToCurrency(currency = {}, amountCp = 0) {
   const currentCp = (currency.gp || currency.gold || 0) * 100 + (currency.sp || 0) * 10 + (currency.cp || 0);
@@ -632,6 +633,8 @@ export default function useGameState() {
   const [safetyState, setSafetyState] = useState(() => storage.get(`slot_${activeSlotIndex}_safety_state`, DEFAULT_SAFETY_STATE));
   const [nextRollModifier, setNextRollModifier] = useState(() => storage.get(`slot_${activeSlotIndex}_next_roll_modifier`, 0));
   const [sceneFailStreak, setSceneFailStreak] = useState({ room: '', count: 0 });
+  const [dynamicSuggestions, setDynamicSuggestions] = useState([]);
+  const [debugLog, setDebugLog] = useState([]);
   const [lastActionParams, setLastActionParams] = useState(null);
   useEffect(() => {
     if (!lastActionParams) return;
@@ -2641,6 +2644,7 @@ Encumbrance Status:
 Days Starving: ${character.daysWithoutFood || 0} (Roll Penalty: -${character.daysWithoutFood || 0})
 
 [CAMPAIGN STATE]
+Current Location: ${(() => { const adv = activeAdventureId ? getAdventureById(activeAdventureId) : null; const room = currentLocation || adv?.settings?.[0] || 'Unknown'; const exits = adv?.settingConnections?.[room] || []; return exits.length ? `${room}\nConnected Exits from here: ${exits.join(', ')} (only allow movement to connected rooms and emit [location: Exact Room Name] when the player moves)` : room; })()}
 Current Time: ${displayTime} (${(character.stats?.hour ?? 13) < 6 ? 'pre-dawn night' : (character.stats?.hour ?? 13) < 12 ? 'morning' : (character.stats?.hour ?? 13) < 17 ? 'afternoon' : (character.stats?.hour ?? 13) < 20 ? 'dusk' : 'night'}) — STRICT CLOCK RULE: your narration MUST match this exact day and time of day; never invent contradictory times or sudden day/night jumps.
 Story So Far: ${journal.storySoFar}
 Active Companions: ${(character.companions || []).length > 0 ? character.companions.map(c => { const id = c?.id || c; const comp = getCompanionById(id); return comp ? `${comp.name} (${comp.role}; skills: ${comp.skills.join(', ')})` : id; }).join('; ') : 'None'}
@@ -2654,6 +2658,7 @@ GM Pacing & Storytelling Rules:
 - ACTIVE COMPANIONS: When the player has an active companion (e.g. Skritt), weave them into scenes—have them scout ahead, warn of traps/ambushes, offer tips, and actively assist in combat or exploration.
 - SUSPENSE & BOSS REVEALS: Build suspense gradually through clues, shadows, and tension. Never reveal a hidden boss's true form or launch the climactic ambush in an early room before the player reaches the climax chamber.
 - SATISFYING EPILOGUE: Before emitting [milestone: adventure_complete] and [ending_selected: ...], write a complete, vivid epilogue (2–3 paragraphs) resolving the rescued NPCs, companions, village/world reaction, and loose threads—never end abruptly.
+- DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, or unrevealed loot.
 
 GM Instructions for automated tags:
 - You never grant rewards: no gold, currency, or items of your own invention. Rewards are predefined and paid by the engine when the adventure completes. Coin found along the way is paid by the engine when a search succeeds; it tells you with [Coin Found: ...] in the player's message.
@@ -3777,6 +3782,32 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           });
         }
       }
+
+      // Extract dynamic mystery-safe [suggest: ...] tags from the GM reply.
+      const validSkillIds = new Set(SKILLS_LIST.map((s) => s.id));
+      const extracted = extractSuggestedActions(cleanedText, validSkillIds);
+      cleanedText = extracted.cleanedText;
+      setDynamicSuggestions(extracted.suggestions);
+
+      // Record per-turn debug telemetry (raw GM output + cleaned text + state)
+      // for one-click Debug JSON export in PlayScreen.
+      setDebugLog((prev) => [
+        ...prev.slice(-59),
+        {
+          timestamp: new Date().toISOString(),
+          adventureId: activeAdventureId,
+          room: newLocation || currentLocation || getAdventureById(activeAdventureId)?.settings?.[0] || '',
+          day: character.stats?.day ?? 1,
+          hour: character.stats?.hour ?? 13,
+          playerInput: actionText,
+          rawGmResponse: response.text || '',
+          cleanedResponse: cleanedText,
+          suggestions: extracted.suggestions,
+          checkDetails: rollDetails || null,
+          activeEnemy: activeEnemy?.name || null,
+          companions: (character.companions || []).map((c) => c?.id || c),
+        },
+      ]);
 
       const assistantMsg = {
         role: 'model',
@@ -7355,6 +7386,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     diceRollLog,
     lastRoleplayEvent,
     clearDiceRollLog,
-    recordDiceRoll
+    recordDiceRoll,
+    dynamicSuggestions,
+    debugLog
   };
 }

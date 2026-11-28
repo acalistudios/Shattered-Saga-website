@@ -2,6 +2,7 @@ import oracleBanner from '../assets/images/oracle.png';
 import titanBanner from '../assets/images/titan.png';
 import ancientBanner from '../assets/images/ancient.png';
 import { ADVENTURE_SETTING_METADATA } from './adventureEnhancements';
+import { ADVENTURE_SETTING_CONNECTIONS } from './adventureMaps';
 import { ADVENTURE_ECONOMY_METADATA } from './adventureEconomy';
 import { ADVENTURE_MUSIC } from './adventureMusic';
 import { ADVENTURE_PROGRESSION_METADATA } from './adventureProgression';
@@ -2165,6 +2166,7 @@ export const ADVENTURES_LIST = BASE_ADVENTURES_LIST.map((adventure) => ({
   progression: ADVENTURE_PROGRESSION_METADATA[adventure.id] || null,
   rewardModel: ADVENTURE_REWARD_MODELS[adventure.id] || null,
   ...(ADVENTURE_SETTING_METADATA[adventure.id] || {}),
+  settingConnections: ADVENTURE_SETTING_CONNECTIONS[adventure.id] || adventure.settingConnections || null,
   ...(ADVENTURE_ECONOMY_METADATA[adventure.id] || {}),
   // Preview the adventure's opening scene, not its suggested GM's portrait.
   artwork: ADVENTURE_SETTING_METADATA[adventure.id]?.settingImages?.[adventure.settings?.[0]] || adventure.artwork,

@@ -70,6 +70,8 @@ function App() {
     warningMessage,
     isUpgradeScreenVisible,
     activeAdventureId,
+    dynamicSuggestions,
+    debugLog,
     safetyState,
     createCharacter,
     sendPlayerAction,
@@ -1209,6 +1211,8 @@ function App() {
             diceRollLog={diceRollLog}
             lastRoleplayEvent={lastRoleplayEvent}
             clearDiceRollLog={clearDiceRollLog}
+            dynamicSuggestions={dynamicSuggestions}
+            debugLog={debugLog}
           />
         )}
 

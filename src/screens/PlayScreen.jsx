@@ -224,7 +224,9 @@ export default function PlayScreen({
   diceRollLog = [],
   lastRoleplayEvent = null,
   clearDiceRollLog,
-  onSwapGm
+  onSwapGm,
+  dynamicSuggestions = [],
+  debugLog = []
 }) {
   const isDesktopLayout = layoutMode === 'desktop';
   const recoveryAction = getPlayRecovery(apiError || '');
@@ -538,8 +540,11 @@ export default function PlayScreen({
   const roomChoiceScope = `${activeAdventureId || ''}:${activeRoom || ''}`;
   const dismissedChoiceIds = usedRoomChoices[roomChoiceScope] || [];
   const hasSkritt = (character.companions || []).some((c) => (c?.id || c) === 'skritt_goblin');
+  const rawChoices = !isPatrol && dynamicSuggestions.length > 0
+    ? dynamicSuggestions
+    : (isPatrol ? getPatrolChoices(character) : (activeAdventure?.settingChoices?.[activeRoom] || []));
   const activeRoomChoices = activeRoom
-    ? (isPatrol ? getPatrolChoices(character) : (activeAdventure?.settingChoices?.[activeRoom] || []))
+    ? rawChoices
       .filter((choice) => {
         const key = choice.id || choice.text;
         if (dismissedChoiceIds.includes(key)) return false;
@@ -2195,6 +2200,36 @@ export default function PlayScreen({
               />
             )}
 
+            {/* Active Companions HUD bar */}
+            {(character.companions || []).length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-500/30 bg-emerald-950/20 px-3 py-1.5 mb-1">
+                {(character.companions || []).map((c) => {
+                  const id = c?.id || c;
+                  const comp = getCompanionById(id);
+                  if (!comp) return null;
+                  const assistAction = activeEnemy
+                    ? `Signal ${comp.name} to flank and assist against ${activeEnemy.name}`
+                    : `Ask ${comp.name} to scout ahead, watch for traps, and share what they notice here`;
+                  return (
+                    <div key={id} className="flex flex-wrap items-center justify-between gap-2 w-full">
+                      <div className="text-3xs text-emerald-200">
+                        <span className="font-bold text-amber-300">🤝 {comp.name}</span>
+                        <span className="text-slate-400"> · {comp.role} (+{comp.assistBonus || 1} {comp.skills.slice(0, 3).map(getSkillLabel).join(', ')})</span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isLoading}
+                        onClick={() => onSendAction(assistAction, comp.skills[0] || null, 'novice', 0)}
+                        className="px-2.5 py-1 rounded bg-emerald-900/60 hover:bg-emerald-800/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors"
+                      >
+                        Ask {comp.name.split(' ')[0]} to Help
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Compact collapsible Area / Dungeon Mini-Map */}
             {activeAdventure?.settings?.length > 1 && activeRoom && (
               <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mb-1">
@@ -2216,27 +2251,39 @@ export default function PlayScreen({
                           const isHere = room === activeRoom;
                           const isAdjacent = exits.includes(room);
                           const isSeen = visited.has(room);
+                          if (isAdjacent) {
+                            return (
+                              <button
+                                key={room}
+                                type="button"
+                                disabled={isLoading || !!activeEnemy}
+                                onClick={() => onSendAction(`Move to ${room}`, null, 'novice', 0)}
+                                title={activeEnemy ? 'Resolve combat before moving' : `Travel to ${room}`}
+                                className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/50 text-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                              >
+                                → {room}
+                              </button>
+                            );
+                          }
                           return (
                             <span
                               key={room}
                               className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                                 isHere
                                   ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                                  : isAdjacent
-                                  ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
                                   : isSeen
                                   ? 'bg-slate-900 border-slate-700 text-slate-300'
                                   : 'bg-slate-950/60 border-slate-850 text-slate-500'
                               }`}
                             >
-                              {isHere ? '📍 ' : isAdjacent ? '→ ' : isSeen ? '✓ ' : '? '}{room}
+                              {isHere ? '📍 ' : isSeen ? '✓ ' : '? '}{room}
                             </span>
                           );
                         })}
                       </div>
                       {exits.length > 0 && (
                         <p className="text-[10px] text-slate-400">
-                          Connected from here: <span className="text-emerald-300 font-medium">{exits.join(' · ')}</span>
+                          Click a green exit to travel: <span className="text-emerald-300 font-medium">{exits.join(' · ')}</span>
                         </p>
                       )}
                     </div>
@@ -2712,18 +2759,56 @@ export default function PlayScreen({
       {/* ----------------- RIGHT PANEL (Adventure Journal) ----------------- */}
       {isJournalOpen && (
         <div className={`shrink-0 border-slate-900 bg-slate-900/25 p-4 flex flex-col overflow-hidden ${isDesktopLayout ? 'w-64 lg:w-72 border-l h-full' : 'w-full border-t h-72'}`}>
-          <h3 className="text-2xs uppercase tracking-widest text-slate-500 font-bold border-b border-slate-900 pb-2 mb-3 flex items-center justify-between">
+          <h3 className="text-2xs uppercase tracking-widest text-slate-500 font-bold border-b border-slate-900 pb-2 mb-3 flex items-center justify-between gap-1">
             <span>Adventure Journal</span>
-            <button
-              type="button"
-              onClick={() => printAdventureLog(character, history)}
-              disabled={history.length === 0}
-              className="px-2 py-0.5 rounded bg-slate-950 border border-slate-850 hover:border-amber-500/40 text-amber-450 hover:text-amber-400 text-5xs font-bold uppercase tracking-wider disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1"
-              title="Print full adventure story log to PDF"
-            >
-              <span>Print Log</span>
-              <span>📄</span>
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  const payload = {
+                    exportedAt: new Date().toISOString(),
+                    adventureId: activeAdventureId,
+                    currentLocation: activeRoom,
+                    character: {
+                      name: character.name,
+                      stats: character.stats,
+                      skills: character.skills,
+                      companions: character.companions,
+                      inventory: character.inventory,
+                      equipment: character.equipment,
+                      progression: character.progression,
+                    },
+                    journal,
+                    debugLog,
+                    history,
+                  };
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${(character.name || 'hero').replace(/\s+/g, '_')}_${activeAdventureId || 'saga'}_debug.json`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                }}
+                disabled={history.length === 0}
+                className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-850 hover:border-sky-500/40 text-sky-400 hover:text-sky-300 text-5xs font-bold uppercase tracking-wider disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer"
+                title="Download raw GM replies, tags, rolls, and state as JSON for debugging"
+              >
+                Debug JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => printAdventureLog(character, history)}
+                disabled={history.length === 0}
+                className="px-2 py-0.5 rounded bg-slate-950 border border-slate-850 hover:border-amber-500/40 text-amber-450 hover:text-amber-400 text-5xs font-bold uppercase tracking-wider disabled:opacity-30 disabled:cursor-not-allowed transition-all cursor-pointer flex items-center gap-1"
+                title="Print full adventure story log to PDF"
+              >
+                <span>Print</span>
+                <span>📄</span>
+              </button>
+            </div>
           </h3>
 
           <div className="flex-1 overflow-y-auto space-y-5 custom-scrollbar pr-1 pb-4">
