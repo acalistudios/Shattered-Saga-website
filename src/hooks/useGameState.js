@@ -74,7 +74,7 @@ import { localSlotsOwnedByOtherAccount, prepareLocalSlotsForAccount } from '../u
 import { consumeRationFromInventory, resolveRest, restHealAmount, hungryRestFatigue } from '../utils/restEngine';
 import { canDeferNarrationCosts, createPreparedNarrationTurn } from '../utils/narrationTurn';
 import { luckRank, bendLuckBonus, isLuckArmed, bendRoll, armBendLuck, spendArmedLuck, cancelBendLuck } from '../utils/luck';
-import { getCompanionById, getCompanionForSkill } from '../data/companions';
+import { getCompanionById, getCompanionForSkill, getCompanionsForAdventure } from '../data/companions';
 import { applyCompanionCampfireDuty } from '../data/campfireInterludes';
 import { getKeystoneStatModifiers } from '../data/keystoneShards';
 import { detectArtMoments, markArtSeen } from '../utils/artMoments';
@@ -635,6 +635,12 @@ export default function useGameState() {
   const [sceneFailStreak, setSceneFailStreak] = useState({ room: '', count: 0 });
   const [dynamicSuggestions, setDynamicSuggestions] = useState([]);
   const [debugLog, setDebugLog] = useState([]);
+
+  // Never leak dynamic suggestions or retry streaks from a previous adventure.
+  useEffect(() => {
+    setDynamicSuggestions([]);
+    setSceneFailStreak({ room: '', count: 0 });
+  }, [activeAdventureId]);
   const [lastActionParams, setLastActionParams] = useState(null);
   useEffect(() => {
     if (!lastActionParams) return;
@@ -2655,7 +2661,13 @@ ${(character.completed_quests || []).map(q => `- ${q}`).join('\n')}
 
 GM Pacing & Storytelling Rules:
 - FIRST NPC CONVERSATION: On the player's first conversation with ANY local NPC in the starting area (whether Martha, Vance, or a villager), naturally introduce the current crisis, stakes, and quest hook in-character so the player immediately understands what is happening without asking OOC.
-- ACTIVE COMPANIONS: When the player has an active companion (e.g. Skritt), weave them into scenes—have them scout ahead, warn of traps/ambushes, offer tips, and actively assist in combat or exploration.
+- ACTIVE COMPANIONS: When the player has an active companion (e.g. Skritt), weave them into scenes—have them scout ahead, warn of traps/ambushes, offer tips, and actively assist in combat or exploration.${(() => {
+  const recruitable = activeAdventureId
+    ? getCompanionsForAdventure(activeAdventureId).filter((c) => !(character.companions || []).some((a) => (a?.id || a) === c.id))
+    : [];
+  if (!recruitable.length) return '';
+  return `\n- RECRUITABLE COMPANION(S) IN THIS ADVENTURE: ${recruitable.map((c) => `${c.name} (emit [recruit_companion: ${c.id}] once the player wins them over or rescues them so the engine adds them to the party)`).join('; ')}.`;
+})()}
 - SUSPENSE & BOSS REVEALS: Build suspense gradually through clues, shadows, and tension. Never reveal a hidden boss's true form or launch the climactic ambush in an early room before the player reaches the climax chamber.
 - SATISFYING EPILOGUE: Before emitting [milestone: adventure_complete] and [ending_selected: ...], write a complete, vivid epilogue (2–3 paragraphs) resolving the rescued NPCs, companions, village/world reaction, and loose threads—never end abruptly.
 - DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, or unrevealed loot.
@@ -4170,6 +4182,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     setIsUpgradeScreenVisible(false);
     setApiError(null);
     setActiveAdventureId(null); // Force selection of new adventure
+    setDebugLog([]);
     setActiveEnemy(null);
     setCounterOpportunities(null);
     setCombatStance(null);
@@ -5696,6 +5709,24 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         return { ...prev, inventory: nextInventory, progression: { ...(prev.progression || {}), studyBonus: { skills: scroll.skills, bonus: scroll.bonus, source: itemName } } };
       });
       engineNote(`*You pore over the ${itemName}.*\n\n[Item Used: ${itemName}. +${scroll.bonus} to your next Lore, Languages or Arcane check.]`);
+      return;
+    }
+    if (nameLower.includes('everwarm elixir')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeInventoryItem(prev.inventory || [], 'Everwarm Elixir');
+        if (!consumed) return prev;
+        return addActiveItemEffectToCharacter({ ...prev, inventory: nextInventory }, { id: 'cold_ward', source: itemName, expires: 'scene' });
+      });
+      engineNote(`*You drink the ${itemName}. Warmth spreads through your limbs, shielding you from freezing cold and bitter winds for this scene.*`);
+      return;
+    }
+    if (nameLower.includes('water-breathing elixir')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeInventoryItem(prev.inventory || [], 'Water-Breathing Elixir');
+        if (!consumed) return prev;
+        return addActiveItemEffectToCharacter({ ...prev, inventory: nextInventory }, { id: 'underwater_breathing', source: itemName, expires: 'scene' });
+      });
+      engineNote(`*You drink the ${itemName}. A cool tide settles in your chest—you can breathe underwater safely for this scene.*`);
       return;
     }
 

@@ -75,7 +75,6 @@ function App() {
     safetyState,
     createCharacter,
     sendPlayerAction,
-    triggerManualVisualization,
     executeMilestoneUpgrades,
     closeUpgradeScreen,
     resetGame,
@@ -635,10 +634,10 @@ function App() {
     // slots load first and the new hero doesn't collide with an existing slot.
     if (isBackendConfigured && !isLoggedIn && !settings.sandboxMode) {
       setPrevScreen('splash');
-      setAccountInitialSection('signin');
+      setAccountInitialSection('overview');
       setAccountNotice('Sign in or create an account before creating a new character so your hero syncs without save conflicts.');
       storage.set('account_return_screen', 'splash');
-      storage.set('account_return_section', 'signin');
+      storage.set('account_return_section', 'overview');
       setScreen('account');
       return;
     }
@@ -982,10 +981,6 @@ function App() {
     );
   };
 
-  const handleTriggerVisualize = (customPrompt) => {
-    triggerManualVisualization(customPrompt, settings.engineTier);
-  };
-
   const handleResetGame = () => {
     if (window.confirm("Are you sure you want to end your current Saga? This will wipe your character and adventure log.")) {
       resetGame();
@@ -1142,7 +1137,6 @@ function App() {
             warningMessage={warningMessage}
             isUpgradeScreenVisible={isUpgradeScreenVisible}
             onSendAction={handleSendAction}
-            onTriggerVisualize={handleTriggerVisualize}
             onResetGame={handleResetGame}
             onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenAccount={handleOpenAccount}

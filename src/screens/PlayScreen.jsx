@@ -34,6 +34,7 @@ import { getPatrolChoices } from '../utils/patrolEngine';
 import { splitNarrationHighlights } from '../utils/narrationHighlights';
 import { getPlayRecovery } from '../utils/playRecovery';
 import { canTakeBowstring, isStarfallBowstring, strungBowName } from '../utils/bowstring';
+import { isThrowOnly } from '../utils/itemUses';
 import { UNDEATH_CURE_ITEM } from '../data/resurrection';
 
 
@@ -1106,7 +1107,7 @@ export default function PlayScreen({
                 const isHealerKit = nameLower.includes("healer's kit") || nameLower.includes("healer's satchel");
                 const isHerb = nameLower.includes('herb') || nameLower.includes('poultice');
                 const isPotion = nameLower.includes('potion') || nameLower.includes('elixir') || nameLower.includes('flask') || nameLower.includes('vial') || nameLower.includes('brew');
-                const isUsable = isBandage || isHealerKit || isHerb || isPotion;
+                const isUsable = !isThrowOnly(item) && (isBandage || isHealerKit || isHerb || isPotion);
                 const itemDetails = getItemDetails(item);
                 const itemHelp = itemDetails?.properties || itemDetails?.desc || describeGear(item) || 'Standard adventuring gear.';
                 const infoKey = `side-${idx}`;
@@ -3259,7 +3260,7 @@ export default function PlayScreen({
                   const isHealerKit = nameLower.includes("healer's kit") || nameLower.includes("healer's satchel");
                   const isHerb = nameLower.includes('herb') || nameLower.includes('poultice');
                   const isPotion = nameLower.includes('potion') || nameLower.includes('elixir') || nameLower.includes('flask') || nameLower.includes('vial') || nameLower.includes('brew');
-                  const isUsable = isBandage || isHealerKit || isHerb || isPotion;
+                  const isUsable = !isThrowOnly(item) && (isBandage || isHealerKit || isHerb || isPotion);
 
                   const leftHipHasSheath = character.equipment?.hip_left === 'Weapon Sheath';
                   const rightHipHasSheath = character.equipment?.hip_right === 'Weapon Sheath';
