@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 
 let memoryCache = {};
@@ -68,16 +69,19 @@ const storage = {
   init: async () => {
     if (isInitialized) return;
     try {
-      // 1. Fetch all keys from Capacitor Preferences
-      const { keys } = await Preferences.getKeys();
-      for (const key of keys) {
-        const cleanKey = key.startsWith('_cap_') ? key.substring(5) : key;
-        if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_') || cleanKey === 'supabase_session_token') {
-          const { value } = await Preferences.get({ key: cleanKey });
-          try {
-            memoryCache[cleanKey] = value !== null ? JSON.parse(value) : null;
-          } catch {
-            memoryCache[cleanKey] = value;
+      // 1. Fetch all keys from Capacitor Preferences (native platforms only;
+      // Preferences.getKeys() is not implemented on web).
+      if (Capacitor.isNativePlatform()) {
+        const { keys } = await Preferences.getKeys();
+        for (const key of keys) {
+          const cleanKey = key.startsWith('_cap_') ? key.substring(5) : key;
+          if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_') || cleanKey === 'supabase_session_token') {
+            const { value } = await Preferences.get({ key: cleanKey });
+            try {
+              memoryCache[cleanKey] = value !== null ? JSON.parse(value) : null;
+            } catch {
+              memoryCache[cleanKey] = value;
+            }
           }
         }
       }
@@ -200,14 +204,16 @@ const storage = {
   clearAll: () => {
     memoryCache = {};
 
-    // Async Capacitor clear for our keys
-    Preferences.getKeys().then(({ keys }) => {
-      keys.forEach(key => {
-        if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_') || key === 'supabase_session_token') {
-          Preferences.remove({ key }).catch(() => {});
-        }
-      });
-    }).catch(() => {});
+    // Async Capacitor clear for our keys (native only)
+    if (Capacitor.isNativePlatform()) {
+      Preferences.getKeys().then(({ keys }) => {
+        keys.forEach(key => {
+          if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_') || key === 'supabase_session_token') {
+            Preferences.remove({ key }).catch(() => {});
+          }
+        });
+      }).catch(() => {});
+    }
 
     // Sync localStorage clear
     try {

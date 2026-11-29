@@ -24,7 +24,7 @@ import storage from '../utils/storage';
 import { calculateWeightAndVolume, getItemDetails, getItemSlot, getEquippedDefenseGear } from '../utils/items';
 import AccountStatusPills from '../components/AccountStatusPills';
 import ResurrectionModal from '../components/ResurrectionModal';
-import { stripEngineTags, stripJournalTags } from '../utils/playerInput';
+import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePlayerNpcDesc } from '../utils/playerInput';
 import { getToken } from '../utils/authApi';
 import { skillRankCost } from '../data/progressionRewards';
 import { getCompanionById, getCompanionsForAdventure } from '../data/companions';
@@ -300,7 +300,7 @@ export default function PlayScreen({
   const [isStrongholdsOpen, setIsStrongholdsOpen] = useState(false);
   const [isRelationshipsOpen, setIsRelationshipsOpen] = useState(false);
   const [isScarsOpen, setIsScarsOpen] = useState(false);
-  const [isQuestLogOpen, setIsQuestLogOpen] = useState(true);
+  const [isQuestLogOpen, setIsQuestLogOpen] = useState(false);
   const [isChronicleOpen, setIsChronicleOpen] = useState(true);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const chatEndRef = useRef(null);
@@ -1221,16 +1221,19 @@ export default function PlayScreen({
                 {isQuestLogOpen && (
                   <div className="p-3 space-y-4 bg-slate-950/40 text-2xs leading-normal">
                     
-                    {/* Objectives */}
+                    {/* Objectives (sanitized so GM pacing rules / tags never leak) */}
                     <div className="space-y-1.5">
                       <h5 className="text-3xs uppercase tracking-wider text-amber-500/80 font-bold font-serif">Objectives</h5>
                       <ul className="space-y-1 text-slate-355 font-medium">
-                        {activeAdventure.objectives.map((obj, idx) => (
-                          <li key={idx} className="flex items-start gap-1.5">
-                            <span className="text-amber-500/70 mt-0.5">✦</span>
-                            <span>{obj}</span>
-                          </li>
-                        ))}
+                        {activeAdventure.objectives
+                          .map(sanitizePlayerObjective)
+                          .filter(Boolean)
+                          .map((obj, idx) => (
+                            <li key={idx} className="flex items-start gap-1.5">
+                              <span className="text-amber-500/70 mt-0.5">✦</span>
+                              <span>{obj}</span>
+                            </li>
+                          ))}
                       </ul>
                     </div>
 
@@ -1259,23 +1262,39 @@ export default function PlayScreen({
                       </div>
                     )}
 
-                    {/* NPCs */}
-                    {activeAdventure.npcs && activeAdventure.npcs.length > 0 && (
-                      <div className="space-y-1.5 pt-3 border-t border-slate-900">
-                        <h5 className="text-3xs uppercase tracking-wider text-amber-500/80 font-bold font-serif">Key NPCs</h5>
-                        <div className="space-y-2">
-                          {activeAdventure.npcs.map((npc, idx) => (
-                            <div key={idx} className="bg-slate-900/40 p-1.5 rounded border border-slate-900/60">
-                              <div className="flex justify-between items-center font-bold text-slate-200">
-                                <span>{npc.name}</span>
-                                <span className="text-4xs text-amber-555/85 uppercase font-semibold tracking-wider">{npc.role}</span>
-                              </div>
-                              <p className="text-3xs text-slate-400 mt-0.5 font-normal leading-relaxed">{npc.desc}</p>
-                            </div>
-                          ))}
+                    {/* Encountered NPCs (hide unmet/secret NPCs so twists are never spoiled) */}
+                    {activeAdventure.npcs && activeAdventure.npcs.length > 0 && (() => {
+                      const transcriptLower = history.map((m) => String(m.content || '')).join('\n').toLowerCase();
+                      const metNpcs = activeAdventure.npcs.filter((npc) => {
+                        const full = String(npc.name || '').trim().toLowerCase();
+                        if (!full) return false;
+                        if (transcriptLower.includes(full)) return true;
+                        const first = full.split(/\s+/)[0];
+                        return first.length >= 4 && transcriptLower.includes(first);
+                      });
+                      if (!metNpcs.length) return null;
+                      return (
+                        <div className="space-y-1.5 pt-3 border-t border-slate-900">
+                          <h5 className="text-3xs uppercase tracking-wider text-amber-500/80 font-bold font-serif">Known NPCs</h5>
+                          <div className="space-y-2">
+                            {metNpcs.map((npc, idx) => {
+                              const cleanDesc = sanitizePlayerNpcDesc(npc.desc);
+                              return (
+                                <div key={idx} className="bg-slate-900/40 p-1.5 rounded border border-slate-900/60">
+                                  <div className="flex justify-between items-center font-bold text-slate-200">
+                                    <span>{npc.name}</span>
+                                    <span className="text-4xs text-amber-555/85 uppercase font-semibold tracking-wider">{npc.role}</span>
+                                  </div>
+                                  {cleanDesc && (
+                                    <p className="text-3xs text-slate-400 mt-0.5 font-normal leading-relaxed">{cleanDesc}</p>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Settings / Locations */}
                     {activeAdventure.settings && activeAdventure.settings.length > 0 && (
@@ -2065,7 +2084,7 @@ export default function PlayScreen({
             })()}
           </div>
         ) : (
-          <form onSubmit={handleSubmit} aria-label="Your next action" className={`action-composer shrink-0 border-t border-slate-900 p-4 bg-slate-950 flex flex-col gap-2 ${isDesktopLayout ? 'max-h-[45%] overflow-y-auto' : ''}`}>
+          <form onSubmit={handleSubmit} aria-label="Your next action" className={`action-composer shrink-0 border-t border-slate-900 p-3 bg-slate-950 flex flex-col gap-1.5 [&>*]:shrink-0 ${isDesktopLayout ? 'max-h-[44%] overflow-y-auto custom-scrollbar' : ''}`}>
             
             {/* Active Enemy HP HUD */}
             {activeEnemy && (
@@ -2235,9 +2254,9 @@ export default function PlayScreen({
               );
             })()}
 
-            {/* Active Companions HUD bar */}
+            {/* Active Companions HUD bar (compact single-row strip) */}
             {(character.companions || []).length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-emerald-500/30 bg-emerald-950/20 px-3 py-1.5 mb-1">
+              <div className="flex flex-col gap-1 rounded border border-emerald-500/30 bg-emerald-950/20 px-2.5 py-1">
                 {(character.companions || []).map((c) => {
                   const id = c?.id || c;
                   const comp = getCompanionById(id);
@@ -2246,18 +2265,18 @@ export default function PlayScreen({
                     ? `Signal ${comp.name} to flank and assist against ${activeEnemy.name}`
                     : `Ask ${comp.name} to scout ahead, watch for traps, and share what they notice here`;
                   return (
-                    <div key={id} className="flex flex-wrap items-center justify-between gap-2 w-full">
-                      <div className="text-3xs text-emerald-200">
+                    <div key={id} className="flex items-center justify-between gap-2 w-full">
+                      <div className="text-3xs text-emerald-200 truncate">
                         <span className="font-bold text-amber-300">🤝 {comp.name}</span>
-                        <span className="text-slate-400"> · +1 all rolls · +1d2 {comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}</span>
+                        <span className="text-slate-400"> · +1 all · +1d2 {comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}</span>
                       </div>
                       <button
                         type="button"
                         disabled={isLoading}
                         onClick={() => onSendAction(assistAction, comp.skills[0] || null, 'novice', 0)}
-                        className="px-2.5 py-1 rounded bg-emerald-900/60 hover:bg-emerald-800/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors"
+                        className="shrink-0 px-2 py-0.5 rounded bg-emerald-900/60 hover:bg-emerald-800/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors"
                       >
-                        Ask {comp.name.split(' ')[0]} to Help
+                        Ask {comp.name.split(' ')[0]}
                       </button>
                     </div>
                   );
@@ -2794,9 +2813,9 @@ export default function PlayScreen({
       {/* ----------------- RIGHT PANEL (Adventure Journal) ----------------- */}
       {isJournalOpen && (
         <div className={`shrink-0 border-slate-900 bg-slate-900/25 p-4 flex flex-col overflow-hidden ${isDesktopLayout ? 'w-64 lg:w-72 border-l h-full' : 'w-full border-t h-72'}`}>
-          <h3 className="text-2xs uppercase tracking-widest text-slate-500 font-bold border-b border-slate-900 pb-2 mb-3 flex items-center justify-between gap-1">
-            <span>Adventure Journal</span>
-            <div className="flex items-center gap-1">
+          <h3 className="text-2xs uppercase tracking-widest text-slate-500 font-bold border-b border-slate-900 pb-2 mb-3 flex flex-wrap items-center justify-between gap-1.5">
+            <span className="shrink-0">Journal</span>
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {

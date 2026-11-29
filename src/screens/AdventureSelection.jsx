@@ -16,6 +16,7 @@ import { getMapReadiness } from '../utils/mapReadiness';
 import { ADVENTURE_PROGRESSION_METADATA } from '../data/adventureProgression';
 import { getAdventurePowerBand } from '../data/difficultyScaling';
 import { isTier4Unlocked, getKeystoneCount } from '../data/keystoneShards';
+import { sanitizePlayerObjective } from '../utils/playerInput';
 
 const isRegionStoryUnlocked = (regionId, completedAdventures = []) => {
   if (regionId === 'region1') return true;
@@ -1025,9 +1026,13 @@ export default function AdventureSelection({
                         <div>
                           <span className="text-4xs uppercase tracking-widest text-amber-500/80 font-bold block mb-1">Objectives</span>
                           <ul className="text-4xs text-slate-400 space-y-0.5 list-disc list-inside">
-                            {selectedAdventure.objectives.slice(0, 3).map((o, idx) => (
-                              <li key={idx} className="leading-snug text-slate-350">{o}</li>
-                            ))}
+                            {selectedAdventure.objectives
+                              .map(sanitizePlayerObjective)
+                              .filter(Boolean)
+                              .slice(0, 3)
+                              .map((o, idx) => (
+                                <li key={idx} className="leading-snug text-slate-350">{o}</li>
+                              ))}
                           </ul>
                         </div>
 

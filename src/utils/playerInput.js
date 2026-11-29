@@ -32,6 +32,15 @@ const ENGINE_TAG_RE = new RegExp(
 // appear in the Adventure Journal summary or recent turns.
 const MUSIC_CUE_TAG_RE = /\[\s*(?:tension|hazard|stealth_start)\s*\]/gi;
 
+// Engine-appended mechanical roll/clock notes attached to player turns in history
+// should not leak into Recent Chronicles or Journal summaries.
+const JOURNAL_META_TAG_RE = /\[\s*(?:Check|Notice)\s*:[^\]]*\]/gi;
+
+// GM-only directives embedded inside adventure objectives or NPC notes must never
+// be shown raw in player-facing UI (Hero Quest Log / Region Map).
+const GM_DIRECTIVE_RE = /(?:^|\s)(?:PACING RULE|GM NOTE|GM RULE|SECRET|HIDDEN|DO NOT REVEAL|NEVER reveal)[^.\n]*\.?/gi;
+const GM_IF_PLAYER_RE = /(?:^|\s)If the player\b[^.\n]*\.?/gi;
+
 /**
  * Remove engine control tags from text the PLAYER typed or clicked.
  * Never apply this to engine-generated payloads (combat maneuvers append their
@@ -43,10 +52,38 @@ export function stripEngineTags(text) {
 }
 
 /**
- * Remove engine control tags and music cue tags from Adventure Journal text
- * (both legacy saves and newly generated summaries/recent turns).
+ * Remove engine control tags, music cue tags, and mechanical [Check:/Notice:]
+ * notices from Adventure Journal text (both legacy saves and new entries).
  */
 export function stripJournalTags(text) {
   if (typeof text !== 'string') return text;
-  return stripEngineTags(text.replace(MUSIC_CUE_TAG_RE, ''));
+  return stripEngineTags(
+    text.replace(MUSIC_CUE_TAG_RE, '').replace(JOURNAL_META_TAG_RE, '')
+  );
+}
+
+/**
+ * Sanitize an adventure objective for player-facing UI (Hero Quest Log &
+ * Region Map) by stripping engine tags and internal GM pacing/penalty rules.
+ * Returns empty string if the entire objective was a GM-only directive.
+ */
+export function sanitizePlayerObjective(text) {
+  if (typeof text !== 'string') return '';
+  return stripEngineTags(
+    text
+      .replace(GM_DIRECTIVE_RE, '')
+      .replace(GM_IF_PLAYER_RE, '')
+      .replace(/\bwith\s*$/i, '')
+  ).replace(/\s+([.,;:])/g, '$1').trim();
+}
+
+/**
+ * Sanitize an adventure NPC description for player-facing UI so internal GM
+ * pacing rules or spoiler directives are never shown verbatim.
+ */
+export function sanitizePlayerNpcDesc(text) {
+  if (typeof text !== 'string') return '';
+  return stripEngineTags(
+    text.replace(GM_DIRECTIVE_RE, '').replace(GM_IF_PLAYER_RE, '')
+  ).replace(/\s+([.,;:])/g, '$1').trim();
 }

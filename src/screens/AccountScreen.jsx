@@ -910,7 +910,7 @@ export default function AccountScreen({
                   <ul className="text-5xs text-slate-400 space-y-1 mb-4">
                     <li>• The Chronicler: 1 turn per action · The Loremaster: 8</li>
                     <li>• Top up anytime with turn packs from the Store</li>
-                    <li>• 20 turns at sign-up, +80 once your email is verified</li>
+                    <li>• 10 turns at sign-up, +30 once your email is verified</li>
                     <li>• Rewarded ad refills (+3 turns each, up to 10 a day)</li>
                   </ul>
                 </div>

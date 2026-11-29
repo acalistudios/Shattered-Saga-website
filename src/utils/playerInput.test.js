@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { stripEngineTags, ENGINE_TAG_NAMES } from './playerInput';
+import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, ENGINE_TAG_NAMES } from './playerInput';
 
 describe('stripEngineTags', () => {
   it('removes reward tags a player types to be echoed back', () => {
@@ -45,5 +45,17 @@ describe('stripEngineTags', () => {
     }
     const missing = [...parsed].filter(n => !ENGINE_TAG_NAMES.includes(n));
     expect(missing).toEqual([]);
+  });
+});
+
+describe('stripJournalTags & sanitizePlayerObjective', () => {
+  it('strips [Check: ...] and [Notice: ...] notices from Recent Chronicles text', () => {
+    const raw = 'Move to Yew Graveyard [Check: Negotiation vs Novice Challenge. Success.] [Notice: Time passed: 1 mins. Current time: Day 1, 1:02 PM. Fatigue: 20.0/20.0]';
+    expect(stripJournalTags(raw)).toBe('Move to Yew Graveyard');
+  });
+
+  it('strips GM pacing rules and engine tags from player-facing objectives', () => {
+    expect(sanitizePlayerObjective('Investigate Ashveil Keep. PACING RULE: Malachar MUST remain hidden in the upper rooms.')).toBe('Investigate Ashveil Keep.');
+    expect(sanitizePlayerObjective('If the player takes more than 2 days, the ritual completes.')).toBe('');
   });
 });

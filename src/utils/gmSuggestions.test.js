@@ -22,6 +22,14 @@ describe('extractSuggestedActions', () => {
     expect(suggestions[1]).toMatchObject({ text: 'Examine the torn banner', skill: 'lore', difficulty: 'professional' });
     expect(suggestions[2]).toMatchObject({ text: 'Shout down the stairs', skill: null, difficulty: 'veteran' });
   });
+
+  it('handles whitespace inside brackets like [ suggest: ... ]', () => {
+    const raw = 'Torches flicker along the stone corridor.\n[ suggest: Inspect the shadows | perception | novice ]';
+    const { cleanedText, suggestions } = extractSuggestedActions(raw, VALID_SKILLS);
+    expect(cleanedText).toBe('Torches flicker along the stone corridor.');
+    expect(suggestions).toHaveLength(1);
+    expect(suggestions[0]).toMatchObject({ text: 'Inspect the shadows', skill: 'perception', difficulty: 'novice' });
+  });
 });
 
 describe('18-adventure connected room maps (settingConnections)', () => {

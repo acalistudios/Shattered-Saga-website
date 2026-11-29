@@ -2,7 +2,7 @@
 //   [suggest: Short observable action | skill_id | novice|professional|veteran]
 // Pure helper so both useGameState.js and unit tests share exact parsing logic.
 
-const SUGGEST_TAG_RE = /\[suggest:\s*([^\]]+)\]/gi;
+const SUGGEST_TAG_RE = /\[\s*suggest\s*:\s*([^\]]+)\]/gi;
 const VALID_DIFFICULTIES = new Set(['novice', 'professional', 'veteran', 'legendary']);
 
 /**
