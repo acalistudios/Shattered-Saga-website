@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { TRAVEL_ENCOUNTERS } from './travelEncounters';
 import {
   getWeaponType, getShieldSoakDie, getShieldRollBonus, getParryDie, describeGear, getDualWield, getDualWieldPenalty, gearValue,
   getPlayerFightingStyle, inferFightingStyle, getMatchupModifiers,
@@ -104,5 +105,18 @@ describe('fighting styles', () => {
     expect(rollEnemyDefense(enemy, 'none', Number)).toMatchObject({ roll: 13, defence: 'block', blockDie: 6 });
     expect(rollEnemyDefense(enemy, 'two_handed', Number)).toMatchObject({ roll: 12, blockDie: 4 });
     expect(rollEnemyDefense({ style: 'two_handed', defenses: { dodge: '5', block: '10' } }, 'ranged', Number)).toMatchObject({ roll: 3, defence: 'dodge' });
+  });
+});
+
+describe('road-patrol loot catalogue coverage', () => {
+  it('gives every authored road-encounter reward item a positive catalogue value', () => {
+    const items = new Set();
+    for (const enc of TRAVEL_ENCOUNTERS) {
+      for (const app of enc.approaches || []) {
+        for (const it of app.rewards?.items || []) items.add(it);
+      }
+    }
+    const missing = [...items].filter((name) => !(getItemDetails(name)?.valueCp > 0));
+    expect(missing).toEqual([]);
   });
 });

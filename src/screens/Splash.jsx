@@ -693,7 +693,8 @@ export default function Splash({
             )}
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 if (window.confirm(`Are you sure you want to permanently delete ${char.name} and all progress in Slot ${slotIdx}?`)) {
                   onWipeSlot(slotIdx);
                 }

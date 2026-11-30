@@ -37,7 +37,10 @@ import {
   queueImmediateSync,
   flushSync,
   reconcileOnLogin,
+  clearLocalSlot,
   clearLocalSlots,
+  deleteCloudSlot,
+  cancelSlotSync,
   prepareLocalSlotsForAccount,
   prepareLocalSlotsForGuest,
 } from './utils/cloudSaves';
@@ -656,16 +659,15 @@ function App() {
     window.location.reload();
   };
 
-  const handleWipeSlot = (slotIndex) => {
-    const keysToWipe = [
-      'character', 'active_gm_id', 'gm_energies', 'history',
-      'journal', 'handoff_state', 'skill_tally', 'active_adventure_id',
-      'safety_state', 'next_roll_modifier'
-    ];
-    keysToWipe.forEach(k => {
-      storage.remove(`slot_${slotIndex}_${k}`);
-      storage.remove(`shatteredsaga_slot_${slotIndex}_${k}`);
-    });
+  const handleWipeSlot = async (slotIndex) => {
+    cancelSlotSync(slotIndex);
+    if (isBackendConfigured && userProfile?.id) {
+      await deleteCloudSlot(slotIndex);
+    }
+    clearLocalSlot(slotIndex);
+    storage.remove('shatteredsaga_auto_load_game');
+    storage.remove('shatteredsaga_auto_start_creation');
+    await storage.settle();
     window.location.reload();
   };
 
@@ -982,9 +984,16 @@ function App() {
     );
   };
 
-  const handleResetGame = () => {
+  const handleResetGame = async () => {
     if (window.confirm("Are you sure you want to end your current Saga? This will wipe your character and adventure log.")) {
+      const slotIndex = parseInt(storage.get('active_slot_index') || storage.get('shatteredsaga_active_slot_index') || '1', 10);
+      cancelSlotSync(slotIndex);
+      if (isBackendConfigured && userProfile?.id) {
+        await deleteCloudSlot(slotIndex);
+      }
       resetGame();
+      clearLocalSlot(slotIndex);
+      storage.remove('shatteredsaga_auto_load_game');
       setScreen('splash');
     }
   };

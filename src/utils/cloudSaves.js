@@ -71,7 +71,7 @@ export function applySlot(slotIndex, data) {
   return true;
 }
 
-function clearLocalSlot(slotIndex) {
+export function clearLocalSlot(slotIndex) {
   for (const key of SLOT_KEYS) {
     storage.remove(`slot_${slotIndex}_${key}`);
     storage.remove(`shatteredsaga_slot_${slotIndex}_${key}`);
@@ -185,6 +185,7 @@ export async function pullSlot(slotIndex) {
 }
 
 export async function deleteCloudSlot(slotIndex) {
+  cancelSlotSync(slotIndex);
   if (!canSync()) return false;
   try {
     const res = await fetch(`${API_URL}/api/saves/${slotIndex}`, {
@@ -280,6 +281,14 @@ export async function flushSync(slotIndex) {
 
 const forceTimers = new Map();
 const forceInFlight = new Set();
+
+/** Cancel any queued debounced or immediate upload for a slot (e.g. on delete). */
+export function cancelSlotSync(slotIndex) {
+  clearTimeout(timers.get(slotIndex));
+  timers.delete(slotIndex);
+  clearTimeout(forceTimers.get(slotIndex));
+  forceTimers.delete(slotIndex);
+}
 
 /**
  * Persist a gameplay checkpoint as soon as possible. If several state slices

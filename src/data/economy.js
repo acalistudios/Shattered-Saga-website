@@ -144,6 +144,23 @@ export const GENERIC_ITEM_VALUES = [
   priced('Frostfire Glaive +3', 20000, 'magical_weapons', 'Major frostfire weapon.'),
   priced('Frostfire Heart', 15000, 'relics', 'Major frostfire elemental relic.'),
   priced('Dawnbound Sickle +3', 22000, 'magical_weapons', 'Harvest Hill capstone weapon placed early enough to use.'),
+  // Road-patrol & encounter loot catalogue entries
+  priced('Bandit Iron Cleaver', 80, 'weapons', 'Notched iron cleaver carried by road bandits.'),
+  priced('Brigand Hunting Sling', 35, 'weapons', 'Braided leather sling for hurling stones.'),
+  priced('Goblin Sling', 25, 'weapons', 'Crude goblin scrap-leather sling.'),
+  priced('Heavy Arena Spatha', 220, 'weapons', 'Broad-bladed pit-fighter sword.'),
+  priced('Aether Shard', 150, 'materials', 'Crystallized aether sliver prized by arcane crafters.'),
+  priced('Blight Ward Charm', 120, 'relics', 'Carved bog-wood charm hung against rot and fever.'),
+  priced('Volatile Brimstone', 75, 'alchemy', 'Alchemical sulfur reagent.'),
+  priced('Gladiator Vow Token', 100, 'jewelry', 'Stamped bronze arena token.'),
+  priced('Frost-Wolf Pelt', 120, 'materials', 'Thick silver-white winter fur.'),
+  priced('Glacial Ice Crystal', 150, 'alchemy', 'Eternal ice shard that never melts.'),
+  priced('Frost Ward Talisman', 180, 'relics', 'Silver talisman etched with heat runes.'),
+  priced('Plague Doctor Mask', 140, 'armor', 'Herb-stuffed waxed leather mask.'),
+  priced('Consecrated Linen Wrap', 80, 'healing', 'Blessed temple linen bandage.'),
+  priced('Astral Shard', 180, 'materials', 'Starlight-flecked planar crystal.'),
+  priced('Astral Focusing Prism', 250, 'relics', 'Faceted crystal lens that channels aether.'),
+  priced('Lucky Pebble', 25, 'jewelry', 'Smooth river stone worn glossy by travellers.'),
 ];
 
 export const GENERIC_ITEM_VALUE_BY_NAME = GENERIC_ITEM_VALUES.reduce((acc, item) => {

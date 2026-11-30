@@ -108,7 +108,25 @@ export const ITEMS_DATABASE = {
   'Siren Glass Charm': { weight: 0.2, volume: 0.2, desc: 'A protective elven charm that resonates to disrupt the hypnotic frequencies of Siren songs. Consumed on use.' },
   "Skritt's Lockpick Shim": { weight: 0.1, volume: 0.1, properties: 'Grants +1 to Thievery and Trapping checks.' },
   'Clockwork Mainspring': { weight: 0.3, volume: 0.3, properties: 'Grants +1 to Crafting and Arcane Drawing checks.' },
-  'Consecrated Healing Draught': { weight: 0.5, volume: 0.5, properties: "One-use miracle draught: Cleanses poison, disease, all bleeding tiers, and restores 6 HP. Confers Sister Maren's Benediction: +1 to social checks with local NPCs." }
+  'Consecrated Healing Draught': { weight: 0.5, volume: 0.5, properties: "One-use miracle draught: Cleanses poison, disease, all bleeding tiers, and restores 6 HP. Confers Sister Maren's Benediction: +1 to social checks with local NPCs." },
+
+  // Road-patrol & encounter loot (catalogued for inspection, equipping, and trade)
+  'Bandit Iron Cleaver': { weight: 3.0, volume: 1.5, slot: 'hand', subslot: 'medium', desc: 'A heavy notched iron cleaver favoured by highwaymen.' },
+  'Brigand Hunting Sling': { weight: 0.4, volume: 0.3, slot: 'hand', subslot: 'small', desc: 'A braided leather hunting sling used to hurl stones from cover.' },
+  'Goblin Sling': { weight: 0.3, volume: 0.2, slot: 'hand', subslot: 'small', desc: 'A scrap-leather goblin sling, rough but quick to loose.' },
+  'Heavy Arena Spatha': { weight: 3.5, volume: 2.0, slot: 'hand', subslot: 'medium', desc: 'A broad-bladed pit-fighter sword built for punishing slashes.' },
+  'Aether Shard': { weight: 0.3, volume: 0.2, desc: 'A faintly humming sliver of crystallized aether prized by arcane crafters and merchants.' },
+  'Blight Ward Charm': { weight: 0.2, volume: 0.2, slot: 'neck', desc: 'A carved bog-wood charm hung against rot, fever, and creeping blight.' },
+  'Volatile Brimstone': { weight: 0.5, volume: 0.4, desc: 'Pungent yellow brimstone chunks useful for alchemy, firestarters, or trade.' },
+  'Gladiator Vow Token': { weight: 0.2, volume: 0.1, desc: 'A stamped bronze pit-mark traded among fighters and arena patrons.' },
+  'Frost-Wolf Pelt': { weight: 4.0, volume: 3.5, desc: 'Thick silver-white winter pelt prized by furriers and northern outfitters.' },
+  'Glacial Ice Crystal': { weight: 0.5, volume: 0.4, desc: 'A cold-forged shard of eternal ice that refuses to melt at room temperature.' },
+  'Frost Ward Talisman': { weight: 0.3, volume: 0.2, slot: 'neck', desc: 'A silver-bound talisman etched with northern heat runes to blunt bitter cold.' },
+  'Plague Doctor Mask': { weight: 0.8, volume: 1.0, slot: 'head', desc: 'A waxed leather beaked mask stuffed with cleansing herbs to filter foul air.' },
+  'Consecrated Linen Wrap': { weight: 0.4, volume: 0.4, desc: 'Blessed temple linen used to bind grievous wounds and ward off infection.' },
+  'Astral Shard': { weight: 0.3, volume: 0.2, desc: 'A starlight-flecked planar crystal sought by scholars and artificers.' },
+  'Astral Focusing Prism': { weight: 0.6, volume: 0.5, desc: 'A faceted crystal lens that channels ambient aether; fetches a high price from mages.' },
+  'Lucky Pebble': { weight: 0.1, volume: 0.1, desc: 'A smooth river stone worn glossy by anxious thumbs; travellers swear it brings good fortune.' }
 };
 
 // Clean name helper (e.g. "Rations (5)" -> "Rations")
