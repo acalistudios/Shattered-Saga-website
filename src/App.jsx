@@ -101,6 +101,8 @@ function App() {
     pickUpItem,
     dropPack,
     pickUpPack,
+    loadSaddlebagItem,
+    unloadSaddlebagItem,
     currentLocation,
     droppedItems,
     calculateWeightAndVolume,
@@ -1193,6 +1195,8 @@ function App() {
               sandboxMode: settings.sandboxMode,
             })}
             onPickUpPack={pickUpPack}
+            onLoadSaddlebag={loadSaddlebagItem}
+            onUnloadSaddlebag={unloadSaddlebagItem}
             currentLocation={currentLocation}
             droppedItems={droppedItems}
             calculateWeightAndVolume={calculateWeightAndVolume}

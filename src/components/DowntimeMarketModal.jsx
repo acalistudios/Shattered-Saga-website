@@ -20,6 +20,14 @@ import {
   depositToTownChest,
   withdrawFromTownChest,
 } from '../utils/housingEngine';
+import {
+  PACK_ANIMAL_LIST,
+  getPackAnimal,
+  buyPackAnimal,
+  loadToSaddlebag,
+  unloadFromSaddlebag,
+  rejoinPackAnimal,
+} from '../utils/packAnimalEngine';
 
 const PAINTED = new Set(artManifest);
 
@@ -55,10 +63,13 @@ export default function DowntimeMarketModal({
   const isUnderworldMerchant = !!(selectedMerchant && getTrainerConfig(selectedMerchant.name)?.evil);
   const standing = isUnderworldMerchant ? -currentRelation : currentRelation;
 
-  // Trigger price recovery on modal load
+  // Trigger price recovery on modal load & rejoin any fled pack animal in town
   useEffect(() => {
     if (isOpen) {
       triggerPriceRecovery();
+      if (onUpdateCharacterStats && character?.progression?.packAnimal?.status === 'fled') {
+        onUpdateCharacterStats(prev => rejoinPackAnimal(prev).character);
+      }
     }
   }, [isOpen]);
 
@@ -1079,6 +1090,122 @@ export default function DowntimeMarketModal({
                                 </div>
                               </div>
                             )}
+
+                            {/* Town Stable & Pack Animal Section */}
+                            {(() => {
+                              const animal = getPackAnimal(character);
+                              const handleBuyAnimal = (typeId) => {
+                                if (!onUpdateCharacterStats) return;
+                                const res = buyPackAnimal(character, typeId);
+                                if (!res.ok) {
+                                  setInteractMessage(res.reason === 'insufficient_gold' ? 'Not enough gold for that pack animal.' : 'Already owned.');
+                                  return;
+                                }
+                                onUpdateCharacterStats(() => res.character);
+                                setInteractMessage(`${res.animal.icon} Bought a ${res.animal.name} (${res.animal.capacity} saddlebag slots, 0 lb on you)!`);
+                              };
+                              const handleTownLoadBag = (itemName) => {
+                                if (!onUpdateCharacterStats) return;
+                                const res = loadToSaddlebag(character, itemName, { inTown: true });
+                                if (!res.ok) {
+                                  setInteractMessage(res.reason === 'full' ? 'Saddlebags are full.' : 'Could not load item.');
+                                  return;
+                                }
+                                onUpdateCharacterStats(() => res.character);
+                                setInteractMessage(`Loaded ${itemName} into ${animal.name}'s saddlebags.`);
+                              };
+                              const handleTownUnloadBag = (idx) => {
+                                if (!onUpdateCharacterStats) return;
+                                const res = unloadFromSaddlebag(character, idx, { inTown: true });
+                                if (!res.ok) return;
+                                onUpdateCharacterStats(() => res.character);
+                                setInteractMessage(`Unloaded ${res.itemName} from ${animal.name}'s saddlebags.`);
+                              };
+
+                              return (
+                                <div className="rounded-lg border border-sky-500/30 bg-slate-950/50 p-4 space-y-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                      <h4 className="text-xs font-bold text-sky-300 font-serif uppercase tracking-wider">
+                                        {animal ? `${animal.icon} ${animal.name} · Saddlebags (${animal.saddlebags.length}/${animal.capacity})` : '🫏 Town Stable · Pack Animals'}
+                                      </h4>
+                                      <p className="text-4xs text-slate-400 mt-0.5">
+                                        Pack animals carry gear at 0 lb on you, bolt to safety when combat starts, and rejoin you at adventure end or back in town.
+                                      </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {PACK_ANIMAL_LIST.map((opt) => {
+                                        const isOwned = animal?.type === opt.id;
+                                        const isDowngrade = animal && animal.capacity >= opt.capacity;
+                                        if (isOwned || isDowngrade) return null;
+                                        const canAfford = purseCp >= opt.priceCp;
+                                        return (
+                                          <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() => handleBuyAnimal(opt.id)}
+                                            disabled={!canAfford}
+                                            title={opt.desc}
+                                            className="px-3 py-1.5 rounded bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/40 text-sky-200 text-3xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                          >
+                                            {opt.icon} {animal ? `Upgrade to ${opt.name}` : `Buy ${opt.name}`} · {opt.priceCp / 100} gp ({opt.capacity} slots)
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+
+                                  {animal && (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                                      <div className="flex flex-col border border-slate-850 bg-slate-950/20 rounded-lg p-3">
+                                        <h5 className="text-3xs font-bold text-slate-300 mb-2 pb-1 border-b border-slate-800">🎒 Load from Pack ({character.inventory.length})</h5>
+                                        {character.inventory.length === 0 ? (
+                                          <div className="text-3xs text-slate-500 italic py-4 text-center">Pack is empty.</div>
+                                        ) : (
+                                          <ul className="space-y-1 max-h-[24vh] overflow-y-auto pr-1">
+                                            {character.inventory.map((item, idx) => (
+                                              <li key={idx} className="flex justify-between items-center p-1.5 rounded bg-slate-900/60 border border-slate-850 text-3xs">
+                                                <span className="font-semibold text-slate-250 capitalize">{item}</span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleTownLoadBag(item)}
+                                                  disabled={animal.saddlebags.length >= animal.capacity}
+                                                  className="px-2 py-0.5 rounded bg-sky-950 hover:bg-sky-800/50 border border-sky-500/30 text-sky-200 text-4xs font-bold cursor-pointer disabled:opacity-40"
+                                                >
+                                                  Load 📥
+                                                </button>
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        )}
+                                      </div>
+
+                                      <div className="flex flex-col border border-slate-850 bg-slate-950/20 rounded-lg p-3">
+                                        <h5 className="text-3xs font-bold text-sky-300 mb-2 pb-1 border-b border-slate-800">{animal.icon} Saddlebags ({animal.saddlebags.length}/{animal.capacity})</h5>
+                                        {animal.saddlebags.length === 0 ? (
+                                          <div className="text-3xs text-slate-500 italic py-4 text-center">Saddlebags are empty.</div>
+                                        ) : (
+                                          <ul className="space-y-1 max-h-[24vh] overflow-y-auto pr-1">
+                                            {animal.saddlebags.map((item, idx) => (
+                                              <li key={idx} className="flex justify-between items-center p-1.5 rounded bg-slate-900/60 border border-slate-850 text-3xs">
+                                                <span className="font-semibold text-slate-250 capitalize">{item}</span>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleTownUnloadBag(idx)}
+                                                  className="px-2 py-0.5 rounded bg-emerald-955 border border-emerald-800/40 text-emerald-400 hover:bg-emerald-600/20 text-4xs font-bold cursor-pointer"
+                                                >
+                                                  Take 📤
+                                                </button>
+                                              </li>
+                                            ))}
+                                          </ul>
+                                        )}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
 
                             {/* Legacy global strongholdChest items (if any from older saves) */}
                             {strongholdChest.length > 0 && (

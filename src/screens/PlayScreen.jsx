@@ -199,6 +199,8 @@ export default function PlayScreen({
   onPickUpItem,
   onDropPack,
   onPickUpPack,
+  onLoadSaddlebag,
+  onUnloadSaddlebag,
   currentLocation,
   droppedItems,
   layoutMode = 'desktop',
@@ -295,6 +297,7 @@ export default function PlayScreen({
   const [usedRoomChoices, setUsedRoomChoices] = useState({});
   const [showMilestoneModal, setShowMilestoneModal] = useState(false);
   const [isAreaMapOpen, setIsAreaMapOpen] = useState(false);
+  const [isSaddlebagOpen, setIsSaddlebagOpen] = useState(false);
   const [visitedRooms, setVisitedRooms] = useState({});
   const [recruitModalComp, setRecruitModalComp] = useState(null);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
@@ -2266,6 +2269,26 @@ export default function PlayScreen({
                         🎒 Drop Pack (Free)
                       </button>
                     )}
+                    {character.progression?.packAnimal && (() => {
+                      const animal = character.progression.packAnimal;
+                      if (animal.status === 'fled') {
+                        return (
+                          <span className="px-2 py-0.5 rounded bg-sky-950/50 border border-sky-500/30 text-sky-300 text-4xs font-semibold">
+                            {animal.icon || '🫏'} {animal.name} bolted to safety (rejoins after adventure/in town)
+                          </span>
+                        );
+                      }
+                      if (activeEnemy) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setIsSaddlebagOpen((v) => !v)}
+                          className="px-2 py-0.5 rounded bg-sky-950/50 hover:bg-sky-900/60 border border-sky-500/40 text-sky-200 text-4xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                        >
+                          {animal.icon || '🫏'} Saddlebags ({animal.saddlebags?.length || 0}/{animal.capacity || 12})
+                        </button>
+                      );
+                    })()}
                   </div>
                   
                   {groundItems.length > 0 && (
@@ -2285,6 +2308,56 @@ export default function PlayScreen({
                       ))}
                     </div>
                   )}
+                </div>
+              );
+            })()}
+
+            {/* Compact Saddlebags drawer (out of combat while pack animal is following) */}
+            {isSaddlebagOpen && !activeEnemy && character.progression?.packAnimal?.status === 'following' && (() => {
+              const animal = character.progression.packAnimal;
+              return (
+                <div className="rounded border border-sky-500/35 bg-slate-900/70 p-2.5 mb-1 text-3xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-sky-300">{animal.icon || '🫏'} {animal.name} Saddlebags ({animal.saddlebags?.length || 0}/{animal.capacity || 12}) · 0 lb on you</span>
+                    <button type="button" onClick={() => setIsSaddlebagOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">✕</button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <span className="text-4xs uppercase tracking-wider text-slate-400 font-bold block">Load from Pack</span>
+                      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                        {(character.inventory || []).map((item, idx) => (
+                          <button
+                            key={`${item}-${idx}`}
+                            type="button"
+                            onClick={() => onLoadSaddlebag?.(item)}
+                            disabled={(animal.saddlebags?.length || 0) >= (animal.capacity || 12)}
+                            className="px-1.5 py-0.5 rounded bg-slate-950 hover:bg-sky-950 border border-slate-800 hover:border-sky-500/40 text-slate-300 text-4xs cursor-pointer disabled:opacity-40"
+                          >
+                            {item} 📥
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <span className="text-4xs uppercase tracking-wider text-sky-400 font-bold block">In Saddlebags</span>
+                      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                        {(animal.saddlebags || []).length === 0 ? (
+                          <span className="text-4xs text-slate-500 italic">Empty</span>
+                        ) : (
+                          animal.saddlebags.map((item, idx) => (
+                            <button
+                              key={`${item}-${idx}`}
+                              type="button"
+                              onClick={() => onUnloadSaddlebag?.(idx)}
+                              className="px-1.5 py-0.5 rounded bg-sky-950/60 hover:bg-emerald-950 border border-sky-500/30 text-sky-200 text-4xs cursor-pointer"
+                            >
+                              {item} 📤
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               );
             })()}

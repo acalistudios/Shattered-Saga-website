@@ -49,6 +49,12 @@ import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
 import { dropCharacterPack, pickUpCharacterPack, forfeitDroppedPack } from '../utils/packEngine';
+import {
+  fleePackAnimalOnCombat,
+  rejoinPackAnimal,
+  loadToSaddlebag,
+  unloadFromSaddlebag,
+} from '../utils/packAnimalEngine';
 import { getSupplyDepot } from '../data/supplyDepot';
 import { rollDiceExpression } from '../utils/dice';
 import { enemyStyleFromNpc, enemyStyleFromWeapon, rollEnemyDefense, mundaneDamageFactor, mundaneImmunityFromArmor } from '../utils/enemyDefense';
@@ -4242,7 +4248,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }
 
       // Leaving with a loaned item still in the pack means keeping it.
-      return settleLoansOnLeave({
+      const completedChar = settleLoansOnLeave({
         ...prev,
         attributes: nextAttributes,
         inventory: nextInventory,
@@ -4264,6 +4270,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         localEconomy: nextLocalEconomy,
         companions: []
       }, activeAdventureId);
+      return rejoinPackAnimal(completedChar).character;
     });
 
     if (awardedPartingNarratives.length > 0) {
@@ -4426,10 +4433,16 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         : 0;
       setCharacter(prev => {
         const finished = applyPatrolFinish(prev, { outcome: 'escaped', loot: null, pursuitDamage }).character;
-        return forfeitDroppedPack(finished).character;
+        const afterPack = forfeitDroppedPack(finished).character;
+        return rejoinPackAnimal(afterPack).character;
       });
-    } else if (character.progression?.droppedPack?.adventureId === activeAdventureId) {
-      setCharacter(prev => forfeitDroppedPack(prev).character);
+    } else {
+      setCharacter(prev => {
+        const afterPack = prev.progression?.droppedPack?.adventureId === activeAdventureId
+          ? forfeitDroppedPack(prev).character
+          : prev;
+        return rejoinPackAnimal(afterPack).character;
+      });
     }
     setDroppedItems(prev => {
       const next = { ...prev };
@@ -5029,6 +5042,39 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         checkDetails: null,
       },
     ]);
+    return true;
+  };
+
+  // Pack Animal bolts to safety whenever combat starts
+  useEffect(() => {
+    if (!activeEnemy) return;
+    if (character?.progression?.packAnimal?.status !== 'following') return;
+    const { fled, animal, character: nextChar } = fleePackAnimalOnCombat(character);
+    if (!fled) return;
+    setCharacter(nextChar);
+    const bagCount = animal.saddlebags?.length || 0;
+    setHistory(prev => [
+      ...prev,
+      {
+        role: 'model',
+        content: `[Pack Animal: ${animal.icon || '🫏'} Your ${animal.name} bolts from the clash to safety${bagCount ? ` with ${bagCount} item${bagCount === 1 ? '' : 's'} in its saddlebags` : ''}! It will rejoin you at the end of the adventure or back in town.]`,
+        checkDetails: null,
+      },
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeEnemy]);
+
+  const loadSaddlebagItem = (itemName) => {
+    const res = loadToSaddlebag(character, itemName);
+    if (!res.ok) return false;
+    setCharacter(res.character);
+    return true;
+  };
+
+  const unloadSaddlebagItem = (bagIndex) => {
+    const res = unloadFromSaddlebag(character, bagIndex);
+    if (!res.ok) return false;
+    setCharacter(res.character);
     return true;
   };
 
@@ -7603,6 +7649,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     pickUpItem,
     dropPack,
     pickUpPack,
+    loadSaddlebagItem,
+    unloadSaddlebagItem,
     currentLocation,
     droppedItems,
     npcMemory,
