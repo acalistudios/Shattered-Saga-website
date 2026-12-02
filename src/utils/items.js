@@ -304,13 +304,16 @@ export function calculateWeightAndVolume(character) {
   const power = character.attributes?.power || 1;
   const vigor = character.attributes?.vigor || 1;
 
-  // Max weight = 30 + 15 * Power + 5 * Vigor
-  const maxWeight = 30 + 15 * power + 5 * vigor;
+  // Companion pack-mule bonus: active companions help carry supplies (+20 lb, +15 L each)
+  const companionCount = Array.isArray(character.companions) ? character.companions.length : 0;
 
-  // Max volume is determined by equipped backpack (default pockets = 8 L)
+  // Max weight = 30 + 15 * Power + 5 * Vigor + 20 * companions
+  const maxWeight = 30 + 15 * power + 5 * vigor + companionCount * 20;
+
+  // Max volume is determined by equipped backpack (default pockets = 8 L) + 15 L per companion
   const backpackItem = character.equipment?.backpack;
   const backpackDetails = backpackItem ? getItemDetails(backpackItem) : null;
-  const maxVolume = backpackDetails?.capacity || 8.0;
+  const maxVolume = (backpackDetails?.capacity || 8.0) + companionCount * 15;
 
   let totalWeight = 0;
   let totalVolume = 0;

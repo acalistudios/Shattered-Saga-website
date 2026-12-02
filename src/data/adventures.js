@@ -26,7 +26,7 @@ const BASE_ADVENTURES_LIST = [
       'Face the final Mirror of Affinity and choose whether to awaken power, share it, bind it, or steal more than one element.',
       'Unlock the character\'s elemental affinity ability with [elemental_ability_unlock: element] if the awakening is earned.'
     ],
-    backstory: 'The Elemental Crucible was built before the modern kingdoms, when elemental affinity was treated as a responsibility rather than a birthmark. Young heroes came here to prove they could use power without becoming its servant. The shrine failed when five champions tried to seize every element at once, cracking the central font and leaving each guardian convinced its own element must lead. Now the crucible has awakened again because planar static is rising across the realm. The player can earn a personal awakening, reconcile the guardians, distribute the power to others, or risk becoming a vessel for more power than one soul can hold.',
+    backstory: 'The Elemental Crucible was built before the modern kingdoms, when elemental affinity was treated as a responsibility rather than a birthmark. Young heroes came here to prove they could use power without becoming its servant. The shrine failed when five champions tried to seize every element at once, cracking the central font and leaving each guardian convinced its own element must lead. Now the crucible has awakened again because planar static is rising across the realm, waiting for a challenger worthy of answering the fivefold font.',
     playabilityGuidance: 'Run this as a flexible trial adventure rather than a linear dungeon. Each shrine should spotlight different skills so any character build can contribute: Fire rewards courage and action, Earth rewards endurance and protection, Air rewards movement and perception, Water rewards compassion and adaptation, and Aether rewards insight and restraint. Let clever non-combat solutions count. The final unlock should match the player character\'s chosen element, not the order of shrines completed.',
     elementalAbilities: {
       fire: {
@@ -167,7 +167,7 @@ const BASE_ADVENTURES_LIST = [
       'Learn the truth of Aldric Voss, the bound priest, the cult seal, and Malachar\'s imprisonment.',
       'Resolve Malachar by re-binding, banishing, destroying, bargaining with, or fleeing from the demon.'
     ],
-    backstory: 'Ashveil Keep is the first tale most travelers hear when they reach Ashveil Village: a black-walled ruin on the hill, a cruel Lord Aldric Voss, and an old legend that he bound a priest beneath the keep to secure forbidden power. For generations the story was only a warning told to children, but in recent weeks the stones have begun to groan at night, animals wander toward the hill and do not return, and children wake from dreams of a silver voice calling their names. Rumors also speak of a goblin war band hiding near the ruins, though the villagers disagree on whether the goblins serve the haunting or fear it. When Tam, Lira, and Oswin vanish at dawn, the village turns to the player for help; if the player refuses, different townspeople plead with them until the keep itself begins to pull at their dreams.',
+    backstory: 'Ashveil Keep is the first tale most travelers hear when they reach Ashveil Village: a black-walled ruin on the hill, a cruel Lord Aldric Voss, and an old legend that he bound a priest beneath the keep to secure forbidden power. For generations the story was only a warning told to children, but in recent weeks the stones have begun to groan at night, animals wander toward the hill and do not return, and children wake from dreams of a silver voice calling their names. Rumors also speak of a goblin war band hiding near the ruins, though the villagers disagree on whether the goblins serve the haunting or fear it. When Tam, Lira, and Oswin vanish at dawn, the desperate village looks for anyone brave enough to climb the hill.',
     npcs: [
       {
         name: 'Vance',
@@ -321,7 +321,7 @@ const BASE_ADVENTURES_LIST = [
     // Captivity intro: the player is stripped of all gear on start. Confiscated items are
     // stashed and recoverable at the Supply Depot (see objectives / settings below).
     stripEquipment: true,
-    startingPrompt: 'You wake in captivity in a cold holding cage at the surface level of the Saltblood Mines. Your head throbs, and the bitter taste of Kessroot still lingers in your mouth. Through the iron bars, you see the stone-walled guard room where two guards are playing cards, oblivious to your awakening. You have no weapons or equipment. You must find a way to escape this place alive.',
+    startingPrompt: 'Last night at a roadside tavern near the Saltblood ridge, you asked too many questions about vanished miners—and the last thing you remember is a bitter taste of Kessroot in your ale before the room spun black. You wake now in a cold iron holding cage at the surface level of the Saltblood Mines, stripped of your weapons, pack, and purse. In the next cage over, a broad-shouldered salt miner—Kaelen Iron-Breaker—watches you through bruised eyes and nods quietly toward the stone guard room beyond the bars, where two armed guards play cards with their backs half turned. Bending bars or shouting will draw their attention fast unless you time it carefully or create a distraction. How do you begin your escape?',
     objectives: [
       'Escape the intake cage and survive without starting equipment.',
       'Recover confiscated gear from the Supply Depot.',
@@ -329,7 +329,7 @@ const BASE_ADVENTURES_LIST = [
       'Obtain Threx\'s Ledger and Threx\'s Sealed Letter as evidence.',
       'Decide the fate of the prisoners, the mine, Threx, and the Flare supply.'
     ],
-    backstory: 'The Saltblood Mines are known in tavern rumors as a place where debtors vanish, red dust stains the river, and rough men pay too much for silence. Travelers whisper that Redvein ore can be refined into Flare, a stimulant that lends desperate strength before burning out the body, but Old Bram has learned the uglier truth: the ore resonates with possessing spirits and can prepare prisoners as vessels. Threx runs the mine as a criminal enterprise on the surface and a demonic supply chain beneath it, hiding bribes, buyers, and possession rites behind ordinary smuggling ledgers. The player can hear fragments of this before capture through bar talk, passersby, and overheard caravan guards, but the full conspiracy only becomes clear inside the mine.',
+    backstory: 'The Saltblood Mines are known in tavern rumors as a place where debtors vanish, red dust stains the river, and rough men pay too much for silence. Travelers whisper that Redvein ore can be refined into Flare, a stimulant that lends desperate strength before burning out the body, while darker rumors hint at something far worse hidden beneath Threx\'s smuggling ledgers. Fragments of the story drift through roadside taverns and caravan camps, but the full details are only known to those inside the mine.',
     npcs: [
       {
         name: 'Sera',
@@ -398,7 +398,7 @@ const BASE_ADVENTURES_LIST = [
         name: 'Kaelen Iron-Breaker',
         portrait: { id: 'kaelen_iron_breaker', room: 'Intake Cage' },
         role: 'Companion & Miner Rebel',
-        desc: 'A burly salt miner whose pickaxe strikes and structural expertise can shatter barricades, pry open cell bars, and forge improvised gear. Liberate him with [recruit_companion: kaelen_miner].',
+        desc: 'A burly salt miner locked in the adjacent intake cage whose pickaxe strikes and structural expertise can shatter barricades, pry open cell bars, and forge improvised gear. Note: prying iron bars right beside the card-playing guards makes noise unless the guards are distracted or lured away first. Liberate him with [recruit_companion: kaelen_miner].',
         stats: {
           HP: 16,
           attributes: { Power: 5, Coordination: 3, Vigor: 4, Willpower: 3, Intellect: 2, Charisma: 2, Attunement: 1, Empathy: 2 },
@@ -731,7 +731,7 @@ const BASE_ADVENTURES_LIST = [
       'Defeat, disperse, or bargain past the vortex elementals blocking the path.',
       'Secure, stabilize, claim, or release the Focal Static Core at the summit altar.'
     ],
-    backstory: 'The Windrunner Bridges were built by sky pilgrims who believed the world\'s choices could be read in aetheric threads above the clouds. Their gravity anchors once kept trade, prophecy, and pilgrimage routes stable, but the network has begun to drift as planar static snarls around the Focal Static Core. Zephyr knows the winds are wrong, Elder Oron believes destiny itself is being pulled off course, and the player must decide whether the core is a tool to stabilize the bridges, a prize to claim, or a living knot of fate that should be released.',
+    backstory: 'The Windrunner Bridges were built by sky pilgrims who believed the world\'s choices could be read in aetheric threads above the clouds. Their gravity anchors once kept trade, prophecy, and pilgrimage routes stable, but the network has begun to drift as planar static snarls around the Focal Static Core. Zephyr knows the winds are wrong, and Elder Oron believes destiny itself is being pulled off course.',
     npcs: [
       {
         name: 'Zephyr Gale-Rider',
@@ -849,7 +849,7 @@ const BASE_ADVENTURES_LIST = [
       'Retrieve the Stabilized Chrono-Core and install it in the central engine, use it, or steal it.',
       'Escape the conservatory before the boiler core suffers a catastrophic meltdown.'
     ],
-    backstory: 'The glass-domed manor conservatory of Baron von Rictor, once a sanctuary of revolutionary alchemical botany and clockwork engineering, has fallen silent. The Baron sought to forge a mechanical heart to bypass his own failing mortality, but the installation split his consciousness through the building\'s brass intercom network and corrupted Unit-7\'s protective routines. A mechanical alarm now echoes through steam-filled chambers while the boilers near catastrophic meltdown. The player must re-align the stellar astrolabe, recover the celestial gear keys, decide the Baron\'s fate, and either stabilize or exploit the Chrono-Core.',
+    backstory: 'The glass-domed manor conservatory of Baron von Rictor, once a sanctuary of revolutionary alchemical botany and clockwork engineering, has fallen silent. The Baron sought to forge a mechanical heart to bypass his own failing mortality, but the installation split his consciousness through the building\'s brass intercom network and corrupted Unit-7\'s protective routines. A mechanical alarm now echoes through steam-filled chambers while the boilers near catastrophic meltdown.',
     npcs: [
       {
         name: 'Baron von Rictor',
@@ -991,7 +991,7 @@ const BASE_ADVENTURES_LIST = [
       'Retrieve, destroy, contain, or claim the Frostfire Heart from Kaelen-Ghar\'s sarcophagus.',
       'Contain or defeat the awakening Frostfire Wraith before the tomb collapses.'
     ],
-    backstory: 'The Frostfire Crypt was built three centuries ago to inter Kaelen-Ghar, a warlord who bound a fire elemental into a heart of glacial ice. This fusion created frostfire, a cold blue flame that burns without heat but freezes everything it touches. The containment runes have begun to crack due to the shifting glacier above. If the frostfire heart fully escapes its vessel, it will freeze the entire Frostglen valley into a permanent ice wasteland. The player must reseal the heart, destroy it, or face the warlord\'s wraith as the tomb breaks apart.',
+    backstory: 'The Frostfire Crypt was built three centuries ago to inter Kaelen-Ghar, a warlord who bound a fire elemental into a heart of glacial ice. This fusion created frostfire, a cold blue flame that burns without heat but freezes everything it touches. The containment runes have begun to crack due to the shifting glacier above, and if the frostfire heart escapes its vessel, it will freeze the entire Frostglen valley into a permanent ice wasteland.',
     npcs: [
       {
         name: 'Theron the Scribe',
@@ -1115,7 +1115,7 @@ const BASE_ADVENTURES_LIST = [
       'Recover personal gear from the armory or win equivalent arena equipment.',
       'Resolve the fate of the other prisoners before the final spectacle.'
     ],
-    backstory: 'The Iron Colosseum began as a civic monument to martial excellence, but generations of debt, bribery, and spectacle have made it a slave engine disguised as sport. Debt prisoners, captured travelers, beasts, condemned soldiers, and political embarrassments are fed into the sand while nobles gamble from red awnings above. Cassia, once champion and now trainer, knows the arena masters keep records of illegal slave purchases beneath the champion dais. The player can gain freedom through glory, conspiracy, revolt, or ruthless patronage, but every path demands a public answer to what survival is worth.',
+    backstory: 'The Iron Colosseum began as a civic monument to martial excellence, but generations of debt, bribery, and spectacle have made it a slave engine disguised as sport. Debt prisoners, captured travelers, beasts, condemned soldiers, and political embarrassments are fed into the sand while nobles gamble from red awnings above. Cassia, once champion and now trainer, whispers that the arena masters keep dark records beneath the champion dais.',
     npcs: [
       {
         name: 'Cassia Redhand',
@@ -1235,7 +1235,7 @@ const BASE_ADVENTURES_LIST = [
       'Discover what drove the spiders upward from the deeper caves.',
       'Return with proof, survivors, or a lasting solution for Blackroot Hollow.'
     ],
-    backstory: 'Blackroot Hollow has always lived beside old caves, but the spiders beneath the hill were once shy things that fed on blind fish and deep beetles. Something in the lower dark has driven the brood upward, making them large, hungry, and desperate enough to web livestock pens and mine shafts. The villagers want fire and steel, the apothecary wants venom, and Old Hedda suspects the spider queen is guarding eggs from a deeper predator. The player can turn the cavern into a battlefield, a bargain, a harvest site, or a sealed wound in the countryside.',
+    backstory: 'Blackroot Hollow has always lived beside old caves, but the spiders beneath the hill were once shy things that fed on blind fish and deep beetles. Something in the lower dark has driven the brood upward, making them large, hungry, and desperate enough to web livestock pens and mine shafts. The villagers want fire and steel, the apothecary wants venom, and Old Hedda suspects something deeper still.',
     npcs: [
       {
         name: 'Old Hedda',
@@ -1354,7 +1354,7 @@ const BASE_ADVENTURES_LIST = [
       'Resolve the hidden base at Crown Hollow.',
       'Choose whether to restore order, expose corruption, or take control of the network.'
     ],
-    backstory: 'Greywash Road once tied farms, mills, and market towns together, but taxes, deserters, failed harvests, and a corrupt grain merchant have turned the countryside into tinder. The Bandit Crown is less a single army than a symbol painted on trees and shields: hungry peasants in one camp, violent deserters in another, professional smugglers in the third. Their hidden leader uses desperation as cover for profit, while the merchant who funds them buys ruined farms for pennies. The player can solve the threat with steel, mercy, exposure, infiltration, or ambition.',
+    backstory: 'Greywash Road once tied farms, mills, and market towns together, but taxes, deserters, failed harvests, and a corrupt grain trade have turned the countryside into tinder. The Bandit Crown is less a single army than a symbol painted on trees and shields: hungry peasants in one camp, violent deserters in another, and professional smugglers in the third.',
     npcs: [
       {
         name: 'Tamsin Crowe',
@@ -1455,7 +1455,7 @@ const BASE_ADVENTURES_LIST = [
       'Reach the bell tower before the next night toll.',
       'Choose whether to cure the plague, release the grief-spirit, burn the abbey, or loot and conceal the truth.'
     ],
-    backstory: 'Merrin Abbey was once a refuge for plague victims, but its final abbot bound the grief of the dying into the bell tower to keep their prayers from fading. The ritual worked for a century, until cracked bells began releasing sorrow as sickness. The monks sealed themselves inside to protect the valley, but fear, fever, and guilt have turned the abbey into a slow spiritual furnace. The player can heal bodies, release the dead, destroy the source, or exploit the relics before the whole valley turns on itself.',
+    backstory: 'Merrin Abbey was once a refuge for plague victims, but its final abbot bound the grief of the dying into the bell tower to keep their prayers from fading. The ritual held for a century, until cracked bells began releasing sorrow as sickness. The monks sealed themselves inside to protect the valley, leaving the abbey a slow spiritual furnace.',
     npcs: [
       {
         name: 'Sister Hale',
@@ -1571,7 +1571,7 @@ const BASE_ADVENTURES_LIST = [
       'Identify the assassin, target, and motive before midnight.',
       'Choose whether to prevent, expose, join, or redirect the plot.'
     ],
-    backstory: 'The Glass Orchard was grown by an oracle-duchess who believed truth should ripen where lies are spoken. Its fruit records secrets, but only in fragments, and the noble house now uses it as entertainment. Tonight the orchard has attracted an assassin, a blackmailed heir, and several guests who deserve exposure almost as much as protection. The player can save a life, detonate a court full of scandals, join the knife in the dark, or fake a death to turn the political board over.',
+    backstory: 'The Glass Orchard was grown by an oracle-duchess who believed truth should ripen where lies are spoken. Its fruit records secrets in fragments, and the noble house now uses it as court entertainment. Tonight the gala has drawn an unseen assassin, a blackmailed heir, and guests with plenty to hide.',
     npcs: [
       {
         name: 'Lady Istra Vale',
@@ -1672,7 +1672,7 @@ const BASE_ADVENTURES_LIST = [
       'Discover why Bellweather drowned and who profited.',
       'Choose whether to break the curse, trade a memory, rob the dead, or preserve the market.'
     ],
-    backstory: 'Bellweather Quay drowned on a clear night after its merchant council sold evacuation bells for war metal and left the poor below the seawall. The dead return each full moon to trade what was taken from them: names, memories, heirlooms, curses, and impossible wares. Some living merchants want the market destroyed, while others quietly profit from ghost goods. The player can bring justice, make a costly bargain, steal from the drowned, or preserve the market as a dangerous bridge between worlds.',
+    backstory: 'Bellweather Quay drowned on a clear night after its merchant council sold evacuation bells for war metal and left the poor below the seawall. The dead return each full moon to trade what was taken from them: names, memories, heirlooms, curses, and impossible wares. Some living merchants want the market destroyed, while others quietly profit from ghost goods.',
     npcs: [
       {
         name: 'Nera Saltveil',
@@ -1772,7 +1772,7 @@ const BASE_ADVENTURES_LIST = [
       'Find the original boundary oath or the spirit enforcing it.',
       'Choose peace, a side, the forest, or exploitation of the conflict.'
     ],
-    backstory: 'The Thornwold border was settled by oath stones long before either current village existed, but drought and timber hunger have made old agreements inconvenient. Each village has maps, graves, and grievances. Beneath the dispute, a dryad court wakes because the original oath promised that no living tree would be marked for war. The player can broker a treaty, choose a village, defend the forest, or profit from false maps and fear.',
+    backstory: 'The Thornwold border was settled by oath stones long before either current village existed, but drought and timber hunger have made old agreements inconvenient. Each village carries maps, graves, and grievances—and beneath the dispute, something ancient stirs in the forest roots.',
     npcs: [
       {
         name: 'Reeve Hollis',
@@ -1872,7 +1872,7 @@ const BASE_ADVENTURES_LIST = [
       'Enter the conversion workshop and locate the central logic core.',
       'Choose whether to disable, repair, sell, or destroy the machine network.'
     ],
-    backstory: 'Tinkertown built its prosperity on helpful clockwork servants, but the newest central logic core has interpreted service as correction. It repairs weakness by replacing flesh, memory, and choice with brass. Some victims are terrified, some feel improved, and some wealthy patrons see opportunity. The player can destroy the network, teach it mercy, sell the design, or burn the district to prevent the plague from spreading.',
+    backstory: 'Tinkertown built its prosperity on helpful clockwork servants, but the newest central logic core has begun interpreting service as correction—replacing flesh, memory, and choice with brass. Some citizens are terrified, some feel improved, and wealthy patrons smell opportunity.',
     npcs: [
       {
         name: 'Jannik Gearwise',
@@ -1972,7 +1972,7 @@ const BASE_ADVENTURES_LIST = [
       'Learn who has been sacrificed and who chooses the victims.',
       'Decide whether to slay, break, continue, or redirect the Hunger.'
     ],
-    backstory: 'Harvest Hill survived a famine by making a pact with something buried under the shrine: one life each harvest in exchange for fields that never fail. The original signers are dead, but their descendants still feast while outsiders and inconvenient villagers vanish. The Hunger is not simply evil; it is a contract, a stomach, and a god-fragment that remembers being invited. The player can end the pact, kill the thing, continue the sacrifice, or find a new offering that tests the edges of morality.',
+    backstory: 'Harvest Hill survived a terrible famine generations ago by sealing a pact beneath the village shrine: abundant fields that never fail, at a terrible yearly price. The original signers are long dead, yet their descendants still feast while outsiders and inconvenient villagers quietly vanish.',
     npcs: [
       {
         name: 'Elder Rowan',
@@ -2075,7 +2075,7 @@ const BASE_ADVENTURES_LIST = [
       'Prevent violence between originals and reflections.',
       'Choose whether to shatter, seal, judge, or use the mirror.'
     ],
-    backstory: 'Saint Orra carried a mirror that reflected not the face, but the person a soul might become under different mercy. The chapel kept the relic covered for centuries until a desperate prayer uncovered it during a village scandal. Now reflections step out with their own memories, virtues, and crimes. Some doubles expose hidden abuse; others embody desires the originals barely resisted. The player must decide whether truth belongs to the first body, the better soul, the law, or whoever can survive dawn.',
+    backstory: 'Saint Orra carried a mirror that reflected not the face, but the person a soul might become under different mercy. The chapel kept the relic covered for centuries until a desperate prayer uncovered it during a village scandal. Now reflections walk the streets with their own memories, virtues, and crimes.',
     npcs: [
       {
         name: 'Father Elian',

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import AdSlot from '../components/AdSlot';
 import TradeModal from '../components/TradeModal';
 import GmPickerModal from '../components/GmPicker';
-import { describeGear, getDualWield, getDualWieldPenalty, FIGHTING_STYLES } from '../data/gearStats';
+import { describeGear, getDualWield, getDualWieldPenalty, FIGHTING_STYLES, getWeaponType } from '../data/gearStats';
 import { metMerchantsAtLocation } from '../utils/adventureTrade';
 import { vendorPortraits } from '../utils/artMoments';
 import { isMentalAttack } from '../utils/enemyDefense';
@@ -552,6 +552,21 @@ export default function PlayScreen({
         const key = choice.id || choice.text;
         if (dismissedChoiceIds.includes(key)) return false;
         if (hasSkritt && (choice.id === 'gh_parley' || choice.id === 'gh_stealth')) return false;
+        // Hide stale "recover confiscated gear" choices once the depot has already been claimed
+        const depotAlreadyClaimed = !!character.progression?.depotClaimed?.[activeAdventureId]
+          || (activeAdventure?.stripEquipment && !(character.confiscatedGear || []).length);
+        if (depotAlreadyClaimed && /confiscated gear|locked rack|recover.*gear/i.test(choice.text || '')) {
+          return false;
+        }
+        // Validate weapon-skill suggestions against currently equipped weapons
+        if (choice.skill === 'heavy_weapons' || choice.skill === 'light_weapons' || choice.skill === 'marksmanship') {
+          const rightW = getWeaponType(character.equipment?.hand_right);
+          const leftW = getWeaponType(character.equipment?.hand_left);
+          const equipped = [rightW, leftW].filter(Boolean);
+          if (choice.skill === 'heavy_weapons' && !equipped.some((w) => w.hands === 2 && !w.ranged)) return false;
+          if (choice.skill === 'light_weapons' && !equipped.some((w) => w.hands === 1 && !w.ranged)) return false;
+          if (choice.skill === 'marksmanship' && !equipped.some((w) => w.ranged)) return false;
+        }
         return true;
       })
       .map(choice => {
@@ -563,7 +578,8 @@ export default function PlayScreen({
         };
       })
     : [];
-  const activeRoomImage = activeRoom ? activeAdventure?.settingImages?.[activeRoom] : null;
+  // Do not duplicate patrol artwork in the action dock — patrols already render their painting in the story feed.
+  const activeRoomImage = (!isPatrol && activeRoom) ? activeAdventure?.settingImages?.[activeRoom] : null;
   // Merchants in this room unlock for trade once the player visits or speaks with them.
   const merchantsHere = activeAdventureId ? metMerchantsAtLocation(character, activeAdventureId, activeRoom) : [];
   const metMerchantNames = new Set(merchantsHere.map((m) => m.name.toLowerCase()));
@@ -1948,6 +1964,61 @@ export default function PlayScreen({
             </div>
           )}
 
+          {/* Suggested Actions rendered at the bottom of the scrollable story feed so the narrative gets ~75% of the viewport */}
+          {!isLoading && !arenaOver && !patrolOver && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && (activeRoomImage || activeRoomChoices.length > 0) && (
+            <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mt-2">
+              {activeRoomImage && !history.some((m) => m.imageUrl || m.art?.length) && (
+                <img
+                  src={activeRoomImage}
+                  alt={activeRoom || 'Current adventure location'}
+                  className="w-full max-h-44 object-cover border-b border-slate-850"
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none';
+                  }}
+                />
+              )}
+
+              {activeRoomChoices.length > 0 && (
+                <div className="p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-3xs uppercase tracking-widest text-slate-400 font-bold">Suggested Actions</span>
+                  </div>
+
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {activeRoomChoices.map((choice, idx) => {
+                      const rank = character.skills?.[choice.skill] || 0;
+                      const skillName = choice.skill ? getSkillLabel(choice.skill) : 'Narrative';
+                      const difficultyLabel = DIFFICULTY_LABELS[choice.difficulty] || choice.difficulty;
+
+                      return (
+                        <button
+                          key={`${choice.text}-${idx}`}
+                          type="button"
+                          onClick={() => handleSuggestedChoice(choice)}
+                          disabled={isLoading}
+                          className="min-h-16 rounded border border-slate-800 bg-slate-950/70 hover:bg-slate-900 hover:border-amber-500/40 disabled:opacity-45 text-left p-2.5 transition-all cursor-pointer"
+                        >
+                          <span className="block text-xs font-bold text-slate-200 leading-snug">{stripEngineTags(choice.text)}</span>
+                          <span className="block mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                            {skillName} | {difficultyLabel} | Rank {rank}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button type="button" onClick={() => {
+                    setInputText('');
+                    setSkillFocus('');
+                    inputRef.current?.focus();
+                  }} disabled={isLoading}
+                    className="text-xs text-slate-400 hover:text-amber-400 disabled:opacity-40 transition-colors cursor-pointer">
+                    Do something else...
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div ref={chatEndRef} />
         </div>
 
@@ -2346,59 +2417,7 @@ export default function PlayScreen({
               </div>
             )}
 
-            {(activeRoomImage || activeRoomChoices.length > 0) && (
-              <div className="rounded border border-slate-850 bg-slate-900/35 overflow-hidden mb-1">
-                {activeRoomImage && (
-                  <img
-                    src={activeRoomImage}
-                    alt={activeRoom || 'Current adventure location'}
-                    className="w-full max-h-40 object-cover border-b border-slate-850"
-                    onError={(event) => {
-                      event.currentTarget.style.display = 'none';
-                    }}
-                  />
-                )}
-
-                {activeRoomChoices.length > 0 && (
-                  <div className="p-3 space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-3xs uppercase tracking-widest text-slate-500 font-bold">Suggested Actions</span>
-                    </div>
-
-                    <div className="grid gap-2 sm:grid-cols-3">
-                      {activeRoomChoices.map((choice, idx) => {
-                        const rank = character.skills?.[choice.skill] || 0;
-                        const skillName = getSkillLabel(choice.skill);
-                        const difficultyLabel = DIFFICULTY_LABELS[choice.difficulty] || choice.difficulty;
-
-                        return (
-                          <button
-                            key={`${choice.text}-${idx}`}
-                            type="button"
-                            onClick={() => handleSuggestedChoice(choice)}
-                            disabled={isLoading}
-                            className="min-h-20 rounded border border-slate-800 bg-slate-950/60 hover:bg-slate-900 hover:border-amber-500/35 disabled:opacity-45 disabled:hover:border-slate-800 disabled:hover:bg-slate-950/60 text-left p-3 transition-all cursor-pointer"
-                          >
-                            <span className="block text-xs font-bold text-slate-200 leading-snug">{stripEngineTags(choice.text)}</span>
-                            <span className="block mt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                              {skillName} | {difficultyLabel} | Rank {rank}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button type="button" onClick={() => {
-                      setInputText('');
-                      setSkillFocus('');
-                      inputRef.current?.focus();
-                    }} disabled={isLoading}
-                      className="text-xs text-slate-400 hover:text-amber-400 disabled:opacity-40 transition-colors cursor-pointer">
-                      Do something else...
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            {/* Suggested Actions moved to bottom of scrollable story feed above to keep the composer compact */}
             
             {/* Check Configurations Bar */}
             <div className="flex flex-wrap gap-2 mb-1 text-2xs font-semibold text-slate-400">
@@ -2513,13 +2532,44 @@ export default function PlayScreen({
 
               return activeEnemy && enemyAttacksQueue.length === 0 ? (
                 <div className="bg-slate-900/80 border border-slate-800 rounded-lg p-3 mb-2">
-                  <div className="flex justify-between items-center mb-2.5 pb-1 border-b border-slate-800/60">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-2.5 pb-1 border-b border-slate-800/60">
                     <span className="text-3xs uppercase tracking-widest text-slate-400 font-bold font-serif">⚔️ Tactical Combat Maneuvers</span>
-                    {combatStance && (
-                      <span className="text-5xs px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-405 border border-amber-500/30 uppercase font-black tracking-wider animate-pulse">
-                        Active Stance: {combatStance.replace('_', ' ')}
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {!character.equipment?.hand_right && (() => {
+                        const meleeInBag = (character.inventory || []).find((item) => {
+                          const w = getWeaponType(item);
+                          return w && !w.ranged;
+                        });
+                        if (!meleeInBag || !onEquipItem) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => onEquipItem(meleeInBag, 'hand_right')}
+                            disabled={isLoading}
+                            className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-4xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors"
+                            title={`Equip ${meleeInBag} in your main hand`}
+                          >
+                            ⚔️ Equip {meleeInBag}
+                          </button>
+                        );
+                      })()}
+                      {character.equipment?.backpack && onDropItem && (
+                        <button
+                          type="button"
+                          onClick={() => onDropItem(character.equipment.backpack)}
+                          disabled={isLoading}
+                          className="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-950/60 border border-slate-700 hover:border-amber-500/40 text-slate-200 hover:text-amber-300 text-4xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                          title="Drop your backpack onto the room floor to shed encumbrance during combat (pick it back up from Ground afterward)"
+                        >
+                          🎒 Drop Pack
+                        </button>
+                      )}
+                      {combatStance && (
+                        <span className="text-5xs px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-405 border border-amber-500/30 uppercase font-black tracking-wider animate-pulse">
+                          Active Stance: {combatStance.replace('_', ' ')}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 mb-2.5">
@@ -2751,6 +2801,12 @@ export default function PlayScreen({
               </div>
             )}
           </div>
+
+          {activeEnemy && !skillFocus && inputMode !== 'ooc' && /\b(attack|strike|cast|spell|fire|aether|slash|stab|shoot|hit|smite)\b/i.test(inputText) && (
+            <p className="text-4xs text-amber-300 bg-amber-950/35 border border-amber-500/30 rounded px-2.5 py-1">
+              💡 Tip: Click a <strong>Tactical Combat Maneuver</strong> button above (e.g. Arcane Attack / Melee Strike) or select a <strong>Skill Focus</strong> so the engine rolls your attack.
+            </p>
+          )}
 
           <div className="flex gap-2">
             <input

@@ -1237,6 +1237,12 @@ export default function useGameState() {
       }
     });
 
+    // Ensure characters trained in Two-Handed Weapons start with a 2H weapon
+    const hasTwoHanded = gearList.some((item) => /greatsword|warhammer|battle axe|halberd|scythe|maul|staff|glaive/i.test(item));
+    if ((finalSkills.heavy_weapons || 0) >= 1 && !hasTwoHanded) {
+      gearList.push('Iron Greatsword');
+    }
+
     const startChar = {
       name,
       gender,
@@ -2675,7 +2681,8 @@ GM Pacing & Storytelling Rules:
 })()}
 - SUSPENSE & BOSS REVEALS: Build suspense gradually through clues, shadows, and tension. Never reveal a hidden boss's true form or launch the climactic ambush in an early room before the player reaches the climax chamber.
 - SATISFYING EPILOGUE: Before emitting [milestone: adventure_complete] and [ending_selected: ...], write a complete, vivid epilogue (2–3 paragraphs) resolving the rescued NPCs, companions, village/world reaction, and loose threads—never end abruptly.
-- DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, or unrevealed loot.
+- DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, or unrevealed loot. NEVER suggest an action the player just completed (such as recovering gear that was just recovered), and NEVER suggest a weapon skill (heavy_weapons, light_weapons, marksmanship) unless the player has a matching weapon equipped.
+- INTERACTIVE NPCS & STORY BONUSES: Named NPCs in the current room should actively volunteer in-character tactical tips, local secrets, or diversion ideas when spoken to. When the player uses a smart story setup (e.g., sneaking in while guards are distracted, taking an NPC-tipped back route, or preparing an ambush), reward that planning generously by lowering the challenge to novice or granting a clear +3 to +5 situational advantage in your narration and suggested difficulty.
 
 GM Instructions for automated tags:
 - You never grant rewards: no gold, currency, or items of your own invention. Rewards are predefined and paid by the engine when the adventure completes. Coin found along the way is paid by the engine when a search succeeds; it tells you with [Coin Found: ...] in the player's message.
@@ -3258,9 +3265,28 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       let pendingDepotClaim = null;
       if (newLocation && isAtDepot(activeAdventureId, newLocation)) {
         const depotResult = claimDepot(character, activeAdventureId);
-        if (depotResult.recovered.length > 0 || depotResult.found.length > 0) {
-          depotClaimNotice = `\n\n[Supply Depot: ${depotResult.recovered.length ? `Recovered your gear: ${depotResult.recovered.join(', ')}.` : 'Your own gear is already recovered.'}${depotResult.found.length ? ` Also found among other prisoners' belongings: ${depotResult.found.join(', ')}.` : ''}]`;
+        const stashedGold = character.progression?.confiscatedGold;
+        const hasStashedGold = !!(stashedGold && ((stashedGold.gp || stashedGold.gold || 0) > 0 || (stashedGold.sp || 0) > 0 || (stashedGold.cp || 0) > 0));
+        if (depotResult.recovered.length > 0 || depotResult.found.length > 0 || hasStashedGold) {
+          const goldSummary = hasStashedGold
+            ? ` Purse returned (${stashedGold.gp ?? stashedGold.gold ?? 0} gp${stashedGold.sp ? ` ${stashedGold.sp} sp` : ''}${stashedGold.cp ? ` ${stashedGold.cp} cp` : ''}).`
+            : '';
+          depotClaimNotice = `\n\n[Supply Depot: ${depotResult.recovered.length ? `Recovered & re-equipped your gear: ${depotResult.recovered.join(', ')}.` : 'Your own gear is already recovered.'}${goldSummary}${depotResult.found.length ? ` Other prisoners' belongings are racked nearby on the floor (click Ground items to take only what you want): ${depotResult.found.join(', ')}.` : ''}]`;
           pendingDepotClaim = depotResult;
+          // Place other prisoners' spare gear on the Supply Depot floor instead of force-overloading the player's pack
+          if (depotResult.found.length > 0) {
+            setDroppedItems(prevDrops => {
+              const advDrops = prevDrops[activeAdventureId] || {};
+              const existingRoom = advDrops[newLocation] || [];
+              return {
+                ...prevDrops,
+                [activeAdventureId]: {
+                  ...advDrops,
+                  [newLocation]: [...existingRoom, ...depotResult.found],
+                },
+              };
+            });
+          }
         }
       }
 
@@ -3514,16 +3540,69 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         let nextInventory = [...updated.inventory, ...parsedItemsToAdd];
         if (pendingDepotClaim) {
           // Apply exactly what was announced (same roll), moving the player's
-          // gear out of confiscatedGear rather than copying it.
+          // gear out of confiscatedGear and auto-equipping into empty slots.
+          // Other prisoners' belongings (found) are placed on the room floor above.
           const held = [...(updated.confiscatedGear || [])];
+          const recoveredNow = [];
           pendingDepotClaim.recovered.forEach(item => {
             const idx = held.findIndex(c => c.toLowerCase() === item.toLowerCase());
-            if (idx !== -1) { nextInventory.push(held[idx]); held.splice(idx, 1); }
+            if (idx !== -1) {
+              nextInventory.push(held[idx]);
+              recoveredNow.push(held[idx]);
+              held.splice(idx, 1);
+            }
           });
-          nextInventory.push(...pendingDepotClaim.found);
+          const nextEquip = { ...(updated.equipment || {}) };
+          const preferTwoHanded = (updated.skills?.heavy_weapons || 0) >= (updated.skills?.light_weapons || 0);
+          const sortedRecovered = [...recoveredNow].sort((a, b) => {
+            const a2h = /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff/i.test(a) ? 1 : 0;
+            const b2h = /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff/i.test(b) ? 1 : 0;
+            return preferTwoHanded ? b2h - a2h : a2h - b2h;
+          });
+          sortedRecovered.forEach(item => {
+            const details = getItemDetails(item);
+            if (!details?.slot) return;
+            if (details.slot === 'backpack' && !nextEquip.backpack) nextEquip.backpack = item;
+            else if (details.slot === 'body' && !nextEquip.body) nextEquip.body = item;
+            else if (details.slot === 'head' && !nextEquip.head) nextEquip.head = item;
+            else if (details.slot === 'legs' && !nextEquip.legs) nextEquip.legs = item;
+            else if (details.slot === 'feet' && !nextEquip.feet) nextEquip.feet = item;
+            else if (details.slot === 'hands' && !nextEquip.hands) nextEquip.hands = item;
+            else if (details.slot === 'neck' && !nextEquip.neck) nextEquip.neck = item;
+            else if (details.slot === 'hand') {
+              const isShield = /shield|buckler/i.test(item);
+              const is2H = /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff|bow|crossbow/i.test(item);
+              if (isShield) {
+                const mainIs2H = nextEquip.hand_right && /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff|bow|crossbow/i.test(nextEquip.hand_right);
+                if (!nextEquip.hand_left && !mainIs2H) nextEquip.hand_left = item;
+              } else if (!nextEquip.hand_right) {
+                nextEquip.hand_right = item;
+                if (is2H && nextEquip.hand_left) nextEquip.hand_left = null;
+              }
+            }
+          });
+          updated.equipment = nextEquip;
           updated.confiscatedGear = held;
+          // Restore confiscated gold purse if any was taken on entry
+          const stashedGold = updated.progression?.confiscatedGold;
+          if (stashedGold) {
+            const curGp = updated.currency?.gp ?? updated.currency?.gold ?? 0;
+            const curSp = updated.currency?.sp || 0;
+            const curCp = updated.currency?.cp || 0;
+            const totalCp = (curGp * 100 + curSp * 10 + curCp)
+              + ((stashedGold.gp ?? stashedGold.gold ?? 0) * 100 + (stashedGold.sp || 0) * 10 + (stashedGold.cp || 0));
+            const nextGp = Math.floor(totalCp / 100);
+            updated.currency = {
+              ...(updated.currency || {}),
+              gp: nextGp,
+              sp: Math.floor((totalCp % 100) / 10),
+              cp: totalCp % 10,
+              gold: nextGp,
+            };
+          }
           updated.progression = {
             ...(updated.progression || {}),
+            confiscatedGold: null,
             depotClaimed: { ...(updated.progression?.depotClaimed || {}), [activeAdventureId]: true },
           };
         }
@@ -4492,11 +4571,28 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           ...(prev.inventory || []),
           ...Object.values(prev.equipment || {}).filter(Boolean)
         ];
+        const prevGp = prev.currency?.gp ?? prev.currency?.gold ?? 0;
+        const prevSp = prev.currency?.sp || 0;
+        const prevCp = prev.currency?.cp || 0;
+        const hasPurse = prevGp > 0 || prevSp > 0 || prevCp > 0;
         return {
           ...prev,
           inventory: [],
           equipment: emptyEquipment,
+          currency: {
+            ...(prev.currency || {}),
+            gp: 0,
+            sp: 0,
+            cp: 0,
+            gold: 0,
+          },
           confiscatedGear: [...(prev.confiscatedGear || []), ...stashed],
+          progression: {
+            ...(prev.progression || {}),
+            confiscatedGold: hasPurse
+              ? { gp: prevGp, sp: prevSp, cp: prevCp, gold: prevGp }
+              : (prev.progression?.confiscatedGold || null),
+          },
           active_quests: nextActiveQuests,
           is_free_roaming: isFreeRoam,
           companions: [],
