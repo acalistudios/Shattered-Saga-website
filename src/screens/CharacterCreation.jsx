@@ -126,16 +126,37 @@ export default function CharacterCreation({
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
   const fileInputRef = useRef(null);
+  const galleryGridRef = useRef(null);
+  const selectedPresetRef = useRef(null);
   const [galleryGenderFilter, setGalleryGenderFilter] = useState('All');
   const [galleryAgeFilter, setGalleryAgeFilter] = useState('All');
 
-  // Automatically sync gallery filter with chosen character gender/age when opening modal
+  // Sync gallery filters when opening modal: if a preset was already selected,
+  // ensure filters include it so we can snap right to it; otherwise match character gender/age.
   useEffect(() => {
-    if (isGalleryOpen) {
+    if (!isGalleryOpen) return;
+    const selectedPreset = PRESET_METADATA.find((p) => p.index === portraitSeed);
+    if (selectedPreset) {
+      setGalleryGenderFilter(selectedPreset.gender);
+      setGalleryAgeFilter(selectedPreset.age);
+    } else {
       setGalleryGenderFilter(gender);
       setGalleryAgeFilter(age);
     }
-  }, [isGalleryOpen, gender, age]);
+  }, [isGalleryOpen, gender, age, portraitSeed]);
+
+  // Snap gallery scroll to the last selected preset (or to the top if none selected).
+  useEffect(() => {
+    if (!isGalleryOpen) return;
+    const frame = requestAnimationFrame(() => {
+      if (selectedPresetRef.current) {
+        selectedPresetRef.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else if (galleryGridRef.current) {
+        galleryGridRef.current.scrollTop = 0;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isGalleryOpen, galleryGenderFilter, galleryAgeFilter, portraitSeed]);
 
   const handleSelectPreset = (index) => {
     setPortraitUrl(`/portraits/portrait_${index}.jpg`);
@@ -370,20 +391,20 @@ export default function CharacterCreation({
   };
 
   return (
-    <div className="flex-1 flex flex-col justify-between p-6 max-w-5xl mx-auto w-full overflow-y-auto custom-scrollbar">
+    <div className="flex-1 flex flex-col justify-between px-6 lg:px-10 py-6 max-w-[1600px] mx-auto w-full overflow-y-auto custom-scrollbar">
       
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-amber-500/20 pb-4 mb-6">
         <div className="flex items-center gap-4">
         <button
           onClick={onBack}
-          className="px-3 py-1.5 rounded bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-xs font-semibold text-slate-350 hover:text-amber-400 cursor-pointer transition-colors"
+          className="px-3.5 py-2 rounded bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-sm font-semibold text-slate-300 hover:text-amber-400 cursor-pointer transition-colors"
         >
           ← Back
         </button>
         <div>
-          <h2 className="text-2xl font-bold text-amber-400 font-serif">Chronicle Initiation</h2>
-          <p className="text-3xs text-slate-450 uppercase tracking-widest font-semibold">
+          <h2 className="text-3xl font-bold text-amber-400 font-serif">Chronicle Initiation</h2>
+          <p className="text-xs text-slate-400 uppercase tracking-widest font-semibold mt-0.5">
             Sculpt your character stats, skills, and alignments
           </p>
         </div>
@@ -397,33 +418,33 @@ export default function CharacterCreation({
         <div className={`grid gap-6 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-1'}`}>
           
           {/* Identity Box (includes Age Selection) */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-5 space-y-4 flex flex-col justify-between">
+          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-6 space-y-4 flex flex-col justify-between">
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider mb-2 font-serif">Identity</h3>
+              <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider mb-2 font-serif">Identity</h3>
               <div className="space-y-2">
-                <label className="block text-2xs text-slate-400 font-semibold mb-1">Character Name</label>
+                <label className="block text-sm text-slate-300 font-semibold mb-1">Character Name</label>
                 <input
                   type="text"
                   required
                   placeholder="Enter name..."
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded focus:outline-none focus:border-amber-500 text-slate-200 text-xs font-medium"
+                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded focus:outline-none focus:border-amber-500 text-slate-100 text-sm font-medium"
                 />
                 <button
                   type="button"
                   onClick={handleRandomName}
-                  className="w-full py-1.5 rounded bg-slate-900 border border-slate-800 hover:border-amber-500/35 text-3xs font-bold text-amber-455 hover:text-amber-400 cursor-pointer transition-colors"
+                  className="w-full py-2 rounded bg-slate-900 border border-slate-800 hover:border-amber-500/35 text-xs font-bold text-amber-400 hover:text-amber-300 cursor-pointer transition-colors"
                 >
                   🎲 Random Name
                 </button>
               </div>
               <div>
-                <label className="block text-2xs text-slate-400 font-semibold mb-1">Gender</label>
+                <label className="block text-sm text-slate-300 font-semibold mb-1">Gender</label>
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-slate-950 border border-slate-800 rounded text-slate-200 text-xs font-medium focus:outline-none"
+                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-800 rounded text-slate-100 text-sm font-medium focus:outline-none"
                 >
                   <option value="Male" className="bg-slate-900 text-slate-200">Male</option>
                   <option value="Female" className="bg-slate-900 text-slate-200">Female</option>
@@ -434,12 +455,12 @@ export default function CharacterCreation({
 
             {/* Age Selection */}
             <div className="border-t border-slate-800/60 pt-4 mt-2">
-              <div className="flex items-center gap-1.5 mb-3">
-                <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider font-serif">Age & Experience</h3>
+              <div className="flex items-center gap-2 mb-3">
+                <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider font-serif">Age & Experience</h3>
                 <button
                   type="button"
                   onClick={() => setActiveInfo(HELP_TEXTS.age)}
-                  className="w-3.5 h-3.5 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-4xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                  className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                   title="Age Info"
                 >
                   ?
@@ -453,7 +474,7 @@ export default function CharacterCreation({
                 ].map((a) => (
                   <label
                     key={a.id}
-                    className={`flex items-start gap-2.5 p-2 rounded border cursor-pointer transition-all duration-200 ${
+                    className={`flex items-start gap-2.5 p-3 rounded border cursor-pointer transition-all duration-200 ${
                       age === a.id
                         ? 'bg-amber-500/10 border-amber-500/50'
                         : 'bg-slate-955/40 border-slate-800 hover:border-slate-750'
@@ -468,8 +489,8 @@ export default function CharacterCreation({
                       className="mt-1 accent-amber-500"
                     />
                     <div>
-                      <span className="text-xs font-bold text-slate-200 block">{a.name}</span>
-                      <span className="text-4xs text-slate-500 leading-normal block mt-0.5">{a.desc}</span>
+                      <span className="text-sm font-bold text-slate-100 block">{a.name}</span>
+                      <span className="text-xs text-slate-400 leading-normal block mt-0.5">{a.desc}</span>
                     </div>
                   </label>
                 ))}
@@ -478,31 +499,46 @@ export default function CharacterCreation({
           </div>
 
           {/* Portrait Box */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-5 space-y-4 flex flex-col justify-between">
+          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-6 space-y-4 flex flex-col justify-between">
             <div>
-              <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider mb-2 font-serif">Portrait</h3>
-              <div className="relative w-full aspect-square rounded-lg border border-slate-850 bg-slate-950/80 overflow-hidden flex items-center justify-center group mb-3">
+              <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider mb-3 font-serif">Portrait</h3>
+              <button
+                type="button"
+                onClick={() => setIsGalleryOpen(true)}
+                title="Open Preset Portrait Gallery"
+                className="relative w-full aspect-square rounded-lg border border-slate-800 hover:border-amber-500/60 bg-slate-950/80 overflow-hidden flex items-center justify-center group mb-3 cursor-pointer transition-colors"
+              >
                 {portraitUrl ? (
-                  <img
-                    src={portraitUrl}
-                    alt="Character Portrait"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
+                  <>
+                    <img
+                      src={portraitUrl}
+                      alt="Character Portrait"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <span className="absolute bottom-2 inset-x-2 py-1 rounded bg-black/70 text-xs font-semibold text-amber-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                      Click to change portrait
+                    </span>
+                  </>
                 ) : (
                   <div className="text-center p-4">
-                    <div className="w-10 h-10 rounded-full border border-dashed border-amber-500/20 flex items-center justify-center mx-auto mb-2 text-amber-500/40 font-serif text-sm">
+                    <div className="w-12 h-12 rounded-full border border-dashed border-amber-500/30 group-hover:border-amber-400/70 flex items-center justify-center mx-auto mb-2.5 text-amber-400/60 group-hover:text-amber-300 font-serif text-lg transition-colors">
                       ?
                     </div>
-                    <span className="text-5xs text-slate-550 uppercase tracking-wider font-semibold">No Portrait</span>
+                    <span className="text-xs text-slate-300 group-hover:text-amber-300 uppercase tracking-wider font-semibold block transition-colors">
+                      No Portrait
+                    </span>
+                    <span className="text-xs text-slate-500 mt-1 block">
+                      Click to browse gallery
+                    </span>
                   </div>
                 )}
-              </div>
-              <p className="text-5xs text-slate-500 leading-normal mb-2">
-                Upload a custom image portrait, or select from our pre-generated filtered library.
+              </button>
+              <p className="text-xs text-slate-400 leading-normal mb-2">
+                Click the portrait to browse our preset library, or upload your own image.
               </p>
             </div>
             
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               <input
                 type="file"
                 ref={fileInputRef}
@@ -513,7 +549,7 @@ export default function CharacterCreation({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex-1 py-2 rounded text-3xs font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-amber-455 hover:text-amber-400 transition-all cursor-pointer text-center"
+                className="flex-1 py-2.5 rounded text-xs font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-amber-400 hover:text-amber-300 transition-all cursor-pointer text-center"
               >
                 Upload Image
               </button>
@@ -521,7 +557,7 @@ export default function CharacterCreation({
               <button
                 type="button"
                 onClick={() => setIsGalleryOpen(true)}
-                className="flex-1 py-2 rounded text-3xs font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-amber-455 hover:text-amber-400 transition-all cursor-pointer text-center"
+                className="flex-1 py-2.5 rounded text-xs font-bold uppercase tracking-wider bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-amber-400 hover:text-amber-300 transition-all cursor-pointer text-center"
               >
                 Preset Gallery
               </button>
@@ -529,23 +565,23 @@ export default function CharacterCreation({
           </div>
 
           {/* Elemental Gravitation */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-5">
-            <div className="flex items-center gap-1.5 mb-3">
-              <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider font-serif">Elemental Affinity</h3>
+          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-6">
+            <div className="flex items-center gap-2 mb-3">
+              <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider font-serif">Elemental Affinity</h3>
               <button
                 type="button"
                 onClick={() => setActiveInfo(HELP_TEXTS.element)}
-                className="w-3.5 h-3.5 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-4xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                 title="Primal Element Info"
               >
                 ?
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {ELEMENTS_LIST.map((e) => (
                 <label
                   key={e.id}
-                  className={`flex items-start gap-2.5 p-2 rounded border cursor-pointer transition-all duration-200 ${
+                  className={`flex items-start gap-2.5 p-3 rounded border cursor-pointer transition-all duration-200 ${
                     element === e.id
                       ? 'bg-amber-500/10 border-amber-500/50'
                       : 'bg-slate-950/40 border-slate-800 hover:border-slate-750'
@@ -560,8 +596,8 @@ export default function CharacterCreation({
                     className="mt-1 accent-amber-500"
                   />
                   <div>
-                    <span className="text-xs font-bold text-slate-200 block">{e.name}</span>
-                    <span className="text-4xs text-slate-500 leading-normal block mt-0.5">{e.desc}</span>
+                    <span className="text-sm font-bold text-slate-100 block">{e.name}</span>
+                    <span className="text-xs text-slate-400 leading-normal block mt-0.5">{e.desc}</span>
                   </div>
                 </label>
               ))}
@@ -571,22 +607,22 @@ export default function CharacterCreation({
         </div>
 
         {/* Stage 2: Attribute Point Allocation */}
-        <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-5">
-          <div className="flex justify-between items-center mb-4 border-b border-slate-800 pb-2">
+        <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-6">
+          <div className="flex justify-between items-center mb-4 border-b border-slate-800 pb-2.5">
             <div className="flex items-center gap-2">
-              <h3 className="text-md font-bold text-amber-300 uppercase tracking-wider font-serif">
+              <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider font-serif">
                 Core Attributes
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveInfo(HELP_TEXTS.attributes)}
-                className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-3xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                 title="Primal Attributes Info"
               >
                 ?
               </button>
             </div>
-            <span className={`px-3 py-1 text-xs rounded border font-semibold ${
+            <span className={`px-3 py-1 text-sm rounded border font-semibold ${
               attributePointsRemaining > 0 
                 ? 'bg-amber-950/50 text-amber-400 border-amber-500/30 animate-pulse'
                 : 'bg-emerald-950/50 text-emerald-400 border-emerald-500/30'
@@ -606,10 +642,10 @@ export default function CharacterCreation({
               const finalScore = 1 + elementMod + spent;
 
               return (
-                <div key={attr.id} className="p-3 rounded bg-slate-950 border border-slate-850 flex items-center justify-between">
+                <div key={attr.id} className="p-3.5 rounded bg-slate-950 border border-slate-850 flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-slate-200 capitalize">{attr.id}</span>
-                    <div className="text-4xs text-slate-500 mt-0.5 flex gap-1 font-semibold uppercase">
+                    <span className="text-sm font-bold text-slate-100 capitalize">{attr.id}</span>
+                    <div className="text-xs text-slate-400 mt-0.5 flex gap-1 font-semibold uppercase">
                       <span>Base 1</span>
                       {elementMod > 0 && (
                         <span className="text-emerald-400">
@@ -624,18 +660,18 @@ export default function CharacterCreation({
                       type="button"
                       onClick={() => handleAttrChange(attr.id, -1)}
                       disabled={spent <= 0}
-                      className="w-6 h-6 rounded bg-slate-900 border border-slate-850 flex items-center justify-center font-bold text-slate-400 hover:text-rose-500 hover:border-rose-900/30 disabled:opacity-30 cursor-pointer"
+                      className="w-7 h-7 rounded bg-slate-900 border border-slate-850 flex items-center justify-center font-bold text-slate-300 hover:text-rose-400 hover:border-rose-900/30 disabled:opacity-30 cursor-pointer text-base"
                     >
                       -
                     </button>
-                    <span className="text-sm font-extrabold text-amber-450 min-w-4 text-center">
+                    <span className="text-base font-extrabold text-amber-400 min-w-5 text-center">
                       {finalScore}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleAttrChange(attr.id, 1)}
                       disabled={finalScore >= maxAttributesLimit || attributePointsRemaining <= 0}
-                      className="w-6 h-6 rounded bg-slate-900 border border-slate-850 flex items-center justify-center font-bold text-slate-400 hover:text-emerald-500 hover:border-emerald-900/30 disabled:opacity-30 cursor-pointer"
+                      className="w-7 h-7 rounded bg-slate-900 border border-slate-850 flex items-center justify-center font-bold text-slate-300 hover:text-emerald-400 hover:border-emerald-900/30 disabled:opacity-30 cursor-pointer text-base"
                     >
                       +
                     </button>
@@ -650,11 +686,11 @@ export default function CharacterCreation({
         <div className={`grid gap-6 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-1'}`}>
           
           {/* Selected Slots List */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-5 flex flex-col justify-between">
+          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-6 flex flex-col justify-between">
             <div>
               <div className="flex justify-between items-center mb-3">
-                <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider font-serif">Profession Slots</h3>
-                <span className={`px-2 py-0.5 rounded text-3xs font-semibold ${
+                <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider font-serif">Profession Slots</h3>
+                <span className={`px-2.5 py-0.5 rounded text-xs font-semibold ${
                   professionSlotsRemaining > 0 
                     ? 'bg-amber-950 text-amber-400'
                     : 'bg-emerald-950 text-emerald-400'
@@ -665,17 +701,17 @@ export default function CharacterCreation({
               
               <div className="space-y-2">
                 {chosenProfessions.length === 0 ? (
-                  <p className="text-xs text-slate-550 italic">No professions assigned.</p>
+                  <p className="text-sm text-slate-400 italic">No professions assigned.</p>
                 ) : (
                   chosenProfessions.map((profId, idx) => {
                     const prof = PROFESSIONS_LIST.find((p) => p.id === profId);
                     return (
-                      <div key={idx} className="flex justify-between items-center p-2 rounded bg-slate-950 border border-slate-850">
-                        <span className="text-xs font-bold text-slate-300">{prof?.name}</span>
+                      <div key={idx} className="flex justify-between items-center p-2.5 rounded bg-slate-950 border border-slate-850">
+                        <span className="text-sm font-bold text-slate-200">{prof?.name}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveProfession(idx)}
-                          className="text-3xs uppercase tracking-wider font-bold text-rose-500 hover:underline cursor-pointer"
+                          className="text-xs uppercase tracking-wider font-bold text-rose-400 hover:underline cursor-pointer"
                         >
                           Remove
                         </button>
@@ -686,15 +722,15 @@ export default function CharacterCreation({
               </div>
             </div>
 
-            <p className="text-4xs text-slate-550 leading-relaxed mt-4 pt-4 border-t border-slate-850/60 italic">
+            <p className="text-xs text-slate-400 leading-relaxed mt-4 pt-4 border-t border-slate-850/60 italic">
               You can select the same profession multiple times to stack and concentrate starting skill bonuses.
             </p>
           </div>
 
           {/* Profession Selection Grid */}
-          <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-900/30 p-5">
-            <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider mb-3 font-serif">Assign Slots</h3>
-            <div className={`grid gap-3 max-h-60 overflow-y-auto custom-scrollbar pr-1 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-900/30 p-6">
+            <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider mb-3 font-serif">Assign Slots</h3>
+            <div className={`grid gap-3 max-h-72 overflow-y-auto custom-scrollbar pr-1 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {PROFESSIONS_LIST.map((prof) => {
                 const count = chosenProfessions.filter((p) => p === prof.id).length;
                 return (
@@ -703,20 +739,20 @@ export default function CharacterCreation({
                     type="button"
                     onClick={() => handleAddProfession(prof.id)}
                     disabled={professionSlotsRemaining <= 0}
-                    className={`p-2.5 rounded border text-left flex justify-between items-center transition-all ${
+                    className={`p-3 rounded border text-left flex justify-between items-center transition-all ${
                       count > 0
                         ? 'bg-amber-500/5 border-amber-500/50'
                         : 'bg-slate-950/40 border-slate-850 hover:border-slate-750 disabled:opacity-40'
                     }`}
                   >
                     <div>
-                      <span className="text-xs font-bold text-slate-200 block">{prof.name}</span>
-                      <span className="text-4xs text-slate-500 mt-1 block">
+                      <span className="text-sm font-bold text-slate-100 block">{prof.name}</span>
+                      <span className="text-xs text-slate-400 mt-1 block">
                         {prof.skills.map((s) => SKILLS_LIST.find((k) => k.id === s)?.name || s.split('_').join(' ')).join(', ')}
                       </span>
                     </div>
                     {count > 0 && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-3xs font-extrabold">
+                      <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 text-xs font-extrabold">
                         x{count}
                       </span>
                     )}
@@ -732,11 +768,11 @@ export default function CharacterCreation({
         <div className={`grid gap-6 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-1'}`}>
           
           {/* Selected Hobbies List */}
-          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-5 flex flex-col justify-between">
+          <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-6 flex flex-col justify-between">
             <div>
               <div className="flex justify-between items-center mb-3">
-                <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider font-serif">Hobby Ranks</h3>
-                <span className={`px-2 py-0.5 rounded text-3xs font-semibold ${
+                <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider font-serif">Hobby Ranks</h3>
+                <span className={`px-2.5 py-0.5 rounded text-xs font-semibold ${
                   hobbyPointsRemaining > 0 
                     ? 'bg-amber-950 text-amber-400'
                     : 'bg-emerald-950 text-emerald-400'
@@ -747,17 +783,17 @@ export default function CharacterCreation({
               
               <div className="space-y-2">
                 {hobbySkills.length === 0 ? (
-                  <p className="text-xs text-slate-550 italic">No hobby points spent.</p>
+                  <p className="text-sm text-slate-400 italic">No hobby points spent.</p>
                 ) : (
                   hobbySkills.map((skId, idx) => {
                     const sk = SKILLS_LIST.find((s) => s.id === skId);
                     return (
-                      <div key={idx} className="flex justify-between items-center p-2 rounded bg-slate-950 border border-slate-850">
-                        <span className="text-xs font-bold text-slate-300">{sk?.name}</span>
+                      <div key={idx} className="flex justify-between items-center p-2.5 rounded bg-slate-950 border border-slate-850">
+                        <span className="text-sm font-bold text-slate-200">{sk?.name}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveHobby(idx)}
-                          className="text-3xs uppercase tracking-wider font-bold text-rose-500 hover:underline cursor-pointer"
+                          className="text-xs uppercase tracking-wider font-bold text-rose-400 hover:underline cursor-pointer"
                         >
                           Remove
                         </button>
@@ -768,16 +804,16 @@ export default function CharacterCreation({
               </div>
             </div>
 
-            <p className="text-4xs text-slate-550 leading-relaxed mt-4 pt-4 border-t border-slate-850/60 italic">
+            <p className="text-xs text-slate-400 leading-relaxed mt-4 pt-4 border-t border-slate-850/60 italic">
               Hobby points are free-spend points. They can be added to any skill to increase it by +1 (cannot exceed 5).
             </p>
           </div>
 
-          {/* Skills Grid for Hobbies */}
-          <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-900/30 p-5">
-            <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider mb-3 font-serif">Select Hobbies</h3>
-            <div className={`grid gap-2.5 max-h-64 overflow-y-auto custom-scrollbar pr-1 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-2'}`}>
-              {SKILLS_LIST.map((sk) => {
+          {/* Skills Grid for Hobbies (sorted alphabetically by display name) */}
+          <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-900/30 p-6">
+            <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider mb-3 font-serif">Select Hobbies</h3>
+            <div className={`grid gap-2.5 max-h-80 overflow-y-auto custom-scrollbar pr-1 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {[...SKILLS_LIST].sort((a, b) => a.name.localeCompare(b.name)).map((sk) => {
                 const totalRanks = getSkillRanks(sk.id);
                 return (
                   <button
@@ -785,18 +821,18 @@ export default function CharacterCreation({
                     type="button"
                     onClick={() => handleAddHobby(sk.id)}
                     disabled={hobbyPointsRemaining <= 0 || totalRanks >= 5}
-                    className={`p-2 rounded border text-left flex justify-between items-center transition-all ${
+                    className={`p-3 rounded border text-left flex justify-between items-center gap-2 transition-all ${
                       totalRanks > 0
                         ? 'bg-slate-900 border-slate-800'
                         : 'bg-slate-950/40 border-slate-900 hover:border-slate-800 disabled:opacity-40'
                     }`}
                   >
                     <div>
-                      <span className="text-xs font-semibold text-slate-350 block capitalize">{sk.name}</span>
-                      <span className="text-4xs text-slate-550 mt-0.5 block">{sk.desc}</span>
+                      <span className="text-sm font-semibold text-slate-200 block">{sk.name}</span>
+                      <span className="text-xs text-slate-400 mt-0.5 block">{sk.desc}</span>
                     </div>
                     {totalRanks > 0 && (
-                      <span className="text-2xs font-extrabold text-amber-450">
+                      <span className="text-xs font-extrabold text-amber-400 shrink-0">
                         {totalRanks} Ranks
                       </span>
                     )}
@@ -809,22 +845,22 @@ export default function CharacterCreation({
         </div>
 
         {/* Stage 5: Alignments & Personality Sliders */}
-        <div className={`rounded-lg border border-slate-800 bg-slate-900/30 p-5 grid gap-6 ${isDesktopLayout ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <div className={`rounded-lg border border-slate-800 bg-slate-900/30 p-6 grid gap-6 ${isDesktopLayout ? 'grid-cols-2' : 'grid-cols-1'}`}>
           
           {/* Moral Alignments */}
           <div className="space-y-4">
-            <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider border-b border-slate-850 pb-2 mb-2 font-serif">
+            <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider border-b border-slate-850 pb-2 mb-2 font-serif">
               Moral Alignment
             </h3>
             
             <div className={`grid gap-3 ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-1'}`}>
               <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <label className="block text-2xs text-slate-400 font-semibold">Philosophy</label>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <label className="block text-xs text-slate-300 font-semibold">Philosophy</label>
                   <button
                     type="button"
                     onClick={() => setActiveInfo(HELP_TEXTS.philosophy)}
-                    className="w-3.5 h-3.5 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-5xs flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
                   >
                     ?
                   </button>
@@ -832,7 +868,7 @@ export default function CharacterCreation({
                 <select
                   value={philosophy}
                   onChange={(e) => setPhilosophy(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-955 border border-slate-800 rounded text-slate-200 text-xs font-semibold focus:outline-none"
+                  className="w-full px-3 py-2 bg-slate-955 border border-slate-800 rounded text-slate-100 text-sm font-semibold focus:outline-none"
                 >
                   {ALLEGIANCES.map(a => (
                     <option key={a} value={a} className="bg-slate-900 text-slate-200">{a}</option>
@@ -841,12 +877,12 @@ export default function CharacterCreation({
               </div>
 
               <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <label className="block text-2xs text-slate-400 font-semibold">Core Virtue</label>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <label className="block text-xs text-slate-300 font-semibold">Core Virtue</label>
                   <button
                     type="button"
                     onClick={() => setActiveInfo(HELP_TEXTS.virtue)}
-                    className="w-3.5 h-3.5 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-5xs flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
                   >
                     ?
                   </button>
@@ -854,7 +890,7 @@ export default function CharacterCreation({
                 <select
                   value={virtue}
                   onChange={(e) => setVirtue(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-955 border border-slate-800 rounded text-slate-200 text-xs font-semibold focus:outline-none"
+                  className="w-full px-3 py-2 bg-slate-955 border border-slate-800 rounded text-slate-100 text-sm font-semibold focus:outline-none"
                 >
                   {VIRTUES.map(v => (
                     <option key={v} value={v} className="bg-slate-900 text-slate-200">{v}</option>
@@ -863,12 +899,12 @@ export default function CharacterCreation({
               </div>
 
               <div>
-                <div className="flex items-center gap-1 mb-1">
-                  <label className="block text-2xs text-slate-400 font-semibold">Core Vice</label>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <label className="block text-xs text-slate-300 font-semibold">Core Vice</label>
                   <button
                     type="button"
                     onClick={() => setActiveInfo(HELP_TEXTS.vice)}
-                    className="w-3.5 h-3.5 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-5xs flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
                   >
                     ?
                   </button>
@@ -876,7 +912,7 @@ export default function CharacterCreation({
                 <select
                   value={vice}
                   onChange={(e) => setVice(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-955 border border-slate-800 rounded text-slate-200 text-xs font-semibold focus:outline-none"
+                  className="w-full px-3 py-2 bg-slate-955 border border-slate-800 rounded text-slate-100 text-sm font-semibold focus:outline-none"
                 >
                   {VICES.map(v => (
                     <option key={v} value={v} className="bg-slate-900 text-slate-200">{v}</option>
@@ -888,14 +924,14 @@ export default function CharacterCreation({
 
           {/* Personality Interactive Sliders */}
           <div className="space-y-5">
-            <div className="flex items-center gap-1.5 border-b border-slate-850 pb-2 mb-2">
-              <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider font-serif">
+            <div className="flex items-center gap-2 border-b border-slate-850 pb-2 mb-2">
+              <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider font-serif">
                 Behavioral Sliders
               </h3>
               <button
                 type="button"
                 onClick={() => setActiveInfo(HELP_TEXTS.behavioral)}
-                className="w-3.5 h-3.5 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-4xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                 title="Sliders Info"
               >
                 ?
@@ -904,10 +940,10 @@ export default function CharacterCreation({
 
             {/* Slider 1: Practicality */}
             <div>
-              <div className="flex justify-between text-2xs font-semibold mb-1.5">
-                <span className="text-slate-450">Pragmatic (Logical)</span>
-                <span className="text-amber-450 font-bold">{practicality > 0 ? `+${practicality}` : practicality}</span>
-                <span className="text-slate-450">Idealistic (Heroic)</span>
+              <div className="flex justify-between text-xs font-semibold mb-1.5">
+                <span className="text-slate-300">Pragmatic (Logical)</span>
+                <span className="text-amber-400 font-bold">{practicality > 0 ? `+${practicality}` : practicality}</span>
+                <span className="text-slate-300">Idealistic (Heroic)</span>
               </div>
               <input
                 type="range"
@@ -915,16 +951,16 @@ export default function CharacterCreation({
                 max="5"
                 value={practicality}
                 onChange={(e) => setPracticality(parseInt(e.target.value))}
-                className="w-full accent-amber-500 bg-slate-950 h-1.5 rounded-lg appearance-none cursor-pointer"
+                className="w-full accent-amber-500 bg-slate-950 h-2 rounded-lg appearance-none cursor-pointer"
               />
             </div>
 
             {/* Slider 2: Action */}
             <div>
-              <div className="flex justify-between text-2xs font-semibold mb-1.5">
-                <span className="text-slate-450">Cautious (Analytical)</span>
-                <span className="text-amber-450 font-bold">{action > 0 ? `+${action}` : action}</span>
-                <span className="text-slate-450">Reckless (Impulsive)</span>
+              <div className="flex justify-between text-xs font-semibold mb-1.5">
+                <span className="text-slate-300">Cautious (Analytical)</span>
+                <span className="text-amber-400 font-bold">{action > 0 ? `+${action}` : action}</span>
+                <span className="text-slate-300">Reckless (Impulsive)</span>
               </div>
               <input
                 type="range"
@@ -932,7 +968,7 @@ export default function CharacterCreation({
                 max="5"
                 value={action}
                 onChange={(e) => setAction(parseInt(e.target.value))}
-                className="w-full accent-amber-500 bg-slate-950 h-1.5 rounded-lg appearance-none cursor-pointer"
+                className="w-full accent-amber-500 bg-slate-950 h-2 rounded-lg appearance-none cursor-pointer"
               />
             </div>
           </div>
@@ -940,9 +976,9 @@ export default function CharacterCreation({
         </div>
 
         {/* Stage 6: Game Master (which AI narrates; data/gms.js) */}
-        <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-5">
-          <h3 className="text-md font-bold text-amber-300 uppercase tracking-wider font-serif mb-1">Game Master</h3>
-          <p className="text-3xs text-slate-400 leading-relaxed mb-4">
+        <div className="rounded-lg border border-slate-800 bg-slate-900/30 p-6">
+          <h3 className="text-base font-bold text-amber-300 uppercase tracking-wider font-serif mb-1">Game Master</h3>
+          <p className="text-xs text-slate-400 leading-relaxed mb-4">
             Your GM narrates the world and plays everyone in it. Each is a different AI with its own cost per action.
             You can change GM at any time during play by clicking the Game Master panel.
           </p>
@@ -1098,14 +1134,20 @@ export default function CharacterCreation({
               </div>
 
               {/* Grid display of portraits */}
-              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2 flex flex-wrap gap-3 pb-4">
+              <div ref={galleryGridRef} className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-2 flex flex-wrap gap-3 pb-4">
                 {filteredPresets.map((preset) => {
+                  const isSelected = preset.index === portraitSeed;
                   return (
                     <button
                       key={preset.index}
+                      ref={isSelected ? selectedPresetRef : null}
                       type="button"
                       onClick={() => handleSelectPreset(preset.index)}
-                      className={`aspect-square relative rounded border border-slate-800 bg-slate-950 overflow-hidden hover:border-amber-500 group transition-all cursor-pointer block ${isDesktopLayout ? 'w-[calc((100%-8*12px)/9)]' : 'w-[calc((100%-3*12px)/4)]'}`}
+                      className={`aspect-square relative rounded border bg-slate-950 overflow-hidden hover:border-amber-500 group transition-all cursor-pointer block ${
+                        isSelected
+                          ? 'border-amber-400 ring-2 ring-amber-400 shadow-lg shadow-amber-500/30'
+                          : 'border-slate-800'
+                      } ${isDesktopLayout ? 'w-[calc((100%-8*12px)/9)]' : 'w-[calc((100%-3*12px)/4)]'}`}
                     >
                       <img
                         src={preset.path}
