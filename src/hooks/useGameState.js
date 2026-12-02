@@ -48,6 +48,7 @@ import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../
 import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
+import { dropCharacterPack, pickUpCharacterPack, forfeitDroppedPack } from '../utils/packEngine';
 import { getSupplyDepot } from '../data/supplyDepot';
 import { rollDiceExpression } from '../utils/dice';
 import { enemyStyleFromNpc, enemyStyleFromWeapon, rollEnemyDefense, mundaneDamageFactor, mundaneImmunityFromArmor } from '../utils/enemyDefense';
@@ -4423,7 +4424,12 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const pursuitDamage = activeEnemy
         ? Math.max(1, Math.round((character.stats?.maxHp || 10) * FLEE_PURSUIT_FRACTION))
         : 0;
-      setCharacter(prev => applyPatrolFinish(prev, { outcome: 'escaped', loot: null, pursuitDamage }).character);
+      setCharacter(prev => {
+        const finished = applyPatrolFinish(prev, { outcome: 'escaped', loot: null, pursuitDamage }).character;
+        return forfeitDroppedPack(finished).character;
+      });
+    } else if (character.progression?.droppedPack?.adventureId === activeAdventureId) {
+      setCharacter(prev => forfeitDroppedPack(prev).character);
     }
     setDroppedItems(prev => {
       const next = { ...prev };
@@ -4967,6 +4973,63 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         }
       };
     });
+  };
+
+  // Tactical Drop Pack: sets down backpack + all unequipped carried items to
+  // immediately shed encumbrance. Free (0 turns) when prepared; costs 1 turn
+  // when surprised mid-fight so the attacker can react.
+  const dropPack = ({ surprised = false, apiKey = '', sandboxMode = false } = {}) => {
+    if (!activeAdventureId) return false;
+    const activeAdventure = getAdventureById(activeAdventureId);
+    const loc = currentLocation || activeAdventure?.settings?.[0] || 'Unknown';
+    const { character: nextChar, dropped } = dropCharacterPack(character, {
+      adventureId: activeAdventureId,
+      location: loc,
+    });
+    if (!dropped) return false;
+    setCharacter(nextChar);
+    const totalCount = (dropped.backpack ? 1 : 0) + dropped.items.length;
+    setHistory(prev => [
+      ...prev,
+      {
+        role: 'model',
+        content: `[Pack Dropped: You set down ${dropped.backpack || 'your carried supplies'} (${totalCount} item${totalCount === 1 ? '' : 's'}) in ${loc}. You are now unburdened—remember to pick it up before leaving or fleeing!]`,
+        checkDetails: null,
+      },
+    ]);
+    if (surprised) {
+      sendPlayerAction(
+        'You quickly shrug off your heavy pack onto the ground to fight unburdened.',
+        null,
+        'novice',
+        0,
+        apiKey,
+        sandboxMode
+      );
+    }
+    return true;
+  };
+
+  const pickUpPack = () => {
+    if (!activeAdventureId) return false;
+    const activeAdventure = getAdventureById(activeAdventureId);
+    const loc = currentLocation || activeAdventure?.settings?.[0] || 'Unknown';
+    const { character: nextChar, recovered } = pickUpCharacterPack(character, {
+      adventureId: activeAdventureId,
+      location: loc,
+    });
+    if (!recovered) return false;
+    setCharacter(nextChar);
+    const totalCount = (recovered.backpack ? 1 : 0) + recovered.items.length;
+    setHistory(prev => [
+      ...prev,
+      {
+        role: 'model',
+        content: `[Pack Recovered: You sling ${recovered.backpack || 'your supplies'} (${totalCount} item${totalCount === 1 ? '' : 's'}) back onto your shoulders.]`,
+        checkDetails: null,
+      },
+    ]);
+    return true;
   };
 
   const toggleEquip = (itemName) => {
@@ -7538,6 +7601,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     unequipItem,
     dropItem,
     pickUpItem,
+    dropPack,
+    pickUpPack,
     currentLocation,
     droppedItems,
     npcMemory,

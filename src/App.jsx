@@ -99,6 +99,8 @@ function App() {
     unequipItem,
     dropItem,
     pickUpItem,
+    dropPack,
+    pickUpPack,
     currentLocation,
     droppedItems,
     calculateWeightAndVolume,
@@ -1185,6 +1187,12 @@ function App() {
             onUnequipItem={unequipItem}
             onDropItem={dropItem}
             onPickUpItem={pickUpItem}
+            onDropPack={(surprised) => dropPack({
+              surprised,
+              apiKey: settings.sandboxMode ? '' : settings.keys[activeGm.id],
+              sandboxMode: settings.sandboxMode,
+            })}
+            onPickUpPack={pickUpPack}
             currentLocation={currentLocation}
             droppedItems={droppedItems}
             calculateWeightAndVolume={calculateWeightAndVolume}

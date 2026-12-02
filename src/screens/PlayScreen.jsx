@@ -197,6 +197,8 @@ export default function PlayScreen({
   onUnequipItem,
   onDropItem,
   onPickUpItem,
+  onDropPack,
+  onPickUpPack,
   currentLocation,
   droppedItems,
   layoutMode = 'desktop',
@@ -444,10 +446,14 @@ export default function PlayScreen({
       return;
     }
     if (isPatrol) {
+      const droppedPack = character.progression?.droppedPack;
+      const packWarning = droppedPack
+        ? `\n\n⚠️ Your dropped pack (${(droppedPack.backpack ? 1 : 0) + (droppedPack.items?.length || 0)} items) will be left behind and lost to the attacker!`
+        : '';
       const flee = window.confirm(
         activeEnemy
-          ? "Flee the patrol?\n\nYou get no spoils, and they run you down as you go: you lose a quarter of your max HP (it cannot kill you)."
-          : "Leave the patrol?\n\nYou get no spoils. The time and fatigue are already spent."
+          ? `Flee the patrol?\n\nYou get no spoils, and they run you down as you go: you lose a quarter of your max HP (it cannot kill you).${packWarning}`
+          : `Leave the patrol?\n\nYou get no spoils. The time and fatigue are already spent.${packWarning}`
       );
       if (flee) onLeavePatrol();
       return;
@@ -2221,12 +2227,45 @@ export default function PlayScreen({
             {(() => {
               const displayRoom = activeRoom || 'Unknown Room';
               const groundItems = droppedItems[activeAdventureId]?.[displayRoom] || [];
+              const droppedPack = character.progression?.droppedPack || null;
+              const packIsHere = !!(droppedPack
+                && (!droppedPack.adventureId || droppedPack.adventureId === activeAdventureId)
+                && String(droppedPack.location || '').toLowerCase() === String(displayRoom).toLowerCase());
+              const packCount = droppedPack ? ((droppedPack.backpack ? 1 : 0) + (droppedPack.items?.length || 0)) : 0;
 
               return (
-                <div className="flex flex-wrap justify-between items-center bg-slate-900/60 border border-slate-850 px-3 py-1.5 rounded-lg text-2xs mb-1">
-                  <div className="flex items-center gap-1.5 text-slate-350 font-bold">
-                    <span className="text-amber-500 font-serif">📍 Location:</span>
-                    <span className="text-slate-200 capitalize font-medium">{displayRoom}</span>
+                <div className="flex flex-wrap justify-between items-center gap-2 bg-slate-900/60 border border-slate-850 px-3 py-1.5 rounded-lg text-2xs mb-1">
+                  <div className="flex flex-wrap items-center gap-2 text-slate-350 font-bold">
+                    <span>
+                      <span className="text-amber-500 font-serif">📍 Location:</span>{' '}
+                      <span className="text-slate-200 capitalize font-medium">{displayRoom}</span>
+                    </span>
+                    {packIsHere && onPickUpPack && (
+                      <button
+                        type="button"
+                        onClick={() => onPickUpPack()}
+                        disabled={isLoading}
+                        className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-3xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors"
+                      >
+                        🎒 Pick Up Pack ({packCount})
+                      </button>
+                    )}
+                    {droppedPack && !packIsHere && (
+                      <span className="px-2 py-0.5 rounded bg-rose-950/50 border border-rose-500/35 text-rose-300 text-4xs font-semibold">
+                        ⚠️ Pack left in {droppedPack.location} ({packCount} items)
+                      </span>
+                    )}
+                    {!droppedPack && !activeEnemy && onDropPack && (character.equipment?.backpack || (character.inventory || []).length > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => onDropPack(false)}
+                        disabled={isLoading}
+                        title="Prepare for a fight: set down your backpack and carried items for free (0 turns). Remember to pick it up before leaving!"
+                        className="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-950/60 border border-slate-700 hover:border-amber-500/40 text-slate-300 hover:text-amber-300 text-4xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                      >
+                        🎒 Drop Pack (Free)
+                      </button>
+                    )}
                   </div>
                   
                   {groundItems.length > 0 && (
@@ -2553,15 +2592,15 @@ export default function PlayScreen({
                           </button>
                         );
                       })()}
-                      {character.equipment?.backpack && onDropItem && (
+                      {!character.progression?.droppedPack && onDropPack && (character.equipment?.backpack || (character.inventory || []).length > 0) && (
                         <button
                           type="button"
-                          onClick={() => onDropItem(character.equipment.backpack)}
+                          onClick={() => onDropPack(true)}
                           disabled={isLoading}
                           className="px-2 py-0.5 rounded bg-slate-800 hover:bg-amber-950/60 border border-slate-700 hover:border-amber-500/40 text-slate-200 hover:text-amber-300 text-4xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
-                          title="Drop your backpack onto the room floor to shed encumbrance during combat (pick it back up from Ground afterward)"
+                          title="Shrug off your backpack and carried items mid-fight to fight unburdened (costs 1 turn; remember to grab it before leaving or fleeing!)"
                         >
-                          🎒 Drop Pack
+                          🎒 Drop Pack (1 Turn)
                         </button>
                       )}
                       {combatStance && (

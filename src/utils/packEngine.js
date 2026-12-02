@@ -1,0 +1,123 @@
+// Pure helpers for tactical Drop Pack / Pick Up Pack in combat & exploration.
+// Keeps equipped weapons, shield, armor, clothing, rings, amulets, and hip gear
+// on the hero while setting down the backpack and all unequipped carried items
+// so encumbrance drops immediately.
+
+export function dropCharacterPack(character, { adventureId = null, location = 'Unknown' } = {}) {
+  if (!character) return { character, dropped: null };
+  const existing = character.progression?.droppedPack;
+  if (existing && (existing.backpack || existing.items?.length)) {
+    return { character, dropped: null };
+  }
+
+  const backpack = character.equipment?.backpack || null;
+  const inventory = Array.isArray(character.inventory) ? [...character.inventory] : [];
+
+  // Count every equipped item EXCEPT the backpack itself so we keep all worn/held gear.
+  const keepCounts = new Map();
+  Object.entries(character.equipment || {}).forEach(([slot, itemName]) => {
+    if (slot === 'backpack' || !itemName) return;
+    keepCounts.set(itemName, (keepCounts.get(itemName) || 0) + 1);
+  });
+
+  const keptInventory = [];
+  const droppedItems = [];
+  for (const item of inventory) {
+    const remaining = keepCounts.get(item) || 0;
+    if (remaining > 0) {
+      keptInventory.push(item);
+      keepCounts.set(item, remaining - 1);
+    } else {
+      droppedItems.push(item);
+    }
+  }
+
+  // Nothing to drop (no backpack and no unequipped items)
+  if (!backpack && droppedItems.length === 0) {
+    return { character, dropped: null };
+  }
+
+  // Ensure the backpack itself is not duplicated if it was also in inventory
+  const packItems = backpack
+    ? (() => {
+        const idx = droppedItems.indexOf(backpack);
+        if (idx !== -1) {
+          const copy = [...droppedItems];
+          copy.splice(idx, 1);
+          return copy;
+        }
+        return droppedItems;
+      })()
+    : droppedItems;
+
+  const dropped = {
+    adventureId,
+    location,
+    backpack,
+    items: packItems,
+  };
+
+  return {
+    dropped,
+    character: {
+      ...character,
+      inventory: keptInventory,
+      equipment: {
+        ...(character.equipment || {}),
+        backpack: null,
+      },
+      progression: {
+        ...(character.progression || {}),
+        droppedPack: dropped,
+      },
+    },
+  };
+}
+
+export function pickUpCharacterPack(character, { adventureId = null, location = null } = {}) {
+  const pack = character?.progression?.droppedPack;
+  if (!pack) return { character, recovered: null };
+
+  const sameAdv = !pack.adventureId || !adventureId || pack.adventureId === adventureId;
+  const sameRoom = !pack.location || !location || pack.location.toLowerCase() === String(location).toLowerCase();
+  if (!sameAdv || !sameRoom) {
+    return { character, recovered: null };
+  }
+
+  const nextInventory = [...(character.inventory || [])];
+  if (pack.backpack) nextInventory.push(pack.backpack);
+  if (Array.isArray(pack.items)) nextInventory.push(...pack.items);
+
+  const nextEquipment = { ...(character.equipment || {}) };
+  if (pack.backpack && !nextEquipment.backpack) {
+    nextEquipment.backpack = pack.backpack;
+  }
+
+  return {
+    recovered: pack,
+    character: {
+      ...character,
+      inventory: nextInventory,
+      equipment: nextEquipment,
+      progression: {
+        ...(character.progression || {}),
+        droppedPack: null,
+      },
+    },
+  };
+}
+
+export function forfeitDroppedPack(character) {
+  const pack = character?.progression?.droppedPack;
+  if (!pack) return { character, lost: null };
+  return {
+    lost: pack,
+    character: {
+      ...character,
+      progression: {
+        ...(character.progression || {}),
+        droppedPack: null,
+      },
+    },
+  };
+}
