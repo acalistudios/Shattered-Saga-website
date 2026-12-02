@@ -8,6 +8,18 @@ import { SKILLS_LIST } from '../data/gms';
 import artManifest from '../data/artManifest.json';
 import { discoveredPeopleHubs } from '../data/peoples';
 import { merchantPortraitPath } from '../utils/artMoments';
+import {
+  HOUSE_BUY_PRICE_CP,
+  HOUSE_RENT_PRICE_CP,
+  HOUSE_RENT_DAYS,
+  getPurseCp,
+  getHubHousingStatus,
+  buyTownHouse,
+  rentTownRoom,
+  restAtTownHome,
+  depositToTownChest,
+  withdrawFromTownChest,
+} from '../utils/housingEngine';
 
 const PAINTED = new Set(artManifest);
 
@@ -56,22 +68,6 @@ export default function DowntimeMarketModal({
       initializeMerchantStock(selectedMerchant.name, standing);
     }
   }, [isOpen, selectedMerchant]);
-
-  const handleStashDeposit = (itemName) => {
-    if (onUpdateCharacterStats) {
-      onUpdateCharacterStats(prev => {
-        const idx = prev.inventory.indexOf(itemName);
-        if (idx === -1) return prev;
-        const nextInv = [...prev.inventory];
-        nextInv.splice(idx, 1);
-        return { ...prev, inventory: nextInv };
-      });
-    }
-    if (onUpdateStrongholdChest) {
-      onUpdateStrongholdChest([...strongholdChest, itemName]);
-    }
-    setInteractMessage(`Stashed 📦 ${itemName} into Stronghold chest.`);
-  };
 
   const handleStashWithdraw = (chestIdx) => {
     const itemName = strongholdChest[chestIdx];
@@ -590,7 +586,7 @@ export default function DowntimeMarketModal({
                       activeTab === 'stash' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    📦 Stronghold Stash
+                    🏠 Home &amp; Storage
                   </button>
 
                   {getTrainerConfig(selectedMerchant.name) && (
@@ -926,55 +922,188 @@ export default function DowntimeMarketModal({
                         </div>
                       )}
 
-                      {/* STASH TAB */}
-                      {activeTab === 'stash' && (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                          {/* Active Pack */}
-                          <div className="flex flex-col border border-slate-850 bg-slate-950/20 rounded-lg p-4">
-                            <h4 className="text-3xs font-bold text-amber-205 mb-3 pb-1.5 border-b border-slate-800">🎒 Active Backpack ({character.inventory.length}/20)</h4>
-                            {character.inventory.length === 0 ? (
-                              <div className="text-3xs text-slate-500 italic py-6 text-center">Your pack is empty.</div>
-                            ) : (
-                              <ul className="space-y-1.5 max-h-[40vh] overflow-y-auto pr-1">
-                                {character.inventory.map((item, idx) => (
-                                  <li key={idx} className="flex justify-between items-center p-2 rounded bg-slate-900/60 border border-slate-850 text-3xs">
-                                    <span className="font-semibold text-slate-250 capitalize">{item}</span>
-                                    <button
-                                      onClick={() => handleStashDeposit(item)}
-                                      className="px-2 py-1 rounded bg-amber-955 hover:bg-amber-600/20 text-4xs font-bold cursor-pointer transition-colors"
-                                    >
-                                      Stash 📥
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
+                      {/* HOME & STORAGE TAB */}
+                      {activeTab === 'stash' && activeHub && (() => {
+                        const housing = getHubHousingStatus(character, activeHub.id);
+                        const purseCp = getPurseCp(character.currency);
+                        const canRent = !housing.owned && purseCp >= HOUSE_RENT_PRICE_CP;
+                        const canBuy = !housing.owned && purseCp >= HOUSE_BUY_PRICE_CP;
 
-                          {/* Stronghold Stash */}
-                          <div className="flex flex-col border border-slate-850 bg-slate-950/20 rounded-lg p-4">
-                            <h4 className="text-3xs font-bold text-amber-205 mb-3 pb-1.5 border-b border-slate-800">📦 Stronghold Chest ({strongholdChest.length})</h4>
-                            {strongholdChest.length === 0 ? (
-                              <div className="text-3xs text-slate-500 italic py-6 text-center">Chest is empty.</div>
-                            ) : (
-                              <ul className="space-y-1.5 max-h-[40vh] overflow-y-auto pr-1">
-                                {strongholdChest.map((item, idx) => (
-                                  <li key={idx} className="flex justify-between items-center p-2 rounded bg-slate-900/60 border border-slate-850 text-3xs">
-                                    <span className="font-semibold text-slate-250 capitalize">{item}</span>
-                                    <button
-                                      onClick={() => handleStashWithdraw(idx)}
-                                      disabled={character.inventory.length >= 20}
-                                      className="px-2 py-1 rounded bg-emerald-955 border border-emerald-800/40 text-emerald-400 hover:bg-emerald-600/20 text-4xs font-bold cursor-pointer disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed transition-colors"
-                                    >
-                                      Withdraw 📤
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
+                        const handleRent = () => {
+                          if (!onUpdateCharacterStats) return;
+                          const res = rentTownRoom(character, activeHub.id);
+                          if (!res.ok) {
+                            setInteractMessage(`You need 5 gp to rent a room & lockbox in ${activeHub.name}.`);
+                            return;
+                          }
+                          onUpdateCharacterStats(() => res.character);
+                          setInteractMessage(`🔑 Rented a room & lockbox in ${activeHub.name} for ${HOUSE_RENT_DAYS} days (free rest + safe storage).`);
+                        };
+
+                        const handleBuy = () => {
+                          if (!onUpdateCharacterStats) return;
+                          const res = buyTownHouse(character, activeHub.id, activeHub.name);
+                          if (!res.ok) {
+                            setInteractMessage(`You need 35 gp to buy a safe house in ${activeHub.name}.`);
+                            return;
+                          }
+                          onUpdateCharacterStats(() => res.character);
+                          setInteractMessage(`🏠 Bought a permanent Safe House in ${activeHub.name}! Enjoy free rest and permanent safe storage.`);
+                        };
+
+                        const handleHomeRest = () => {
+                          if (!onUpdateCharacterStats) return;
+                          const res = restAtTownHome(character, activeHub.id);
+                          if (!res.ok) return;
+                          onUpdateCharacterStats(() => res.character);
+                          setInteractMessage(`🛏️ Rested 8 hours for free at your ${activeHub.name} ${housing.owned ? 'Safe House' : 'rented room'}. Full HP, Fatigue, and SP restored!`);
+                        };
+
+                        const handleTownDeposit = (itemName) => {
+                          if (!onUpdateCharacterStats) return;
+                          const res = depositToTownChest(character, activeHub.id, itemName);
+                          if (!res.ok) return;
+                          onUpdateCharacterStats(() => res.character);
+                          setInteractMessage(`Stored 📦 ${itemName} safely in your ${activeHub.name} chest.`);
+                        };
+
+                        const handleTownWithdraw = (idx) => {
+                          if (!onUpdateCharacterStats) return;
+                          const res = withdrawFromTownChest(character, activeHub.id, idx);
+                          if (!res.ok) return;
+                          onUpdateCharacterStats(() => res.character);
+                          setInteractMessage(`Withdrew 🎒 ${res.itemName} from your ${activeHub.name} chest.`);
+                        };
+
+                        return (
+                          <div className="space-y-4">
+                            {/* Housing Status & Purchase/Rent Header */}
+                            <div className="rounded-lg border border-amber-500/30 bg-slate-950/50 p-4 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <h4 className="text-xs font-bold text-amber-300 font-serif uppercase tracking-wider">
+                                    🏠 {activeHub.name} · {housing.owned ? 'Owned Safe House' : housing.rented ? `Rented Room (${housing.rentDaysLeft}d left)` : 'Town Housing & Safe Storage'}
+                                  </h4>
+                                  <p className="text-4xs text-slate-400 mt-0.5">
+                                    {housing.active
+                                      ? 'Free 8-hour rest (full HP, Fatigue & SP) and safe storage immune to death and captivity confiscation.'
+                                      : 'Rent a room & lockbox or buy a permanent safe house for free rest and safe storage protected from death and captivity.'}
+                                  </p>
+                                </div>
+                                {housing.active && (
+                                  <button
+                                    type="button"
+                                    onClick={handleHomeRest}
+                                    className="px-3 py-1.5 rounded bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-200 text-3xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors"
+                                  >
+                                    🛏️ Free Rest (8h)
+                                  </button>
+                                )}
+                              </div>
+
+                              {housing.hasLockedItems && (
+                                <p className="text-4xs text-amber-300 bg-amber-950/40 border border-amber-500/30 rounded px-2.5 py-1.5">
+                                  🔒 Your lease expired, but {housing.chest.length} stored item{housing.chest.length === 1 ? '' : 's'} remain safely locked here. Renew rent or buy the house to access them.
+                                </p>
+                              )}
+
+                              {!housing.owned && (
+                                <div className="flex flex-wrap gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={handleRent}
+                                    disabled={!canRent}
+                                    title={canRent ? `Rent for ${HOUSE_RENT_DAYS} in-game days` : 'Requires 5 gp'}
+                                    className="px-3 py-1.5 rounded bg-amber-950/50 hover:bg-amber-900/60 border border-amber-500/40 text-amber-200 text-3xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                  >
+                                    🔑 {housing.rented ? 'Extend Rent' : 'Rent Room & Lockbox'} · 5 gp ({HOUSE_RENT_DAYS}d)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleBuy}
+                                    disabled={!canBuy}
+                                    title={canBuy ? 'Permanent ownership in this town' : 'Requires 35 gp'}
+                                    className="px-3 py-1.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 text-3xs font-extrabold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                                  >
+                                    🏠 Buy Permanent Safe House · 35 gp
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Storage Chest (only unlocked when active housing exists) */}
+                            {housing.active && (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="flex flex-col border border-slate-850 bg-slate-950/20 rounded-lg p-4">
+                                  <h4 className="text-3xs font-bold text-amber-205 mb-3 pb-1.5 border-b border-slate-800">🎒 Active Pack ({character.inventory.length})</h4>
+                                  {character.inventory.length === 0 ? (
+                                    <div className="text-3xs text-slate-500 italic py-6 text-center">Your pack is empty.</div>
+                                  ) : (
+                                    <ul className="space-y-1.5 max-h-[34vh] overflow-y-auto pr-1">
+                                      {character.inventory.map((item, idx) => (
+                                        <li key={idx} className="flex justify-between items-center p-2 rounded bg-slate-900/60 border border-slate-850 text-3xs">
+                                          <span className="font-semibold text-slate-250 capitalize">{item}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleTownDeposit(item)}
+                                            className="px-2 py-1 rounded bg-amber-955 hover:bg-amber-600/20 text-4xs font-bold cursor-pointer transition-colors"
+                                          >
+                                            Store 📥
+                                          </button>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+
+                                <div className="flex flex-col border border-slate-850 bg-slate-950/20 rounded-lg p-4">
+                                  <h4 className="text-3xs font-bold text-amber-205 mb-3 pb-1.5 border-b border-slate-800">📦 {activeHub.name} Chest ({housing.chest.length})</h4>
+                                  {housing.chest.length === 0 ? (
+                                    <div className="text-3xs text-slate-500 italic py-6 text-center">Safe chest is empty.</div>
+                                  ) : (
+                                    <ul className="space-y-1.5 max-h-[34vh] overflow-y-auto pr-1">
+                                      {housing.chest.map((item, idx) => (
+                                        <li key={idx} className="flex justify-between items-center p-2 rounded bg-slate-900/60 border border-slate-850 text-3xs">
+                                          <span className="font-semibold text-slate-250 capitalize">{item}</span>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleTownWithdraw(idx)}
+                                            className="px-2 py-1 rounded bg-emerald-955 border border-emerald-800/40 text-emerald-400 hover:bg-emerald-600/20 text-4xs font-bold cursor-pointer transition-colors"
+                                          >
+                                            Withdraw 📤
+                                          </button>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Legacy global strongholdChest items (if any from older saves) */}
+                            {strongholdChest.length > 0 && (
+                              <div className="border border-slate-850 bg-slate-950/20 rounded-lg p-3">
+                                <h4 className="text-3xs font-bold text-slate-400 mb-2">📦 Legacy Stronghold Chest ({strongholdChest.length})</h4>
+                                <ul className="space-y-1.5 max-h-[20vh] overflow-y-auto pr-1">
+                                  {strongholdChest.map((item, idx) => (
+                                    <li key={idx} className="flex justify-between items-center p-1.5 rounded bg-slate-900/60 border border-slate-850 text-3xs">
+                                      <span className="font-semibold text-slate-250 capitalize">{item}</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleStashWithdraw(idx)}
+                                        disabled={character.inventory.length >= 20}
+                                        className="px-2 py-0.5 rounded bg-emerald-955 border border-emerald-800/40 text-emerald-400 hover:bg-emerald-600/20 text-4xs font-bold cursor-pointer disabled:opacity-40"
+                                      >
+                                        Withdraw 📤
+                                      </button>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
                             )}
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
 
                       {/* FORGE TAB: plate armour from Steel Plates / Iron Ingots (utils/forging.js) */}
                       {activeTab === 'forge' && forgePlateArmorAt && (() => {
