@@ -1915,6 +1915,9 @@ export default function useGameState() {
 
     // 2. Determine time and fatigue cost for this action
     let cost = getActionCost(finalSkillFocusId);
+    if (activeEnemy && !isHealingAction) {
+      cost = { ...cost, time: Math.min(cost.time, 0.0028) }; // Combat rounds take 10 seconds, not 10 minutes
+    }
     if (isHealingAction) {
       const nameLower = inventoryItemUsed.toLowerCase();
       if (nameLower.includes('bandage')) {
@@ -2077,7 +2080,7 @@ export default function useGameState() {
           rollDetails.text += ` [Persistence: +${persistenceBonus} on retry]`;
         }
         setSceneFailStreak(
-          rollDetails.isSuccess
+          rollDetails.success
             ? { room: currentLocation || '', count: 0 }
             : { room: currentLocation || '', count: (sceneFailStreak.room === (currentLocation || '') ? sceneFailStreak.count : 0) + 1 }
         );

@@ -398,8 +398,8 @@ export function calculateWeightAndVolume(character) {
     const pctAbove = (activeRatio - 0.7) * 100;
     penaltyPercentage = Math.round(pctAbove * 2);
     
-    // Flat roll modifier penalty: -1 for every 15% above 70% capacity
-    rollModifier = -Math.max(1, Math.floor(pctAbove / 15));
+    // Flat roll modifier penalty: -1 for every 15% above 70% capacity, capped at -6
+    rollModifier = -Math.min(6, Math.max(1, Math.floor(pctAbove / 15)));
   }
 
   return {

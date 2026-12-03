@@ -2,6 +2,7 @@ import { signCharacter, compressCharacter } from './secureHash';
 import { calculateWeightAndVolume } from './items';
 import { SKILLS_LIST, ELEMENTS_LIST, PROFESSIONS_LIST } from '../data/gms';
 import { getCompanionById } from '../data/companions';
+import { stripJournalTags } from './playerInput';
 
 export const ELEMENTAL_ABILITIES = {
   fire: { name: 'Cinderbreath', icon: '🔥', effect: 'Cone of flame: cannot be dodged, only a shield blocks it. 2d6 fire (3d6 from level 5, 4d6 from level 9) past half the armour, and the foe Burns for 2 rounds (1d4 each)' },
@@ -771,17 +772,18 @@ export function printAdventureLog(character, history) {
     return;
   }
 
-  // Build the chronicle history log HTML
+  // Build the chronicle history log HTML (strip raw music cues like [tension])
   const turnsHtml = history.map((turn) => {
     const isUser = turn.role === 'user';
     if (isUser) {
       return `
         <div class="turn-block user-turn">
           <div class="turn-header">Player Action</div>
-          <div class="turn-content">${turn.content}</div>
+          <div class="turn-content">${stripJournalTags(turn.content)}</div>
         </div>
       `;
     } else {
+      const cleanNarration = stripJournalTags(turn.content);
       const imgHtml = turn.imageUrl && !String(turn.imageUrl).includes('pollinations.ai')
         ? `
           <div class="turn-image-container">
@@ -793,7 +795,7 @@ export function printAdventureLog(character, history) {
       return `
         <div class="turn-block gm-turn">
           <div class="turn-header">Game Master Narration</div>
-          <div class="turn-content narration">${turn.content}</div>
+          <div class="turn-content narration">${cleanNarration}</div>
           ${imgHtml}
         </div>
       `;

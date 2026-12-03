@@ -81,4 +81,15 @@ describe('packEngine (Drop Pack / Pick Up Pack)', () => {
     expect(lost?.items).toHaveLength(6);
     expect(fled.progression.droppedPack).toBeNull();
   });
+
+  it('caps extreme overload roll penalty at -6 instead of uncapped -21', () => {
+    const heavilyOverloaded = {
+      attributes: { power: 1, vigor: 1 },
+      equipment: {},
+      inventory: Array.from({ length: 20 }, () => 'Iron Ingot'),
+    };
+    const enc = calculateWeightAndVolume(heavilyOverloaded);
+    expect(enc.isOverloaded).toBe(true);
+    expect(enc.rollModifier).toBe(-6);
+  });
 });
