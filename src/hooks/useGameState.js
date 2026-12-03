@@ -751,7 +751,8 @@ export default function useGameState() {
     const due = detectArtMoments({
       character,
       adventureId: activeAdventureId,
-      location: currentLocation || adventure?.settings?.[0] || ''
+      location: currentLocation || adventure?.settings?.[0] || '',
+      narration: last?.content || ''
     }).slice(0, 3);
     if (due.length === 0) return;
     setHistory(prev => {
@@ -2681,17 +2682,20 @@ Completed Quests:
 ${(character.completed_quests || []).map(q => `- ${q}`).join('\n')}
 
 GM Pacing & Storytelling Rules:
-- FIRST NPC CONVERSATION: On the player's first conversation with ANY local NPC in the starting area (whether Martha, Vance, or a villager), naturally introduce the current crisis, stakes, and quest hook in-character so the player immediately understands what is happening without asking OOC.
-- ACTIVE COMPANIONS: When the player has an active companion (e.g. Skritt), weave them into scenes—have them scout ahead, warn of traps/ambushes, offer tips, and actively assist in combat or exploration.${(() => {
+- UNFOLDING STORY & FIRST NPC CONVERSATION (ALL ADVENTURES): Treat every adventure as a living story that unfolds through real conversation and discovery. On the player's first conversation with ANY local NPC in the starting area, vividly describe the NPC's posture, expression, and voice, have them share the local crisis and stakes in-character, and ask for the player's help or offer a concrete lead. NEVER act like a vending machine: do NOT hand over key quest items, relics, or protective gear (e.g., Vance's keystone, keys, or charms) on a single casual question—require genuine back-and-forth dialogue, learning the stakes, or agreeing to help before an NPC entrusts something vital.
+- CLEAR NPC INTRODUCTIONS BEFORE RECRUITMENT: Whenever the player enters a room containing an unmet story NPC or recruitable companion (such as Skritt, Kaelen, Silas, Sister Maren, Cogtail, or any local NPC), ALWAYS introduce them clearly first—describe where they are, what they look like, and what they are doing, and give them an opening line or reaction. NEVER jump straight to recruiting a companion without description and dialogue, and NEVER emit [recruit_companion: ...] on the turn the player merely enters a room. Emit [recruit_companion: id] ONLY after the player has interacted with, freed, helped, or persuaded them.
+- ACTIVE COMPANIONS & IN-CHARACTER HINTS: When the player has an active companion, weave them consistently into scenes across the entire adventure—have them scout ahead, react to NPCs, and proactively chime in with concrete in-character hints and observations (e.g., pointing out a strange draft, chipped mortar on an altar, patrol timing, or a suspicious tell) that nudge the player toward hidden clues or clever tactics without spoiling the whole mystery.${(() => {
   const recruitable = activeAdventureId
     ? getCompanionsForAdventure(activeAdventureId).filter((c) => !(character.companions || []).some((a) => (a?.id || a) === c.id))
     : [];
   if (!recruitable.length) return '';
-  return `\n- RECRUITABLE COMPANION(S) IN THIS ADVENTURE: ${recruitable.map((c) => `${c.name} (emit [recruit_companion: ${c.id}] once the player wins them over or rescues them so the engine adds them to the party)`).join('; ')}.`;
+  return `\n- RECRUITABLE COMPANION(S) IN THIS ADVENTURE: ${recruitable.map((c) => `${c.name} (introduce them with full description & dialogue first; emit [recruit_companion: ${c.id}] ONLY once the player has spoken with, rescued, or won them over)`).join('; ')}.`;
 })()}
+- OBSERVABLE ROOM CLUES (NO BLIND EXPLORATION): Whenever the player enters a new location or examines an area, describe 3–4 concrete, observable sensory details and interactive focal points (objects, markings, sounds, exits, people) right in the prose so the player can investigate organically without relying on Suggested Actions to know what exists. Highlight key found items with **Item Name** (the UI styles it in amber).
+- FAIL FORWARD OUTSIDE COMBAT: When a non-combat skill check FAILS, NEVER respond with a flat "nothing happens." Always impose a tangible complication while keeping the story moving: a wrong turn that burns extra time, noise that alerts nearby guards or creatures, a minor scrape or strain ([damage: 1] or [damage: 2] on physical/hazard failures), a suspicious NPC clams up, or the player reaches their destination by a harder, costlier route.
 - SUSPENSE & BOSS REVEALS: Build suspense gradually through clues, shadows, and tension. Never reveal a hidden boss's true form or launch the climactic ambush in an early room before the player reaches the climax chamber.
 - SATISFYING EPILOGUE: Before emitting [milestone: adventure_complete] and [ending_selected: ...], write a complete, vivid epilogue (2–3 paragraphs) resolving the rescued NPCs, companions, village/world reaction, and loose threads—never end abruptly.
-- DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, or unrevealed loot. NEVER suggest an action the player just completed (such as recovering gear that was just recovered), and NEVER suggest a weapon skill (heavy_weapons, light_weapons, marksmanship) unless the player has a matching weapon equipped.
+- DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, unrevealed NPC names, or unrevealed loot. NEVER suggest an action the player just completed (such as recovering gear that was just recovered), and NEVER suggest a weapon skill (heavy_weapons, light_weapons, marksmanship) unless the player has a matching weapon equipped.
 - INTERACTIVE NPCS & STORY BONUSES: Named NPCs in the current room should actively volunteer in-character tactical tips, local secrets, or diversion ideas when spoken to. When the player uses a smart story setup (e.g., sneaking in while guards are distracted, taking an NPC-tipped back route, or preparing an ambush), reward that planning generously by lowering the challenge to novice or granting a clear +3 to +5 situational advantage in your narration and suggested difficulty.
 
 GM Instructions for automated tags:

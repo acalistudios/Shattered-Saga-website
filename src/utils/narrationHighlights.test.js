@@ -19,4 +19,9 @@ describe('narration highlights', () => {
     expect(splitNarrationHighlights(text, ['A+B']).map(p => p.text).join('')).toBe(text);
     expect(splitNarrationHighlights(text, ['A+B']).at(-1).kind).toBe('destination');
   });
+  it('strips markdown bold asterisks and renders them as emphasis highlights', () => {
+    const parts = splitNarrationHighlights('You uncover **Holy Water** and a **Silver Mirror**.', []);
+    expect(parts.map(p => p.text).join('')).toBe('You uncover Holy Water and a Silver Mirror.');
+    expect(parts.filter(p => p.kind === 'emphasis').map(p => p.text)).toEqual(['Holy Water', 'Silver Mirror']);
+  });
 });

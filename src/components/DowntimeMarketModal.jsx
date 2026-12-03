@@ -105,12 +105,12 @@ export default function DowntimeMarketModal({
 
   const completedAdventures = character.completed_adventures || [];
   
-  // Find completed adventures that have merchant metadata or a tavern definition
+  // Find completed adventures (plus the starting hub, Ashveil Village) that have merchant metadata or a tavern definition
   const unlockedHubs = ADVENTURES_LIST.filter(adv => {
-    const isCompleted = completedAdventures.includes(adv.id);
+    const isUnlocked = adv.id === 'ashveil_keep' || completedAdventures.includes(adv.id);
     const hasEconomy = ADVENTURE_ECONOMY_METADATA[adv.id]?.merchants?.length > 0;
     const hasTavern = !!TAVERNS[adv.id];
-    return isCompleted && (hasEconomy || hasTavern);
+    return isUnlocked && (hasEconomy || hasTavern);
   }).concat(discoveredPeopleHubs(character)); // e.g. the goblin village (data/peoples.js)
 
   // Default to first unlocked hub if none selected

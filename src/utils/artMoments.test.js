@@ -24,6 +24,9 @@ describe('artwork moments', () => {
     expect(detectArtMoments({ character: seen, adventureId: 'ashveil_keep', location: 'prison sub-level' })).toEqual([]);
     // Naming an NPC elsewhere does nothing; only the room counts.
     expect(detectArtMoments({ character: base(), adventureId: 'ashveil_keep', location: 'Chapel', narration: 'Malachar whispers.' })).toEqual([]);
+    // When narration is supplied for the NPC's room, hold the portrait until the NPC is actually introduced.
+    expect(detectArtMoments({ character: base(), adventureId: 'ashveil_keep', location: 'Prison Sub-Level', narration: 'Cold chains rattle in the empty corridor.' })).toEqual([]);
+    expect(keys(detectArtMoments({ character: base(), adventureId: 'ashveil_keep', location: 'Prison Sub-Level', narration: 'Aldric Voss rises from the cell floor.' }))).toEqual(['npc:ashveil_keep:aldric_voss']);
   });
 
   it('vendors are not story cards; their portrait shows in their room', () => {

@@ -57,11 +57,24 @@ function campaignMomentIds(character, location = '') {
   return ids.filter(id => CAMPAIGN_MOMENTS[id]);
 }
 
+const isNpcMentionedInNarration = (npc, narration) => {
+  if (typeof narration !== 'string') return true;
+  const text = narration.toLowerCase();
+  const fullName = String(npc?.name || '').trim().toLowerCase();
+  if (!fullName) return false;
+  if (text.includes(fullName)) return true;
+  // Also match distinctive first name or alias (at least 3 chars, ignoring titles like "Ser" or "Lady")
+  const tokens = fullName
+    .split(/[\s,'"-]+/)
+    .filter(t => t.length >= 3 && !['the', 'ser', 'sir', 'lady', 'lord', 'brother', 'sister', 'captain', 'master', 'elder', 'warden', 'chief', 'king', 'queen'].includes(t));
+  return tokens.some(tok => new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
+};
+
 /**
  * @returns {{key:string, src:string, caption:string}[]} paintings to show now,
  *   in story order, skipping ones already seen or not yet painted.
  */
-export function detectArtMoments({ character, adventureId, location = '' }) {
+export function detectArtMoments({ character, adventureId, location = '', narration }) {
   const seen = new Set(character?.progression?.artSeen || []);
   const due = [];
   const add = (key, src, caption) => {
@@ -69,8 +82,9 @@ export function detectArtMoments({ character, adventureId, location = '' }) {
     due.push({ key, src, caption });
   };
 
-  // Story NPCs tagged to the room the player is in (first visit only).
+  // Story NPCs tagged to the room the player is in (only once actually introduced in narration when provided).
   storyNpcsInRoom(adventureId, location)
+    .filter(n => isNpcMentionedInNarration(n, narration))
     .forEach(n => add(`npc:${adventureId}:${n.portrait.id}`, npcPortraitPath(adventureId, n.portrait.id), n.name));
 
   (character?.companions || []).forEach(c => {

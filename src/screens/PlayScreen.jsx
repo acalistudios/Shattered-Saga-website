@@ -63,11 +63,9 @@ function renderMessageContent(content, destinations = null) {
   // for useAudioPlayer, but are not for the reader.
   content = content.replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start)\s*\]/gi, '');
   const trimmed = content.trim();
-  const renderText = (text) => destinations
-    ? splitNarrationHighlights(text, destinations).map((part, index) => part.kind === 'text'
-      ? part.text
-      : <strong key={index} className={`narration-${part.kind}`}>{part.text}</strong>)
-    : text;
+  const renderText = (text) => splitNarrationHighlights(text, destinations || []).map((part, index) => part.kind === 'text'
+    ? part.text
+    : <strong key={index} className={`narration-${part.kind}`}>{part.text}</strong>);
   if (trimmed.startsWith('[OOC:') && trimmed.endsWith(']')) {
     const oocBody = trimmed.replace(/^\[OOC:\s*/i, '').replace(/\]$/, '').trim();
     return (
@@ -247,6 +245,7 @@ export default function PlayScreen({
   const [skillFocus, setSkillFocus] = useState(''); // Empty string means no specific check
   const [difficulty, setDifficulty] = useState('professional');
   const [spSpend, setSpSpend] = useState(0);
+  const [showRollOptions, setShowRollOptions] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
   const [isGmPickerOpen, setIsGmPickerOpen] = useState(false);
 
@@ -370,6 +369,25 @@ export default function PlayScreen({
     // the model verbatim, and an echoed [add_gold: …] would be honoured.
     const sanitizedInput = stripEngineTags(inputText);
     if (!sanitizedInput || isLoading) return;
+
+    // Route clear free-text combat spell intents (e.g. "divine smite", "arcane bolt")
+    // directly to the combat maneuver engine so they roll dice and deal damage instead of burning a turn.
+    if (activeEnemy && !skillFocus && inputMode !== 'ooc' && onExecuteCombatManeuver) {
+      const apiKey = settings.sandboxMode ? '' : settings.keys[activeGm.id];
+      if (/\b(divine\s*smite|holy\s*smite|divine\s*attack|divine\s*strike|smite)\b/i.test(sanitizedInput)) {
+        if ((character.stats?.divineSP || 0) > 0 && (character.skills?.divine_manifestation || 0) > 0) {
+          onExecuteCombatManeuver('divine_attack', apiKey, settings.sandboxMode);
+          setInputText('');
+          return;
+        }
+      } else if (/\b(arcane\s*attack|arcane\s*bolt|arcane\s*strike|fireball|aether\s*bolt)\b/i.test(sanitizedInput)) {
+        if ((character.stats?.arcaneSP || 0) > 0 && (character.skills?.arcane_shaping || 0) > 0) {
+          onExecuteCombatManeuver('arcane_attack', apiKey, settings.sandboxMode);
+          setInputText('');
+          return;
+        }
+      }
+    }
 
     let formattedText = sanitizedInput;
     if (inputMode === 'say') {
@@ -2531,8 +2549,9 @@ export default function PlayScreen({
 
             {/* Suggested Actions moved to bottom of scrollable story feed above to keep the composer compact */}
             
-            {/* Check Configurations Bar */}
-            <div className="flex flex-wrap gap-2 mb-1 text-2xs font-semibold text-slate-400">
+            {/* Check Configurations Bar (tucked behind Roll: Auto toggle to keep composer clean) */}
+            {(showRollOptions || skillFocus) && (
+            <div className="flex flex-wrap gap-2 mb-1 text-2xs font-semibold text-slate-400 bg-slate-900/50 border border-slate-800/70 rounded-lg px-2.5 py-1.5 animate-fadeIn">
             <div className="flex items-center gap-1.5">
               <span>Skill Focus:</span>
               <select
@@ -2541,7 +2560,7 @@ export default function PlayScreen({
                 disabled={isLoading}
                 className="bg-slate-900 border border-slate-850 text-slate-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-amber-500 capitalize"
               >
-                <option value="" className="bg-slate-900 text-slate-200">None (Generic Narrative)</option>
+                <option value="" className="bg-slate-900 text-slate-200">Auto (GM / Narrative)</option>
                 {SKILLS_LIST.map((sk) => (
                   <option key={sk.id} value={sk.id} className="bg-slate-900 text-slate-200">{sk.name}</option>
                 ))}
@@ -2581,8 +2600,11 @@ export default function PlayScreen({
                 )}
               </div>
             )}
+            </div>
+            )}
 
             {/* Bend Luck (utils/luck.js): armed here, spent by the next roll. */}
+            <div className="flex flex-wrap items-center gap-2">
             {onToggleBendLuck && luckRank(character) > 0 && (() => {
               const rank = luckRank(character);
               const armed = isLuckArmed(character);
@@ -2898,6 +2920,19 @@ export default function PlayScreen({
                 <summary aria-label="What does OOC mean?" title="What does OOC mean?">?</summary>
                 <p>Out of character: ask the GM a question about rules or the situation, rather than speaking or acting as your character.</p>
               </details>
+              <button
+                type="button"
+                onClick={() => setShowRollOptions(prev => !prev)}
+                className={`ml-1 px-2.5 py-1 rounded text-3xs font-extrabold uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1 border ${
+                  skillFocus || showRollOptions
+                    ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
+                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                }`}
+                title="Override automatic skill check selection"
+              >
+                <span>🎲</span>
+                <span>{skillFocus ? (SKILLS_LIST.find(s => s.id === skillFocus)?.name || skillFocus) : 'Roll: Auto'}</span>
+              </button>
             </div>
 
             {nextRollModifier !== 0 && (

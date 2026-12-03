@@ -131,19 +131,13 @@ export default function CharacterCreation({
   const [galleryGenderFilter, setGalleryGenderFilter] = useState('All');
   const [galleryAgeFilter, setGalleryAgeFilter] = useState('All');
 
-  // Sync gallery filters when opening modal: if a preset was already selected,
-  // ensure filters include it so we can snap right to it; otherwise match character gender/age.
+  // Sync gallery filters when opening modal: always match the character's current
+  // gender and age so changing age/gender immediately filters the portrait library.
   useEffect(() => {
     if (!isGalleryOpen) return;
-    const selectedPreset = PRESET_METADATA.find((p) => p.index === portraitSeed);
-    if (selectedPreset) {
-      setGalleryGenderFilter(selectedPreset.gender);
-      setGalleryAgeFilter(selectedPreset.age);
-    } else {
-      setGalleryGenderFilter(gender);
-      setGalleryAgeFilter(age);
-    }
-  }, [isGalleryOpen, gender, age, portraitSeed]);
+    setGalleryGenderFilter(gender);
+    setGalleryAgeFilter(age);
+  }, [isGalleryOpen, gender, age]);
 
   // Snap gallery scroll to the last selected preset (or to the top if none selected).
   useEffect(() => {

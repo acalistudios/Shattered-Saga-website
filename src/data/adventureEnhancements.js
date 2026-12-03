@@ -74,9 +74,9 @@ const BASE_ADVENTURE_SETTING_METADATA = {
   "ashveil_keep": {
     settingChoices: {
       "Ashveil Village Square": [
-        { id: "av_martha", text: "Speak with Martha about the missing children", skill: "insight", difficulty: "novice", intent: "social" },
-        { id: "av_vance", text: "Talk to Vance at the forge about the hill and old defenses", skill: "negotiation", difficulty: "professional", intent: "social" },
-        { id: "av_tracks", text: "Search the muddy hill road toward the graveyard for fresh tracks", skill: "tracking", difficulty: "professional", intent: "investigate" },
+        { id: "av_martha", text: "Step into the shuttered provisions shop to check on the weeping inside", skill: "insight", difficulty: "novice", intent: "social" },
+        { id: "av_vance", text: "Visit the village forge and speak with the blacksmith", skill: "negotiation", difficulty: "professional", intent: "social" },
+        { id: "av_tracks", text: "Walk to the edge of the muddy hill road and scan for recent tracks", skill: "tracking", difficulty: "professional", intent: "investigate" },
       ],
       "Yew Graveyard": [
         { id: "yg_tombs", text: "Search among the mossy tombs for a way toward the keep", skill: "perception", difficulty: "novice", intent: "investigate" },
@@ -85,7 +85,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
       ],
       "Great Hall": [
         { id: "gh_stealth", excludes: ["gh_parley"], text: "Slip through the shattered tables and shadows past the goblins", skill: "stealth", difficulty: "novice", intent: "stealth" },
-        { id: "gh_parley", excludes: ["gh_stealth"], text: "Offer rations and safe passage to calm the panicked goblin [recruit_companion: skritt_goblin]", skill: "negotiation", difficulty: "novice", intent: "social" },
+        { id: "gh_parley", excludes: ["gh_stealth"], text: "Call out calmly to the hunched goblin in the shadows and offer food [recruit_companion: skritt_goblin]", skill: "negotiation", difficulty: "novice", intent: "social" },
         { id: "gh_inspect", text: "Examine the crumbling stonework for side passages or hazards", skill: "survival", difficulty: "professional", intent: "investigate" },
       ],
       "Lord's Study": [
@@ -117,7 +117,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
     settingChoices: {
       "Intake Cage": [
         { text: "Contort and dislocate wrists to slip free from the heavy iron intake manacles", skill: "escapology", intent: "stealth" },
-        { text: "Pry open the bent cage bars to liberate Kaelen Iron-Breaker and recruit the burly miner [recruit_companion: kaelen_miner]", skill: "athletics", intent: "utility" },
+        { text: "Pry open the bent cage bars and speak with the broad-shouldered miner in the next cell [recruit_companion: kaelen_miner]", skill: "athletics", intent: "utility" },
         { text: "Feign violent fever and agony to lure the intake warden close to the bars", skill: "deception", intent: "social" }
       ],
       "Prisoner Barracks": [
@@ -269,7 +269,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
       ],
       "The Chronos Vault": [
         { text: "Slip through the narrowing cage bars of the descending pendulum time trap", skill: "escapology", intent: "stealth" },
-        { text: "Recalibrate the delicate brass escapement of Cog-Tail the mechanical familiar, awakening an artificer ally [recruit_companion: cogtail_familiar]", skill: "crafting", intent: "utility" },
+        { text: "Examine and repair the stalled brass mechanical familiar on the workbench [recruit_companion: cogtail_familiar]", skill: "crafting", intent: "utility" },
         { text: "Dispel the pulsating temporal static field that distorts physical motion", skill: "arcane_shaping", intent: "magic" }
       ],
       "The Boiler Core Basement": [
@@ -292,17 +292,17 @@ const BASE_ADVENTURE_SETTING_METADATA = {
       "The Runic Vestibule": [
         { text: "Endure the sub-zero frostfire chill by keeping blood moving and sheltering in stone alcoves", skill: "survival", intent: "travel" },
         { text: "Ignite the twin bronze thermal braziers using volatile alchemical ignition powder", skill: "alchemy", intent: "utility" },
-        { text: "Decipher ancient cryo-runes warning how to melt the sealed vault of Warlord Kaelen", skill: "languages", intent: "investigate" }
+        { text: "Decipher the ancient cryo-runes carved above the icy archway", skill: "languages", intent: "investigate" }
       ],
       "The Sunken Reliquary": [
-        { text: "Snipe frost-spiders clinging to high blue ice stalactites before they pounce", skill: "marksmanship", intent: "combat" },
+        { text: "Watch the high blue ice stalactites and ready a shot for anything stirring overhead", skill: "marksmanship", intent: "combat" },
         { text: "Clamber up the sheer glazed ice steps leading to the upper reliquary balcony", skill: "athletics", intent: "travel" },
-        { text: "Spot the submerged blue crystal heart glowing beneath twenty feet of clear ice", skill: "perception", intent: "investigate" }
+        { text: "Scan the clear frozen floor for anything preserved beneath the thick ice", skill: "perception", intent: "investigate" }
       ],
       "The Glyphed Catacombs": [
-        { text: "Read the containment litany required to bind the Frostfire Wraith back into his tomb", skill: "lore", intent: "investigate" },
+        { text: "Study the frost-rimed wall glyphs and weathered inscriptions along the passage", skill: "lore", intent: "investigate" },
         { text: "Reforge the severed links of the consecrated brazier suspension chain", skill: "smithing", intent: "utility" },
-        { text: "Commune with the dying scholar Theron to receive his map and dying warning", skill: "divine_communion", intent: "magic" }
+        { text: "Tend to the frostbitten explorer and listen to his warning", skill: "divine_communion", intent: "magic" }
       ],
       "The Glacial Reach": [
         { text: "Raise your shield to deflect massive falling ice stalactites shaken loose by tremors", skill: "blocking", intent: "combat" },
@@ -310,7 +310,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Wedge steel spikes into the pendulum gear mechanisms to lock them in place", skill: "trapping", intent: "utility" }
       ],
       "The Sarcophagus Chamber": [
-        { text: "Smash apart the five-foot thick glacial ice seal encasing Kaelen's sarcophagus", skill: "heavy_weapons", intent: "combat" },
+        { text: "Strike the thick glacial ice seal encasing the central sarcophagus", skill: "heavy_weapons", intent: "combat" },
         { text: "Pick the frost-fused runic latch securing the warlord's heavy stone lid", skill: "lockpicking", intent: "utility" },
         { text: "Creep past the freezing mist sentries without alerting the dormant wraith guard", skill: "stealth", intent: "stealth" }
       ],
@@ -379,7 +379,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
       ],
       "Webbed Root Gallery": [
         { text: "Leap and swing across hanging subterranean tree roots over the chasm floor", skill: "acrobatics", intent: "travel" },
-        { text: "Slice open the thick silk cocoon to free Silas the timber-hound and earn his loyal tracking instincts [recruit_companion: silas_hound]", skill: "animal_rapport", intent: "social" },
+        { text: "Cut open the struggling silk cocoon and soothe the trapped hound [recruit_companion: silas_hound]", skill: "animal_rapport", intent: "social" },
         { text: "Follow dragged boot marks and webbing anchor strands deeper into the root tangle", skill: "tracking", intent: "investigate" }
       ],
       "Egg Nursery": [
@@ -450,9 +450,9 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Shout down the panicked monks behind the wicket gate to demand emergency entry", skill: "intimidation", intent: "social" }
       ],
       "Infirmary Cloister": [
-        { text: "Aid Sister Maren in treating the fevered patients, enlisting her holy healing devotion [recruit_companion: sister_maren]", skill: "healing", intent: "social" },
+        { text: "Help the exhausted healer tending the fevered patients [recruit_companion: sister_maren]", skill: "healing", intent: "social" },
         { text: "Establish an airtight quarantine perimeter around the uncontaminated chapel wing", skill: "survival", intent: "travel" },
-        { text: "Interrogate the evasive Prior Malrec to uncover his role in locking out the infected", skill: "insight", intent: "social" }
+        { text: "Question the tense senior monk overseeing the cloister", skill: "insight", intent: "social" }
       ],
       "Reliquary Library": [
         { text: "Research the abbey's old records on the history of the great bells", skill: "lore", intent: "investigate" },
@@ -625,14 +625,14 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Notice the hollow, terror-filled stares behind the smiling masks of the village reapers", skill: "insight", intent: "social" }
       ],
       "Choosing Feast Hall": [
-        { text: "Pretend to drink the cursed harvest-wine while secretly emptying it into your sleeve", skill: "deception", intent: "social" },
-        { text: "Palm a sample of the blackened, parasitic grain kernel from the elder's ceremonial bowl", skill: "thievery", intent: "stealth" },
-        { text: "Interrogate the village elders on the exact terms of their generational harvest blood pact", skill: "negotiation", intent: "social" }
+        { text: "Watch the feast cups closely and quietly avoid drinking the ceremonial wine", skill: "deception", intent: "social" },
+        { text: "Slip a few dark grains from the ceremonial bowl for closer inspection", skill: "thievery", intent: "stealth" },
+        { text: "Press the village elders about why the surrounding valley lies in drought", skill: "negotiation", intent: "social" }
       ],
       "Elder's Root Cellar": [
-        { text: "Pry open the stone root-trapdoor that has been sealed with centuries of iron clamps", skill: "athletics", intent: "utility" },
-        { text: "Identify the eldritch flesh-eating fungus pulsating along the subterranean roots", skill: "herbalism", intent: "utility" },
-        { text: "Spot the concealed stone archway hidden behind stacks of rotting tribute sacks", skill: "perception", intent: "investigate" }
+        { text: "Pry open the heavy iron-clamped trapdoor in the cellar floor", skill: "athletics", intent: "utility" },
+        { text: "Examine the strange dark growth pulsing along the cellar roots", skill: "herbalism", intent: "utility" },
+        { text: "Search behind the stacked tribute sacks along the cellar wall", skill: "perception", intent: "investigate" }
       ],
       "Hill Shrine": [
         { text: "Decipher the ancient blood contract carved into the monolithic sacrificial pillar", skill: "lore", intent: "investigate" },
@@ -672,7 +672,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
       ],
       "Vestry Archive": [
         { text: "Inspect the weathered manuscripts and mirrored script in the archive", skill: "languages", intent: "investigate" },
-        { text: "Snatch the genuine silver prism relic before the duplicate priest can shatter it", skill: "thievery", intent: "stealth" },
+        { text: "Check the locked reliquary cabinet before anyone else reaches it", skill: "thievery", intent: "stealth" },
         { text: "Verify the purity and antiquity of the true silver sacred reliquary bell", skill: "appraise", intent: "investigate" }
       ],
       "Dawn Mirror Threshold": [

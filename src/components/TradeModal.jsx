@@ -3,10 +3,12 @@ import { formatCoin } from '../data/payouts';
 import { merchantStock, buyPriceCp, sellOfferCp, haggleToday, undosPerVisit, shelfItemFor, REP_PER_UNDO } from '../utils/adventureTrade';
 import { getLoan, returnableLoans, itemsOnLoan } from '../utils/discoveries';
 import { describeGear } from '../data/gearStats';
+import { getItemDetails } from '../utils/items';
 
-/** What the item does in play, under its name (data/gearStats.js). */
+/** What the item does in play, under its name (data/gearStats.js or utils/items.js). */
 const GearLine = ({ item }) => {
-  const text = describeGear(item);
+  const details = getItemDetails(item);
+  const text = describeGear(item) || details?.properties || details?.desc || '';
   return text ? <span className="block text-4xs text-sky-300/80">{text}</span> : null;
 };
 

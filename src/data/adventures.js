@@ -18,7 +18,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: oracleBanner,
     startingDay: 1,
     startingHour: 12.0,
-    startingPrompt: 'At noon, five beams of colored light rise from a ruined hill shrine: red flame, green stone, white wind, blue water, and violet aether. The air tastes like rain on hot iron. In the center waits a circular door with five empty handprints, each shaped for a different element. A voice from nowhere says, "Power is not given. It is answered." Ask the player which shrine they approach first, and remind them that their own elemental affinity may shape the final awakening.',
+    startingPrompt: 'At noon, five beams of colored light rise from a ruined hill shrine: red flame, green stone, white wind, blue water, and violet aether. The air tastes like rain on hot iron. In the center waits a circular door with five empty handprints, each shaped for a different element. A voice from nowhere says, "Power is not given. It is answered." Which shrine do you approach first?',
     objectives: [
       'Enter the ruined fivefold shrine and learn the rules of the Elemental Crucible.',
       'Complete at least three elemental trials, with optional mastery of all five.',
@@ -159,7 +159,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: ancientBanner,
     startingDay: 1,
     startingHour: 13.0, // 1:00 PM
-    startingPrompt: 'You stand in the quiet, dusty square of Ashveil Village at early afternoon. The looming grey stone walls of Ashveil Keep dominate the hill above, silhouetted against the pale sky. Villagers speak in hushed whispers behind locked doors. From Martha\'s Provisions, you hear quiet weeping—she desperately urges travelers to speak with Vance at the forge for holy tools and armor before hiking up the hill road. From Vance\'s Forge comes the slow, distracted rhythm of a hammer. The hill road leads up past a yew-screened graveyard before it reaches the keep gate. Three children are missing. Where do you go first?',
+    startingPrompt: 'You stand in the quiet, dusty square of Ashveil Village in early afternoon. The looming grey stone walls of Ashveil Keep dominate the hill above, silhouetted against a pale sky. Shutters are drawn tight across most cottages, and villagers peer out from behind latched doors. Behind the shuttered window of a small provisions shop, you hear muffled weeping. Across the square, the slow, distracted rhythm of a hammer rings from an open forge. Beyond the last cottages, a muddy hill road winds upward toward a yew-screened graveyard and the keep above. Where do you go first?',
     objectives: [
       'Find and rescue Tam, Lira, and Oswin before the keep fully claims them.',
       'Gain entry to the keep through the locked gate, the graveyard passage, or a Voss crest mechanism.',
@@ -321,7 +321,7 @@ const BASE_ADVENTURES_LIST = [
     // Captivity intro: the player is stripped of all gear on start. Confiscated items are
     // stashed and recoverable at the Supply Depot (see objectives / settings below).
     stripEquipment: true,
-    startingPrompt: 'Last night at a roadside tavern near the Saltblood ridge, you asked too many questions about vanished miners—and the last thing you remember is a bitter taste of Kessroot in your ale before the room spun black. You wake now in a cold iron holding cage at the surface level of the Saltblood Mines, stripped of your weapons, pack, and purse. In the next cage over, a broad-shouldered salt miner—Kaelen Iron-Breaker—watches you through bruised eyes and nods quietly toward the stone guard room beyond the bars, where two armed guards play cards with their backs half turned. Bending bars or shouting will draw their attention fast unless you time it carefully or create a distraction. How do you begin your escape?',
+    startingPrompt: 'Last night at a roadside tavern near the Saltblood ridge, you asked too many questions about vanished miners—and the last thing you remember is a bitter taste of Kessroot in your ale before the room spun black. You wake now in a cold iron holding cage at the surface level of the Saltblood Mines, stripped of your weapons, pack, and purse. In the next cage over, a broad-shouldered salt miner watches you through bruised eyes and nods quietly toward the stone guard room beyond the bars, where two armed guards play cards with their backs half turned. Bending bars or shouting will draw their attention fast unless you time it carefully or create a distraction. How do you begin your escape?',
     objectives: [
       'Escape the intake cage and survive without starting equipment.',
       'Recover confiscated gear from the Supply Depot.',
@@ -841,7 +841,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: oracleBanner,
     startingDay: 1,
     startingHour: 16.0, // 4:00 PM
-    startingPrompt: 'The heavy brass door behind you locks with a resonant clank, sealing you inside the towering glass dome of Baron von Rictor\'s conservatory. Above, grey rain patters against cracked glass panes, casting distorted shadows on the ironwood trees and copper roses below. The air is thick with the scent of grease, hot steam, and ozone. In the center of the Brass Rotunda, a massive planetary astrolabe spins erratically, its copper arms casting shifting golden reflections. A crackling, mechanical voice broadcasts from a brass trumpet high on the wall: \'Intruder detected. Mainspring fracture imminent. Core stabilization required.\' To the north lies the Steam-Weaving Gallery, choked with high-pressure steam. To the east, the glass doors to the Clockwork Arboretum are sealed by a lock requiring three celestial gear keys. A small brass spider-automaton clicks nervously at your feet, its mechanical leg bent. How do you wish to proceed?',
+    startingPrompt: 'The heavy brass door behind you locks with a resonant clank, sealing you inside the towering glass dome of Baron von Rictor\'s conservatory. Above, grey rain patters against cracked glass panes, casting distorted shadows on the ironwood trees and copper roses below. The air is thick with the scent of grease, hot steam, and ozone. In the center of the Brass Rotunda, a massive planetary astrolabe spins erratically, its copper arms casting shifting golden reflections. A crackling, mechanical voice broadcasts from a brass trumpet high on the wall: \'Intruder detected. Mainspring fracture imminent. Core stabilization required.\' To the north lies the Steam-Weaving Gallery, choked with high-pressure steam. To the east, the glass doors to the Clockwork Arboretum stand sealed behind an intricate brass lock. A small brass spider-automaton clicks nervously at your feet, its mechanical leg bent. How do you proceed?',
     objectives: [
       'Re-align the planetary astrolabe in the Brass Rotunda to lower the steam pressure.',
       'Find the three celestial gear keys (Sun, Moon, and Star) hidden within the conservatory.',
@@ -983,7 +983,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: ancientBanner,
     startingDay: 1,
     startingHour: 9.0, // 9:00 AM
-    startingPrompt: 'The heavy stone door of the tomb seals behind you with a grinding thud, shutting out the howling blizzard of the Frostglen Pass. Before you lies the Frostfire Crypt of Kaelen-Ghar. The walls are sheeted in thick blue glacial ice, reflecting the flickering light of two massive, unlit bronze braziers in the main vestibule. The air is so cold your breath freezes instantly into crystal mist, and a low, resonant humming vibrates through the stone floor. Written in ancient cryo-runes above the archway is a warning: \'Only the twin embers can melt the seal of the Warlord.\' To your left, a narrow stair slick with frost descends into the Sunken Reliquary, where ice-spiders nest. To your right, a passage lined with frozen statues leads to the Glyphed Catacombs. A dying explorer rests against the brazier, his fingers blackened by frostbite, clutching a broken flint. How do you wish to proceed?',
+    startingPrompt: 'The heavy stone door of the tomb seals behind you with a grinding thud, shutting out the howling blizzard of the Frostglen Pass. Before you lies the Frostfire Crypt. The walls are sheeted in thick blue glacial ice, reflecting the flickering shadows around two massive, unlit bronze braziers in the main vestibule. The air is so cold your breath freezes instantly into crystal mist, and a low, resonant humming vibrates through the stone floor. Ancient runes are carved deep into the archway ahead. To your left, a narrow stair slick with frost descends into a lower chamber strung with pale crystalline strands. To your right, a passage lined with frozen statues leads deeper into the catacombs. A frostbitten explorer slumps against one of the braziers, clutching a broken flint and breathing weakly. How do you proceed?',
     objectives: [
       'Re-ignite the twin thermal braziers in the Vestibule to melt the main vault seal.',
       'Decipher the cryo-glyphs in the Catacombs to learn the containment ritual.',
@@ -1107,7 +1107,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: titanBanner,
     startingDay: 1,
     startingHour: 10.0, // 10:00 AM
-    startingPrompt: 'You wake beneath the Iron Colosseum with iron manacles on your wrists, sand in your mouth, and the roar of a crowd shaking dust from the ceiling. Around you, prisoners sharpen scrap blades, beasts snarl behind bronze gates, and an arena herald announces that today\'s blood will please the city. Your gear is gone. A scarred trainer named Cassia watches you from the torchlight and says freedom can be won, stolen, or bought with someone else\'s death. Ask the player what they do before the first match begins.',
+    startingPrompt: 'You wake beneath the Iron Colosseum with iron manacles on your wrists, sand in your mouth, and the roar of a crowd shaking dust from the ceiling. Around you, prisoners sharpen scrap blades, beasts snarl behind bronze gates, and an arena herald announces that today\'s blood will please the city. Your gear is gone. A scarred arena trainer watches you from the torchlight, arms folded, studying whether you mean to fight or fold. What do you do before the first match begins?',
     objectives: [
       'Survive the opening arena match with improvised or issued equipment.',
       'Learn the colosseum layout, guard routines, and patron politics.',
@@ -1227,7 +1227,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: ancientBanner,
     startingDay: 1,
     startingHour: 6.5, // 6:30 AM
-    startingPrompt: 'Morning fog clings to Blackroot Hollow as villagers gather beside a goat pen wrapped in rope-thick webbing. A mine cart lies overturned near the forest line, its wheels still spinning in the mud. Old Hedda the beekeeper points to drag marks leading toward the black roots under the hill and says something larger than a wolf took the last child. The webbed cavern waits in the dim green woods. Ask the player how they begin the hunt.',
+    startingPrompt: 'Morning fog clings to Blackroot Hollow as anxious villagers gather beside a goat pen wrapped in rope-thick webbing. A mine cart lies overturned near the forest line, its wheels still turning slowly in the mud. Near the tree edge, an elderly beekeeper grips a smoking hive-torch and stares down at heavy drag marks leading toward the tangled black roots under the hill. How do you begin?',
     objectives: [
       'Track the spider trails from village, mine, or forest edge.',
       'Enter the old root cavern and locate missing villagers.',
@@ -1346,7 +1346,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: titanBanner,
     startingDay: 1,
     startingHour: 8.0, // 8:00 AM
-    startingPrompt: 'Greywash Road lies empty beneath a pale morning sky, its milestone painted with a black crown. A burned wagon blocks the ditch, arrows stand in the mud, and a frightened courier says the bandits are not one gang but three camps answering to a hidden Crown. Farms are paying twice for guards and still losing grain. Ask the player whether they scout, question locals, follow tracks, or march straight toward the nearest camp.',
+    startingPrompt: 'Greywash Road lies eerily empty beneath a pale morning sky, its milestone daubed with a fresh black crown. A burned grain wagon blocks the ditch, fletched arrows still jutting from the mud, and a bruised courier huddles behind a splintered wheel clutching a torn satchel. What do you do first?',
     objectives: [
       'Identify the three bandit camps and their supply routes.',
       'Clear, disperse, recruit, or negotiate with each camp.',
@@ -1448,7 +1448,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: ancientBanner,
     startingDay: 1,
     startingHour: 7.0,
-    startingPrompt: 'The road to Merrin Abbey smells of wet straw, fever sweat, and candle smoke. Below the hill, farmers have hung blue cloth on infected doors. Above, the abbey gates are chained from the inside, and the bell tower waits in silence until nightfall. A novice watches from a high window and mouths a warning: do not let the bells ring again. Ask the player how they approach the sealed abbey.',
+    startingPrompt: 'The road to Merrin Abbey smells of wet straw, fever sweat, and candle smoke. Below the hill, farmers have hung blue cloth on infected doors. Above, the abbey gates are chained from the inside, and the bell tower waits in silence until nightfall. A novice watches from a high window and mouths a warning: do not let the bells ring again. How do you approach the sealed abbey?',
     objectives: [
       'Enter Merrin Abbey without spreading panic or infection.',
       'Diagnose the plague and identify whether it is natural, alchemical, divine, or spectral.',
@@ -1564,7 +1564,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: oracleBanner,
     startingDay: 1,
     startingHour: 20.0,
-    startingPrompt: 'Lanterns glow inside glass fruit as masked nobles drift between mirrored trees, laughing too softly. Each fruit captures a whispered secret, and tonight every branch seems heavy. A servant presses a cracked mask into your hands and whispers that someone will die before midnight unless the right secret is plucked. Ask the player how they enter the masquerade.',
+    startingPrompt: 'Lanterns glow inside glass fruit as masked nobles drift between mirrored trees, laughing too softly. Each fruit hums faintly when someone whispers near its boughs. At the garden gate, a trembling servant presses a cracked mask into your hands and hurries away before the guards look back. How do you enter the masquerade?',
     objectives: [
       'Enter the masquerade and establish a cover identity.',
       'Gather secrets from guests, masks, and glass fruit.',
@@ -1665,7 +1665,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: oracleBanner,
     startingDay: 1,
     startingHour: 23.0,
-    startingPrompt: 'Moonlight turns the harbor silver as the tide pulls impossibly far from Bellweather Quay. Where water should be, awnings of drowned silk rise from the mud, and translucent merchants light lanterns with blue flame. A bell rings under the pier. The dead market is open for one hour. Ask the player what they seek among the stalls.',
+    startingPrompt: 'Moonlight turns the harbor silver as the tide pulls impossibly far from Bellweather Quay. Where water should be, awnings of drowned silk rise from the mud, and translucent merchants light lanterns with blue flame. A bell rings under the pier. The dead market is open for one hour. What do you seek among the stalls?',
     objectives: [
       'Enter the ghost market before the tide returns.',
       'Learn the rules of trade: coin buys little, memories buy much.',
@@ -1765,7 +1765,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: ancientBanner,
     startingDay: 1,
     startingHour: 9.0,
-    startingPrompt: 'At the edge of Thornwold Forest, two village banners face each other across a line of old boundary stones. Axes hang ready. In the trees beyond, fresh thorns grow through a broken surveyor\'s handcart, and something unseen creaks like a bow being drawn. Both villages demand judgment before sunset. Ask the player whom they speak to first.',
+    startingPrompt: 'At the edge of Thornwold Forest, two village banners face each other across a line of old boundary stones. Axes hang ready. In the trees beyond, fresh thorns grow through a broken surveyor\'s handcart, and something unseen creaks like a bow being drawn. Both sides glare across the stone line as the afternoon sun sinks. Whom do you speak to first?',
     objectives: [
       'Investigate both villages\' claims to the forest border.',
       'Learn why the forest is killing surveyors and woodcutters.',
@@ -1865,7 +1865,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: oracleBanner,
     startingDay: 1,
     startingHour: 14.0,
-    startingPrompt: 'Tinkertown should sound like hammers and market bells, but today it ticks. A baker with brass fingers begs you to find his missing wife, while a clockwork maid sweeps the same doorstep until sparks spit from her eyes. Down the lane, a workshop chimney exhales green steam in perfect pulses. Ask the player where they investigate first.',
+    startingPrompt: 'Tinkertown should sound like hammers and market bells, but today it ticks. A distraught baker with brass-stiffened fingers waves you down from his doorway, while a clockwork maid sweeps the same doorstep until sparks spit from her eyes. Down the lane, a workshop chimney exhales green steam in perfect pulses. Where do you investigate first?',
     objectives: [
       'Investigate the first brass replacement victims.',
       'Trace the signal controlling the clockwork servants.',
@@ -1965,7 +1965,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: ancientBanner,
     startingDay: 1,
     startingHour: 16.0,
-    startingPrompt: 'Golden wheat bends around Harvest Hill though the surrounding fields are brown with drought. Beside the first milestone, a half-buried sickle gleams beneath woven ward-thread, as if someone left a weapon for the one person willing to end the pact. Villagers smile too quickly, children are kept indoors, and the shrine door at the hilltop is freshly washed. Tonight is the Choosing Feast, and one chair at the long table has no plate. Ask the player how they investigate the village and whether they claim the Dawnbound Sickle before entering.',
+    startingPrompt: 'Golden wheat bends thick and heavy around Harvest Hill, though every surrounding valley lies brown with drought. Beside the first milestone, an old curved sickle wrapped in woven thread lies half-buried in the verge. Ahead, villagers smile too quickly from their doorways, children are ushered indoors as you pass, and the stone shrine at the hilltop looks freshly washed. Lanterns are being hung for tonight\'s Choosing Feast, where one chair at the long table has no plate. How do you approach the village?',
     objectives: [
       'Investigate the impossible harvest and the Choosing Feast.',
       'Find the old pact beneath the hill shrine.',
@@ -2068,7 +2068,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: oracleBanner,
     startingDay: 1,
     startingHour: 11.0,
-    startingPrompt: 'Saint Orra\'s chapel is full of people arguing with themselves. A fisherman with a split lip claims his reflection is a better father. A child holds hands with two identical mothers. Behind the altar, a silver mirror ripples like water whenever anyone lies. The priest asks you to judge quickly before the doubles stop fading at dawn. Ask the player who they question first.',
+    startingPrompt: 'Saint Orra\'s chapel is full of people arguing with themselves. A fisherman with a split lip claims his reflection is a better father. A child holds hands with two identical mothers. Behind the altar, a silver mirror ripples like water whenever anyone lies. A shaken priest hurries toward the doorway as you step inside. Whom do you question first?',
     objectives: [
       'Investigate original villagers and reflected doubles.',
       'Learn what the Mirror of Saint Orra judges and why it has awakened.',

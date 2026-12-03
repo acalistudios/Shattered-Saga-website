@@ -210,6 +210,7 @@ select option {
 .action-composer input { min-width: 0; }
 .narration-destination { color: #67e8f9; font-weight: 750; }
 .narration-question { color: #fcd34d; font-weight: 750; }
+.narration-emphasis { color: #fbbf24; font-weight: 700; }
 .ooc-help { position: relative; color: #cbd5e1; font-size: 12px; }
 .ooc-help summary { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #64748b; border-radius: 50%; cursor: help; list-style: none; }
 .ooc-help summary::-webkit-details-marker { display: none; }

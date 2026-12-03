@@ -23,11 +23,17 @@ describe('authored adventure room contracts', () => {
       expect(adventure.settingImages[room]).toMatch(new RegExp(`^/images/adventures/${adventure.id}/[^/]+\\.(webp|png|jpg)$`));
     }
   });
-  it('grounds Ashveil opening choices in the named NPCs and missing children', () => {
+  it('keeps Ashveil opening choices grounded in observable village locations without spoiling NPCs or secrets', () => {
     const adventure = ADVENTURES_LIST.find(entry => entry.id === 'ashveil_keep');
     const text = adventure.settingChoices['Ashveil Village Square'].map(choice => choice.text).join(' ');
-    expect(text).toContain('Martha'); expect(text).toContain('Vance'); expect(text).toContain('children');
+    expect(text).toContain('provisions shop');
+    expect(text).toContain('forge');
+    expect(text).not.toContain('Martha');
+    expect(text).not.toContain('Vance');
+    expect(text).not.toContain('children');
     expect(text).not.toContain('locks, seams');
-    expect(adventure.startingPrompt).not.toContain('Ask the player');
+    for (const adv of ADVENTURES_LIST) {
+      expect(adv.startingPrompt, adv.id).not.toContain('Ask the player');
+    }
   });
 });
