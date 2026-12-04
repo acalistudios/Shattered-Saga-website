@@ -176,7 +176,7 @@ export default function TradeModal({ merchants, character, adventureId, onTrade,
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 overflow-y-auto">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-5 overflow-y-auto custom-scrollbar">
           <section>
             <h4 className="text-3xs uppercase tracking-widest text-slate-500 font-bold mb-2">For sale</h4>
             <ul className="space-y-1.5">

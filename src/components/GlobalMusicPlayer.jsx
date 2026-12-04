@@ -40,7 +40,7 @@ export default function GlobalMusicPlayer({ audio, activeAdventureId }) {
     return (
       <button
         onClick={() => setIsMinimized(false)}
-        className="fixed bottom-4 right-4 z-50 w-11 h-11 rounded-full bg-slate-950/90 border border-amber-500/30 shadow-lg hover:shadow-amber-500/20 hover:border-amber-400 flex items-center justify-center transition-all group cursor-pointer select-none"
+        className="fixed bottom-16 right-4 z-50 w-10 h-10 rounded-full bg-slate-950/90 border border-amber-500/30 shadow-lg hover:shadow-amber-500/20 hover:border-amber-400 flex items-center justify-center transition-all group cursor-pointer select-none"
         title="Open Music Player"
       >
         <span className={`text-base ${isPlaying ? 'animate-spin' : 'group-hover:scale-110'} transition-transform duration-1000`}>
@@ -55,7 +55,7 @@ export default function GlobalMusicPlayer({ audio, activeAdventureId }) {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-xs md:max-w-md bg-slate-955/90 backdrop-blur-md border border-slate-800 rounded-2xl p-3 shadow-2xl transition-all duration-300 select-none hover:border-amber-500/25">
+    <div className="fixed bottom-16 right-4 z-50 max-w-xs md:max-w-md bg-slate-955/90 backdrop-blur-md border border-slate-800 rounded-2xl p-3 shadow-2xl transition-all duration-300 select-none hover:border-amber-500/25">
       {/* Top row: Track Title & Minimize */}
       <div className="flex items-center justify-between gap-4 mb-2 pb-1.5 border-b border-slate-900">
         <div className="flex items-center gap-1.5 min-w-0">

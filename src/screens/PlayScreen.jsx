@@ -246,6 +246,8 @@ export default function PlayScreen({
   const [difficulty, setDifficulty] = useState('professional');
   const [spSpend, setSpSpend] = useState(0);
   const [showRollOptions, setShowRollOptions] = useState(false);
+  const [isSaveMenuOpen, setIsSaveMenuOpen] = useState(false);
+  const [isEquipmentOpen, setIsEquipmentOpen] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
   const [isGmPickerOpen, setIsGmPickerOpen] = useState(false);
 
@@ -266,17 +268,17 @@ export default function PlayScreen({
       
       if ((e.key === 'l' || e.key === 'L') && !isInputActive && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
+        setIsEquipmentOpen(false);
         setIsDiceLogOpen(prev => !prev);
       } else if (e.key === 'Escape') {
-        if (isDiceLogOpen) {
-          setIsDiceLogOpen(false);
-        }
+        if (isDiceLogOpen) setIsDiceLogOpen(false);
+        if (isEquipmentOpen) setIsEquipmentOpen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDiceLogOpen]);
+  }, [isDiceLogOpen, isEquipmentOpen]);
 
   useEffect(() => {
     if (skillFocus === 'arcane_shaping' || skillFocus === 'divine_manifestation') {
@@ -290,7 +292,6 @@ export default function PlayScreen({
   const isWideDesktop = typeof window !== 'undefined' ? window.innerWidth >= 1280 : isDesktopLayout;
   const [isJournalOpen, setIsJournalOpen] = useState(isWideDesktop);
   const [isStatsOpen, setIsStatsOpen] = useState(isWideDesktop);
-  const [isEquipmentOpen, setIsEquipmentOpen] = useState(false);
   const [activeItemMenu, setActiveItemMenu] = useState(null);
   const [openItemInfo, setOpenItemInfo] = useState(null);
   const [usedRoomChoices, setUsedRoomChoices] = useState({});
@@ -355,13 +356,19 @@ export default function PlayScreen({
     reader.readAsDataURL(file);
   };
 
-  // Auto-scroll chat to bottom and bring narration back into view on mobile
+  // Auto-scroll chat to bottom on load, slot switch, and new turns
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const frame = requestAnimationFrame(() => {
+      if (narrativePanelRef.current) {
+        narrativePanelRef.current.scrollTop = narrativePanelRef.current.scrollHeight;
+      }
+      chatEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    });
     if (!isDesktopLayout && history.length > 0 && narrativePanelRef.current) {
       narrativePanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [history, isLoading, isDesktopLayout]);
+    return () => cancelAnimationFrame(frame);
+  }, [history, isLoading, isDesktopLayout, activeAdventureId, character?.name]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -516,7 +523,7 @@ export default function PlayScreen({
   const PREMIUM_TURN_COST = userProfile?.premium_turn_cost || 8;
   const tier = userProfile?.subscription_tier || 'free';
   const fairUse = userProfile?.fair_use || null;
-  const turnBars = !sessionToken
+  const turnBars = !sessionToken && !userProfile
     ? [{
         label: 'Guest turns',
         value: `${gmEnergies[activeGm.id]}%`,
@@ -1660,33 +1667,54 @@ export default function PlayScreen({
 
         </div>
 
-        <div className="border-t border-slate-900 pt-4 flex flex-col gap-2">
-          {onExportSaveFile && (
-            <button
-              onClick={onExportSaveFile}
-              className="w-full py-1.5 px-3 rounded text-3xs uppercase tracking-wider font-bold border border-blue-900/30 text-blue-500 bg-blue-950/10 hover:bg-blue-950/30 hover:border-blue-700 hover:text-blue-450 cursor-pointer text-center transition-all duration-300 hover:shadow-md hover:shadow-blue-500/5"
-            >
-              📥 Download Save File (.json)
-            </button>
+        <div className="border-t border-slate-900 pt-2.5 flex flex-col gap-1.5">
+          {isSaveMenuOpen && (
+            <div className="flex flex-col gap-1.5 pb-1.5 border-b border-slate-900/80 animate-fadeIn">
+              {onExportSaveFile && (
+                <button
+                  type="button"
+                  onClick={onExportSaveFile}
+                  className="w-full py-1.5 px-2.5 rounded text-3xs uppercase tracking-wider font-bold border border-blue-900/40 text-blue-400 bg-blue-950/15 hover:bg-blue-950/35 hover:border-blue-600 cursor-pointer text-center transition-all"
+                >
+                  📥 Download Save (.json)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleQuitAdventure}
+                className="w-full py-1.5 px-2.5 rounded text-3xs uppercase tracking-wider font-bold border border-amber-900/40 text-amber-400 bg-amber-950/15 hover:bg-amber-950/35 hover:border-amber-600 cursor-pointer text-center transition-all"
+              >
+                {isArena ? 'Yield Bout (Loss)' : isPatrol ? 'Flee Patrol (No Spoils)' : 'Forfeit Adventure'}
+              </button>
+              <button
+                type="button"
+                onClick={onResetGame}
+                className="w-full py-1.5 px-2.5 rounded text-3xs uppercase tracking-wider font-bold border border-rose-900/40 text-rose-400 bg-rose-950/15 hover:bg-rose-950/35 hover:border-rose-600 cursor-pointer text-center transition-all"
+              >
+                End Saga (Delete Hero)
+              </button>
+            </div>
           )}
-          <button
-            onClick={handleExitAdventure}
-            className="w-full py-1.5 px-3 rounded text-3xs uppercase tracking-wider font-bold border border-emerald-900/30 text-emerald-500 bg-emerald-950/10 hover:bg-emerald-950/30 hover:border-emerald-700 hover:text-emerald-450 cursor-pointer text-center transition-all duration-300 hover:shadow-md hover:shadow-emerald-500/5"
-          >
-            Save & Exit to Main Menu
-          </button>
-          <button
-            onClick={handleQuitAdventure}
-            className="w-full py-1.5 px-3 rounded text-3xs uppercase tracking-wider font-bold border border-amber-900/30 text-amber-500 bg-amber-955/10 hover:bg-amber-950/30 hover:border-amber-700 hover:text-amber-450 cursor-pointer text-center"
-          >
-            {isArena ? 'Yield the Bout (Counts as a Loss)' : isPatrol ? 'Flee the Patrol (No Spoils)' : 'Forfeit Adventure (Lose Gold & Random Item)'}
-          </button>
-          <button
-            onClick={onResetGame}
-            className="w-full py-1.5 px-3 rounded text-3xs uppercase tracking-wider font-bold border border-rose-900/30 text-rose-500 bg-rose-950/10 hover:bg-rose-950/30 hover:border-rose-700 hover:text-rose-450 cursor-pointer text-center"
-          >
-            End Saga (Delete Character)
-          </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={handleExitAdventure}
+              className="py-1.5 px-2 rounded text-3xs uppercase tracking-wider font-bold border border-emerald-900/40 text-emerald-400 bg-emerald-950/15 hover:bg-emerald-950/35 hover:border-emerald-600 cursor-pointer text-center transition-all whitespace-nowrap"
+            >
+              Save &amp; Exit
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsSaveMenuOpen(v => !v)}
+              className={`py-1.5 px-2 rounded text-3xs uppercase tracking-wider font-bold border cursor-pointer text-center transition-all whitespace-nowrap ${
+                isSaveMenuOpen
+                  ? 'border-amber-500/50 text-amber-300 bg-amber-950/25'
+                  : 'border-slate-800 text-slate-400 bg-slate-900/60 hover:text-slate-200 hover:border-slate-700'
+              }`}
+            >
+              Manage {isSaveMenuOpen ? '▲' : '▾'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1701,12 +1729,12 @@ export default function PlayScreen({
       <div className={`flex-1 min-w-0 flex flex-col border-r border-slate-900 ${isDesktopLayout ? 'h-full min-h-0 overflow-hidden' : 'shrink-0'}`}>
         
         {/* Header */}
-        <div className="flex flex-wrap shrink-0 items-center justify-between gap-3 border-b border-slate-900 px-4 py-3 bg-slate-900/10 z-10">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap shrink-0 items-center justify-between gap-2 border-b border-slate-900 px-3 py-2 bg-slate-900/10 z-10">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               onClick={() => setIsStatsOpen(!isStatsOpen)}
               title={isStatsOpen ? 'Hide character sheet sidebar' : 'Show character sheet sidebar'}
-              className={`p-1.5 rounded border cursor-pointer mr-1 transition-all flex items-center gap-1 text-xs font-semibold ${
+              className={`p-1.5 rounded border cursor-pointer shrink-0 transition-all flex items-center gap-1 text-xs font-semibold ${
                 isStatsOpen
                   ? 'bg-amber-500/10 border-amber-500/55 text-amber-400'
                   : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-amber-400'
@@ -1717,12 +1745,12 @@ export default function PlayScreen({
               </svg>
               <span className="hidden sm:inline">Hero</span>
             </button>
-            <h2 className="font-bold text-sm text-amber-400 tracking-wider flex items-center gap-2">
-              <span>{character.setting.toUpperCase()} CHRONICLES</span>
+            <h2 className="font-bold text-xs sm:text-sm text-amber-400 tracking-wider flex flex-wrap items-center gap-1.5">
+              <span className="whitespace-nowrap">{character.setting.toUpperCase()} CHRONICLES</span>
               {settings.sandboxMode && (
                 <span
                   onClick={onOpenSettings}
-                  className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/35 text-amber-400 text-5xs font-bold uppercase tracking-wider animate-pulse cursor-pointer hover:bg-amber-500/20"
+                  className="px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/35 text-amber-400 text-5xs font-bold uppercase tracking-wider animate-pulse cursor-pointer hover:bg-amber-500/20 whitespace-nowrap"
                   title="Running keyless mock mode. Click to configure API keys."
                 >
                   ⚠️ Sandbox Mode
@@ -1794,7 +1822,10 @@ export default function PlayScreen({
             </button>
 
             <button
-              onClick={() => setIsEquipmentOpen(!isEquipmentOpen)}
+              onClick={() => {
+                setIsDiceLogOpen(false);
+                setIsEquipmentOpen(prev => !prev);
+              }}
               className={`p-1.5 rounded border transition-all text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
                 isEquipmentOpen
                   ? 'bg-amber-500/10 border-amber-500/55 text-amber-400'
@@ -1804,12 +1835,15 @@ export default function PlayScreen({
               <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
               </svg>
-              <span>Inventory & Gear</span>
+              <span>Inventory &amp; Gear</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setIsDiceLogOpen(!isDiceLogOpen)}
+              onClick={() => {
+                setIsEquipmentOpen(false);
+                setIsDiceLogOpen(prev => !prev);
+              }}
               className={`p-1.5 rounded border transition-all text-xs font-semibold cursor-pointer flex items-center gap-1.5 ${
                 isDiceLogOpen
                   ? 'bg-amber-500/20 border-amber-500/60 text-amber-300 shadow-sm shadow-amber-500/20'
@@ -1835,12 +1869,6 @@ export default function PlayScreen({
           {character.stats.fatigue < 0 && <span className="vital-hp">Check penalty: -{Math.floor(Math.abs(character.stats.fatigue) * 2)}</span>}
           {character.stats.maxArcaneSP > 0 && <span>Arcane SP <strong>{character.stats.arcaneSP} / {character.stats.maxArcaneSP}</strong></span>}
           {character.stats.maxDivineSP > 0 && <span>Divine SP <strong>{character.stats.divineSP} / {character.stats.maxDivineSP}</strong></span>}
-          <button type="button" onClick={() => {
-            setIsStatsOpen(true);
-            statsDetailsRef.current?.focus({ preventScroll: true });
-            statsDetailsRef.current?.scrollIntoView({ block: 'nearest' });
-          }}>Character</button>
-          <button type="button" onClick={() => setIsEquipmentOpen(true)}>Inventory & Gear</button>
         </div>
 
         {/* Narrative Output area */}
@@ -1850,7 +1878,7 @@ export default function PlayScreen({
             <div className="rounded border border-amber-500/10 bg-slate-900/30 p-5 text-center">
               <h3 className="text-lg font-bold text-amber-400 mb-2 font-serif">Welcome to your Saga</h3>
               <p className="text-sm text-slate-400 max-w-lg mx-auto mb-4 leading-relaxed">
-                State your character's action below. If you are doing something challenging, select a **Skill Focus** and **Difficulty** to throw the opposed dice!
+                State your character's action below. If you are doing something challenging, click <strong>Roll: Auto</strong> to choose a <strong>Skill Focus</strong> and <strong>Difficulty</strong>.
               </p>
               <div className="flex flex-col gap-2 max-w-sm mx-auto">
                 <button
@@ -2326,6 +2354,42 @@ export default function PlayScreen({
                       ))}
                     </div>
                   )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(character.companions || []).map((c) => {
+                      const id = c?.id || c;
+                      const comp = getCompanionById(id);
+                      if (!comp) return null;
+                      const assistAction = activeEnemy
+                        ? `Signal ${comp.name} to flank and assist against ${activeEnemy.name}`
+                        : `Ask ${comp.name} to scout ahead, watch for traps, and share what they notice here`;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={isLoading}
+                          onClick={() => onSendAction(assistAction, comp.skills[0] || null, 'novice', 0)}
+                          title={`${comp.name} · +1 all checks · +1d2 ${comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}`}
+                          className="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
+                        >
+                          🤝 Ask {comp.name.split(' ')[0]}
+                        </button>
+                      );
+                    })}
+                    {activeAdventure?.settings?.length > 1 && activeRoom && (
+                      <button
+                        type="button"
+                        onClick={() => setIsAreaMapOpen(!isAreaMapOpen)}
+                        className={`px-2 py-0.5 rounded text-4xs font-bold uppercase tracking-wider border cursor-pointer transition-colors whitespace-nowrap ${
+                          isAreaMapOpen
+                            ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+                            : 'bg-slate-800/80 hover:bg-slate-800 border-slate-700 text-slate-300 hover:text-amber-300'
+                        }`}
+                        title="Toggle Area Map & connected exits"
+                      >
+                        🗺️ Map {isAreaMapOpen ? '▲' : '▾'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })()}
@@ -2455,97 +2519,55 @@ export default function PlayScreen({
               );
             })()}
 
-            {/* Active Companions HUD bar (compact single-row strip) */}
-            {(character.companions || []).length > 0 && (
-              <div className="flex flex-col gap-1 rounded border border-emerald-500/30 bg-emerald-950/20 px-2.5 py-1">
-                {(character.companions || []).map((c) => {
-                  const id = c?.id || c;
-                  const comp = getCompanionById(id);
-                  if (!comp) return null;
-                  const assistAction = activeEnemy
-                    ? `Signal ${comp.name} to flank and assist against ${activeEnemy.name}`
-                    : `Ask ${comp.name} to scout ahead, watch for traps, and share what they notice here`;
-                  return (
-                    <div key={id} className="flex items-center justify-between gap-2 w-full">
-                      <div className="text-3xs text-emerald-200 truncate">
-                        <span className="font-bold text-amber-300">🤝 {comp.name}</span>
-                        <span className="text-slate-400"> · +1 all · +1d2 {comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}</span>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={isLoading}
-                        onClick={() => onSendAction(assistAction, comp.skills[0] || null, 'novice', 0)}
-                        className="shrink-0 px-2 py-0.5 rounded bg-emerald-900/60 hover:bg-emerald-800/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors"
-                      >
-                        Ask {comp.name.split(' ')[0]}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Compact collapsible Area / Dungeon Mini-Map */}
-            {activeAdventure?.settings?.length > 1 && activeRoom && (
-              <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mb-1">
-                <button
-                  type="button"
-                  onClick={() => setIsAreaMapOpen(!isAreaMapOpen)}
-                  className="w-full px-3 py-1.5 flex items-center justify-between text-3xs uppercase tracking-widest text-amber-400/90 font-bold hover:bg-slate-900/70 cursor-pointer"
-                >
-                  <span>🗺️ Area Map · {activeRoom}</span>
-                  <span className="text-slate-500">{isAreaMapOpen ? '▲ Hide' : '▼ Show'}</span>
-                </button>
-                {isAreaMapOpen && (() => {
-                  const visited = new Set(visitedRooms[activeAdventureId] || [activeRoom]);
-                  const exits = activeAdventure.settingConnections?.[activeRoom] || [];
-                  return (
-                    <div className="px-3 pb-2.5 pt-1 border-t border-slate-850/70 space-y-1.5">
-                      <div className="flex flex-wrap gap-1.5">
-                        {activeAdventure.settings.map((room) => {
-                          const isHere = room === activeRoom;
-                          const isAdjacent = exits.includes(room);
-                          const isSeen = visited.has(room);
-                          if (isAdjacent) {
-                            return (
-                              <button
-                                key={room}
-                                type="button"
-                                disabled={isLoading || !!activeEnemy}
-                                onClick={() => onSendAction(`Move to ${room}`, null, 'novice', 0)}
-                                title={activeEnemy ? 'Resolve combat before moving' : `Travel to ${room}`}
-                                className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/50 text-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                              >
-                                → {room}
-                              </button>
-                            );
-                          }
-                          return (
-                            <span
-                              key={room}
-                              className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                                isHere
-                                  ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                                  : isSeen
-                                  ? 'bg-slate-900 border-slate-700 text-slate-300'
-                                  : 'bg-slate-950/60 border-slate-850 text-slate-500'
-                              }`}
-                            >
-                              {isHere ? '📍 ' : isSeen ? '✓ ' : '? '}{room}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      {exits.length > 0 && (
-                        <p className="text-[10px] text-slate-400">
-                          Click a green exit to travel: <span className="text-emerald-300 font-medium">{exits.join(' · ')}</span>
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-            )}
+            {/* Expandable Area / Dungeon Mini-Map (toggled from Scene Strip above) */}
+            {isAreaMapOpen && activeAdventure?.settings?.length > 1 && activeRoom && (() => {
+              const visited = new Set(visitedRooms[activeAdventureId] || [activeRoom]);
+              const exits = activeAdventure.settingConnections?.[activeRoom] || [];
+              return (
+                <div className="rounded border border-slate-850 bg-slate-900/60 px-3 py-2 mb-1 space-y-1.5 animate-fadeIn">
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeAdventure.settings.map((room) => {
+                      const isHere = room === activeRoom;
+                      const isAdjacent = exits.includes(room);
+                      const isSeen = visited.has(room);
+                      if (isAdjacent) {
+                        return (
+                          <button
+                            key={room}
+                            type="button"
+                            disabled={isLoading || !!activeEnemy}
+                            onClick={() => onSendAction(`Move to ${room}`, null, 'novice', 0)}
+                            title={activeEnemy ? 'Resolve combat before moving' : `Travel to ${room}`}
+                            className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/50 text-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                          >
+                            → {room}
+                          </button>
+                        );
+                      }
+                      return (
+                        <span
+                          key={room}
+                          className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                            isHere
+                              ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                              : isSeen
+                              ? 'bg-slate-900 border-slate-700 text-slate-300'
+                              : 'bg-slate-950/60 border-slate-850 text-slate-500'
+                          }`}
+                        >
+                          {isHere ? '📍 ' : isSeen ? '✓ ' : '? '}{room}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  {exits.length > 0 && (
+                    <p className="text-[10px] text-slate-400">
+                      Click a green exit to travel: <span className="text-emerald-300 font-medium">{exits.join(' · ')}</span>
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Suggested Actions moved to bottom of scrollable story feed above to keep the composer compact */}
             
@@ -3317,7 +3339,12 @@ export default function PlayScreen({
         />
       )}
 
-      <div className={`absolute top-0 right-0 z-40 h-full w-80 sm:w-96 border-l border-slate-900 bg-slate-950/95 backdrop-blur-md shadow-2xl transition-transform duration-300 flex flex-col p-4 ${isEquipmentOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+      <div
+        aria-hidden={!isEquipmentOpen}
+        className={`absolute top-0 right-0 z-40 h-full w-80 sm:w-96 border-l border-slate-900 bg-slate-950/95 backdrop-blur-md shadow-2xl transition-transform duration-300 flex flex-col p-4 ${
+          isEquipmentOpen ? 'translate-x-0 visible pointer-events-auto' : 'translate-x-full invisible pointer-events-none hidden'
+        }`}
+      >
         <div className="flex justify-between items-center border-b border-slate-900 pb-3 mb-4">
           <h3 className="text-xs uppercase tracking-widest text-amber-400 font-extrabold flex items-center gap-1.5 font-serif">
             <span>🎒 Character Gear & Pack</span>
@@ -3792,7 +3819,7 @@ export default function PlayScreen({
             <div className="bg-slate-900 border-b border-slate-800 px-6 py-4 flex justify-between items-center">
               <div>
                 <h3 className="text-lg font-bold font-serif text-amber-400 tracking-wider flex items-center gap-2">
-                  <span>📜 Chronicles of the Shattered Sage: Rulebook</span>
+                  <span>📜 Chronicles of the Shattered Saga: Rulebook</span>
                 </h3>
                 <p className="text-3xs text-slate-400 uppercase tracking-widest mt-0.5">
                   Understand attributes, skill tests, combat maneuvers, and survival states.
@@ -3814,7 +3841,7 @@ export default function PlayScreen({
               <section className="space-y-2 border-b border-slate-900 pb-4">
                 <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider font-serif">1. Opposed Skill & Attribute Checks</h4>
                 <p>
-                  Every challenge in Shattered Saga is resolved using a **Step-Die Dice Rolling Formula**:
+                  Every challenge in Shattered Saga is resolved using a <strong>Step-Die Dice Rolling Formula</strong>:
                 </p>
                 <div className="bg-slate-900 border border-slate-850 p-3 rounded-lg text-center font-mono text-3xs text-amber-400 select-all">
                   Check Roll = [Primary Attribute Die] + [Secondary Attribute Die] + [Skill Focus Ranks] + [Modifiers]
@@ -3822,15 +3849,15 @@ export default function PlayScreen({
                 <ul className="list-disc pl-5 space-y-1 mt-2 text-slate-400">
                   <li><strong>Attributes</strong> dictate the die size (e.g. Score 1 = d4, Score 2 = d6, Score 3 = d8, Score 4 = d10, Score 5 = d12, Score 6+ = d20).</li>
                   <li><strong>Skill Focus</strong> adds flat bonuses (e.g. +1 for Novice rank, up to +5 for Legendary rank).</li>
-                  <li>Your roll is compared directly to the challenge difficulty or opponent roll. A positive margin represents a **Success**, while a negative margin results in a **Failure** or **Complication**.</li>
+                  <li>Your roll is compared directly to the challenge difficulty or opponent roll. A positive margin represents a <strong>Success</strong>, while a negative margin results in a <strong>Failure</strong> or <strong>Complication</strong>.</li>
                 </ul>
               </section>
 
               {/* Section 2: Combat & Armor Soak */}
               <section className="space-y-2 border-b border-slate-900 pb-4">
-                <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider font-serif">2. Combat Resolution & Defense</h4>
+                <h4 className="text-xs font-bold text-amber-300 uppercase tracking-wider font-serif">2. Combat Resolution &amp; Defense</h4>
                 <p>
-                  When enemies attack, they place actions in the **🛡️ Defense Required** queue. You must react before you can perform another narrative turn:
+                  When enemies attack, they place actions in the <strong>🛡️ Defense Required</strong> queue. You must react before you can perform another narrative turn:
                 </p>
                 <ul className="list-disc pl-5 space-y-1 text-slate-400">
                   <li><strong>Acrobatics (Dodge)</strong>: Uses Coordination + Vigor. Avoids all damage on success. Heavy armor applies penalties (Medium: -1, Heavy: -2).</li>
@@ -3941,8 +3968,9 @@ export default function PlayScreen({
       )}
 
       <div
+        aria-hidden={!isDiceLogOpen}
         className={`absolute top-0 right-0 z-40 h-full w-80 sm:w-[440px] md:w-[480px] border-l border-slate-850 bg-slate-950/95 backdrop-blur-md shadow-2xl transition-transform duration-300 flex flex-col p-4 ${
-          isDiceLogOpen ? 'translate-x-0' : 'translate-x-full'
+          isDiceLogOpen ? 'translate-x-0 visible pointer-events-auto' : 'translate-x-full invisible pointer-events-none hidden'
         }`}
       >
         <div className="flex justify-between items-center border-b border-slate-900 pb-3 mb-3">

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import storage from '../utils/storage';
 import { GMS, SAGA_ENGINES, BASE_SYSTEM_PROMPT, SKILLS_LIST, PROFESSIONS_LIST, ELEMENTS_LIST, getGm, DEFAULT_GM_ID, PREMIUM_TURN_COST } from '../data/gms';
 import { getArmorType, getShieldSoakDie, getShieldRollBonus, getDualWield, getDualWieldPenalty, getParryDie, isShieldName, getPlayerFightingStyle, getMatchupModifiers, inferFightingStyle, getArmorPieces, traitDamageMods, getWeaponType } from '../data/gearStats';
@@ -849,6 +849,45 @@ export default function useGameState() {
       storage.set(`slot_${activeSlotIndex}_combat_stance`, combatStance);
     }
   }, [combatStance, activeSlotIndex, character?.name]);
+
+  const hydratedDiceSlotsRef = useRef(new Set());
+  useEffect(() => {
+    if (!character?.name || !Array.isArray(history) || history.length === 0) return;
+    if ((diceRollLog || []).length > 0) {
+      hydratedDiceSlotsRef.current.add(activeSlotIndex);
+      return;
+    }
+    const slotKey = `${activeSlotIndex}:${character.name}`;
+    if (hydratedDiceSlotsRef.current.has(slotKey)) return;
+    hydratedDiceSlotsRef.current.add(slotKey);
+
+    const parsed = [];
+    const checkRe = /\[Check:\s*([^\]]+?)\s+vs\s+([^\].]+?)\.\s*Player Roll:\s*(\d+)\s*\(([^)]*)\),\s*Resistance:\s*(\d+)\s*\(([^)]*)\)\.\s*(Success|Failure)\s*\(([+-]?\d+)\s*margin\)\.\]/gi;
+    history.forEach((turn, idx) => {
+      if (turn?.role !== 'user' || typeof turn?.content !== 'string') return;
+      let m;
+      while ((m = checkRe.exec(turn.content)) !== null) {
+        const [, skillName, challenge, playerTotal, breakdown, resistTotal, , outcome, marginStr] = m;
+        parsed.push({
+          id: `hist_roll_${idx}_${parsed.length}`,
+          type: 'skill_check',
+          title: `${skillName.trim()} Check`,
+          subtitle: `vs ${challenge.trim()}`,
+          total: Number(playerTotal),
+          resistance: Number(resistTotal),
+          margin: Number(marginStr),
+          success: outcome.toLowerCase() === 'success',
+          detailsText: `${breakdown} vs Resistance ${resistTotal} (${outcome} ${marginStr})`,
+          timestamp: Date.now() - (history.length - idx) * 60000,
+          day: character.stats?.day || 1,
+          hour: character.stats?.hour || 12,
+        });
+      }
+    });
+    if (parsed.length > 0) {
+      setDiceRollLog(parsed.reverse().slice(0, 50));
+    }
+  }, [history, diceRollLog, activeSlotIndex, character?.name, character?.stats?.day, character?.stats?.hour]);
 
   useEffect(() => {
     if (character && character.name) {
