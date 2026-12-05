@@ -49,9 +49,9 @@ describe('stripEngineTags', () => {
 });
 
 describe('stripJournalTags & sanitizePlayerObjective', () => {
-  it('strips [Check: ...] and [Notice: ...] notices from Recent Chronicles text', () => {
-    const raw = 'Move to Yew Graveyard [Check: Negotiation vs Novice Challenge. Success.] [Notice: Time passed: 1 mins. Current time: Day 1, 1:02 PM. Fatigue: 20.0/20.0]';
-    expect(stripJournalTags(raw)).toBe('Move to Yew Graveyard');
+  it('strips [Check: ...], [Notice: ...], [Coin Found: ...], [Persistence: ...], and companion assist tags from Recent Chronicles text', () => {
+    const raw = 'Search doorway [Check: Perception vs Novice Challenge. Success.] [Skritt the Goblin Scout assist: +1, +1d2 Perception] [Persistence: +2 on retry] [Coin Found: the search turns up 1 gp 3 sp (find 1 of 3). Narrate where found.] [Notice: Time passed: 5 mins.]';
+    expect(stripJournalTags(raw)).toBe('Search doorway');
   });
 
   it('strips GM pacing rules and engine tags from player-facing objectives', () => {

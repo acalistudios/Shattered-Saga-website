@@ -59,9 +59,13 @@ function formatTime(day, hourFloat) {
 function renderMessageContent(content, destinations = null) {
   if (!content || typeof content !== 'string') return <span>{content}</span>;
 
-  // Music cues ([tension], [hazard], [stealth_start]) stay in the stored text
-  // for useAudioPlayer, but are not for the reader.
-  content = content.replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start)\s*\]/gi, '');
+  // Music cues ([tension], [hazard], [stealth_start]) and internal engine directives
+  // ([Coin Found: ...], [Persistence: ...], [<Companion> assist: ...]) stay in stored
+  // history for the AI/audio/dice engine, but are not for the reader.
+  content = content
+    .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start)\s*\]/gi, '')
+    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence)\s*:[^\]]*\]/gi, '')
+    .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '');
   const trimmed = content.trim();
   const renderText = (text) => splitNarrationHighlights(text, destinations || []).map((part, index) => part.kind === 'text'
     ? part.text

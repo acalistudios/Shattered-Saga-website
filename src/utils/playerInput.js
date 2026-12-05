@@ -32,9 +32,9 @@ const ENGINE_TAG_RE = new RegExp(
 // appear in the Adventure Journal summary or recent turns.
 const MUSIC_CUE_TAG_RE = /\[\s*(?:tension|hazard|stealth_start)\s*\]/gi;
 
-// Engine-appended mechanical roll/clock notes attached to player turns in history
-// should not leak into Recent Chronicles or Journal summaries.
-const JOURNAL_META_TAG_RE = /\[\s*(?:Check|Notice)\s*:[^\]]*\]/gi;
+// Engine-appended mechanical roll/clock/assist/coin notes attached to player turns
+// in history should not leak into Recent Chronicles, Journal summaries, or printed logs.
+const JOURNAL_META_TAG_RE = /\[\s*(?:Check|Notice|Coin Found|Persistence)\s*:[^\]]*\]|\[[^\]]+\bassist\s*:[^\]]*\]/gi;
 
 // GM-only directives embedded inside adventure objectives or NPC notes must never
 // be shown raw in player-facing UI (Hero Quest Log / Region Map).

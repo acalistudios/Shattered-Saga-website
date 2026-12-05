@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { TAVERNS, EXCLUSIVE_STOCK, getTrainerConfig } from '../data/downtimeMerchants';
 import { countPlateMetal, forgeBlocker, isForgeMerchant, PLATE_RECIPE } from '../utils/forging';
 import { ADVENTURE_ECONOMY_METADATA } from '../data/adventureEconomy';
+import { describeGear } from '../data/gearStats';
+import { getItemDetails } from '../utils/items';
 import { GENERIC_ITEM_VALUE_BY_NAME, coinValue } from '../data/economy';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { SKILLS_LIST } from '../data/gms';
@@ -667,6 +669,13 @@ export default function DowntimeMarketModal({
                                         </span>
                                       )}
                                     </div>
+                                    {(() => {
+                                      const details = getItemDetails(stockItem.name);
+                                      const desc = describeGear(stockItem.name) || details?.properties || details?.desc || '';
+                                      return desc ? (
+                                        <p className="text-[10px] text-sky-300/80 mt-0.5 leading-snug max-w-md">{desc}</p>
+                                      ) : null;
+                                    })()}
                                     <div className="text-[10px] text-slate-400 mt-0.5 space-y-0.5">
                                       <div>Listed: {formatCoins(baseCost)}</div>
                                       <div className="flex gap-2 text-[9px] text-slate-500 font-mono">

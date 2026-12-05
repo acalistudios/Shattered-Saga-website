@@ -1352,6 +1352,9 @@ export default function useGameState() {
     setHistory([]);
     setJournal({ storySoFar: 'The journey has just begun.', recentTurns: [] });
     setSkillTally({});
+    setDiceRollLog([]);
+    storage.remove(`slot_${activeSlotIndex}_dice_roll_log`);
+    hydratedDiceSlotsRef.current.clear();
     setWarningMessage(null);
     setIsUpgradeScreenVisible(false);
   };
@@ -2731,7 +2734,10 @@ GM Pacing & Storytelling Rules:
   return `\n- RECRUITABLE COMPANION(S) IN THIS ADVENTURE: ${recruitable.map((c) => `${c.name} (introduce them with full description & dialogue first; emit [recruit_companion: ${c.id}] ONLY once the player has spoken with, rescued, or won them over)`).join('; ')}.`;
 })()}
 - OBSERVABLE ROOM CLUES (NO BLIND EXPLORATION): Whenever the player enters a new location or examines an area, describe 3–4 concrete, observable sensory details and interactive focal points (objects, markings, sounds, exits, people) right in the prose so the player can investigate organically without relying on Suggested Actions to know what exists. Highlight key found items with **Item Name** (the UI styles it in amber).
-- FAIL FORWARD OUTSIDE COMBAT: When a non-combat skill check FAILS, NEVER respond with a flat "nothing happens." Always impose a tangible complication while keeping the story moving: a wrong turn that burns extra time, noise that alerts nearby guards or creatures, a minor scrape or strain ([damage: 1] or [damage: 2] on physical/hazard failures), a suspicious NPC clams up, or the player reaches their destination by a harder, costlier route.
+- NON-COMBAT FAILURE SCALING (BY MARGIN): Scale failed non-combat checks cleanly to how badly the roll missed—never punish a close miss with broken gear or invent vague phantom threats ("something stirs behind the door") that don't actually exist in the adventure:
+  * Close failure (margin -1 to -2): A clean, grounded miss with NO permanent item loss and NO invented threat (e.g. the lock resists, the trail fades, or the NPC stays guarded). Normal time/fatigue passes, and the player can try another angle or retry with their Persistence bonus.
+  * Clear failure (margin -3 to -5): A concrete setback tied to something that ACTUALLY exists in this room/adventure (e.g. alerting a real patrolling guard/goblin, a minor scrape [damage: 1] on a physical hazard, or a suspicious NPC clamming up).
+  * Critical failure (margin -6 or worse): A significant consequence—such as breaking a carried tool ([remove_item: Lockpicks] ONLY if the player actually has one), springing a real trap ([damage: 2] or [damage: 3]), or triggering an immediate encounter with a real foe.
 - SUSPENSE & BOSS REVEALS: Build suspense gradually through clues, shadows, and tension. Never reveal a hidden boss's true form or launch the climactic ambush in an early room before the player reaches the climax chamber.
 - SATISFYING EPILOGUE: Before emitting [milestone: adventure_complete] and [ending_selected: ...], write a complete, vivid epilogue (2–3 paragraphs) resolving the rescued NPCs, companions, village/world reaction, and loose threads—never end abruptly.
 - DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, unrevealed NPC names, or unrevealed loot. NEVER suggest an action the player just completed (such as recovering gear that was just recovered), and NEVER suggest a weapon skill (heavy_weapons, light_weapons, marksmanship) unless the player has a matching weapon equipped.
@@ -3663,6 +3669,25 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           const idx = nextInventory.findIndex(i => i.toLowerCase() === item.toLowerCase());
           if (idx !== -1) {
             nextInventory.splice(idx, 1);
+            return;
+          }
+          // Handle counted stacks like "Rations (5)" when GM emits [remove_item: Rations] / "Ration" / "1 Ration"
+          const normalizedTarget = item.replace(/^\d+\s+/, '').replace(/\s*\(\d+\)$/, '').trim().toLowerCase();
+          const singularTarget = normalizedTarget.replace(/s$/, '');
+          const stackIdx = nextInventory.findIndex(invItem => {
+            const m = invItem.match(/^(.*?)\s*\((\d+)\)$/);
+            if (!m) return false;
+            const invBase = m[1].trim().toLowerCase();
+            return invBase === normalizedTarget || invBase.replace(/s$/, '') === singularTarget;
+          });
+          if (stackIdx !== -1) {
+            const m = nextInventory[stackIdx].match(/^(.*?)\s*\((\d+)\)$/);
+            const nextCount = parseInt(m[2], 10) - 1;
+            if (nextCount <= 0) {
+              nextInventory.splice(stackIdx, 1);
+            } else {
+              nextInventory[stackIdx] = `${m[1].trim()} (${nextCount})`;
+            }
           }
         });
         updated.inventory = nextInventory;
@@ -3913,9 +3938,17 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (activeAdventureId) {
         const roomNow = newLocation || currentLocation || getAdventureById(activeAdventureId)?.settings?.[0] || '';
         const mentioned = detectMentionedMerchants(activeAdventureId, roomNow, `${actionText}\n${cleanedText}`);
-        const roomCompanions = getCompanionsForAdventure(activeAdventureId).filter(
-          (c) => c.originRoom && c.originRoom.toLowerCase() === roomNow.toLowerCase()
-        );
+        const narrationLower = String(cleanedText || '').toLowerCase();
+        const roomCompanions = getCompanionsForAdventure(activeAdventureId).filter((c) => {
+          if (!c.originRoom || c.originRoom.toLowerCase() !== roomNow.toLowerCase()) return false;
+          // Only unlock the Recruit button once the GM's narration actually introduces/mentions the companion
+          const tokens = String(c.name || '')
+            .toLowerCase()
+            .split(/[\s,'"-]+/)
+            .filter(t => t.length >= 3 && !['the', 'ser', 'sir', 'lady', 'lord', 'brother', 'sister', 'goblin', 'scout', 'miner', 'hound', 'familiar'].includes(t));
+          return narrationLower.includes(String(c.name || '').toLowerCase()) ||
+            tokens.some(tok => new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(narrationLower));
+        });
         if (mentioned.length > 0 || roomCompanions.length > 0) {
           setCharacter(prev => {
             let nextProg = prev.progression || DEFAULT_PROGRESSION;
