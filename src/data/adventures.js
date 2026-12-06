@@ -549,11 +549,14 @@ const BASE_ADVENTURES_LIST = [
       { name: 'Raw Redvein Ore', desc: 'A jagged red-black mineral that hums softly near possessed victims.', properties: 'Alchemy material and possession focus. Can disrupt possessing spirits during a ritual, but carrying it too long may provoke nightmares or Willpower checks.' },
       { name: 'Bram\'s Notebook', desc: 'A soot-stained notebook documenting Redvein exposure, Flare refinement, and safe disposal methods.', properties: 'Grants +1 to Alchemy or Lore checks involving Redvein, Flare, or possession vessels. Can guide destruction of the Processing Hall without killing prisoners. It is on loan from Old Bram: if he gets it back, emit [remove_item: Bram\'s Notebook].' }
     ],
-    settings: ['Intake Cage', 'Prisoner Barracks', 'Processing Hall', 'Deep Redvein Vein', 'Threx\'s Office', 'Supply Depot'],
+    settings: ['Intake Cage', 'Prisoner Barracks', 'Flooded Sump Tunnel', 'Processing Hall', 'Smelting Kiln', "Warden's Watchtower", 'Deep Redvein Vein', "Threx's Office", 'Supply Depot'],
     settingDescriptions: {
       'Intake Cage': 'A cold cage beside a careless guard table, with bent bars, an old drain, loose stone, and a ring of keys just out of reach. Lockpicking, Escapology, Thievery, Deception, or Brawling can open the escape, but noise brings guards.',
       'Prisoner Barracks': 'A rank chamber of straw pallets, coughs, whispered factions, and exhaustion. Fatigue pressure is constant here; Mirra treats the sick, Sera tests escape plans, and Kael trades routes for promises.',
+      'Flooded Sump Tunnel': 'A brackish drainage conduit beneath the barracks where crimson ore runoff pools around rusted iron grates. Stealth, Survival, Lockpicking, or Athletics lets escapees bypass checkpoints or recover hidden miner stashes.',
       'Processing Hall': 'Crushers, boilers, and red-stained sluices refine ore into Flare. Fumes sting the eyes, machinery can maim, and Crafting, Alchemy, Stealth, or Survival can expose sabotage routes.',
+      'Smelting Kiln': 'A blistering stone furnace chamber glowing with molten embers, iron tongs, and redvein slag. Smithing, Crafting, or Alchemy can temper improvised blades or sabotage the refinery heat.',
+      "Warden's Watchtower": 'An iron-grated stone overlook above the refinery floor with a heavy alarm bell, shift ledgers, and bolted weapon racks. Perception, Stealth, or Thievery can cut the bell rope, study patrol gaps, or seize keys.',
       'Deep Redvein Vein': 'A wet tunnel where red ore pulses like a buried heartbeat. Possession clues, cave-in sounds, and strange voices test Perception, Survival, Willpower, and Divine Manifestation.',
       'Threx\'s Office': 'A locked timber office above the refinery floor, packed with ledgers, sealed letters, payment chests, and an alarm bell. Lockpicking, Appraise, Languages, or Stealth can secure evidence before Threx arrives.',
       'Supply Depot': 'A guarded storehouse with confiscated player gear, low-level guard weapons, leather armor, rations, rope, lantern oil, bandages, and mining tools. Arming prisoners here can turn escape into liberation.'
@@ -1386,12 +1389,15 @@ const BASE_ADVENTURES_LIST = [
       { name: 'Blackroot Egg Sac', desc: 'A warm, translucent sac containing living spider young.', properties: 'Evidence, bargaining tool, or dangerous alchemical ingredient. Using it for profit causes morality loss.' },
       { name: 'Hedda\'s Smoke Bombs', desc: 'Waxed clay pellets packed with bitter herbs and bee-smoker ash.', properties: 'Three uses. Grants +1 to Survival, Animal Rapport, or Stealth checks against spiders and swarms for one scene.' }
     ],
-    settings: ['Blackroot Village Edge', 'Abandoned Mine Mouth', 'Webbed Root Gallery', 'Egg Nursery', 'Lower Molt Rift'],
+    settings: ['Blackroot Village Edge', 'Abandoned Mine Mouth', 'Rotted Timber Shaft', 'Webbed Root Gallery', 'Silk-Draped Cistern', 'Collapsed Cart Junction', 'Egg Nursery', 'Lower Molt Rift'],
     settingDescriptions: {
       'Blackroot Village Edge': 'Pens, drag marks, frightened dogs, and villagers arguing between rescue and revenge. Tracking, Survival, Insight, or Animal Rapport can reveal the freshest trail.',
       'Abandoned Mine Mouth': 'A timber-braced entrance veiled in webbing and old warning signs. Trapping, Perception, or Fire-based solutions can clear hazards before the party is surrounded.',
+      'Rotted Timber Shaft': 'Creaking, moss-slick mine beams tangled with pale tree roots and glistening trip-silk. Athletics, Perception, or Survival helps descend safely without snapping rotten shoring.',
       'Webbed Root Gallery': 'A cathedral of roots and silk bridges where every footstep trembles through the nest. Acrobatics, Stealth, Marksmanship, and One-Handed Weapons matter as spiders attack from above.',
-      'Egg Nursery': 'A humid chamber of pale eggs, trapped villagers, and Mother Silken\'s wounded bulk. The player can fight, bargain, rescue quietly, or threaten the brood.',
+      'Silk-Draped Cistern': 'A flooded underground stone reservoir spanned by narrow wet flagstones and curtains of pale webbing. Stealth, Healing, or Survival can free cocooned captives or flank the brood quietly.',
+      'Collapsed Cart Junction': 'Rusted minecart rails splitting beneath an overturned ore cart wedged under fallen slate and gnarled roots. Athletics, Crafting, or Tracking uncovers miner tools and an alternate route to the deeper rift.',
+      'Egg Nursery': 'A humid chamber of pale eggs, trapped villagers, and Mother Silken\'s wounded bulk. The hero can fight, bargain, rescue quietly, or threaten the brood.',
       'Lower Molt Rift': 'A cracked descent into deeper dark where the armored predator climbs toward the eggs. Solving this threat can justify relocating the spiders instead of killing them.'
     },
     rewards: {
@@ -1488,9 +1494,10 @@ const BASE_ADVENTURES_LIST = [
       { name: 'Black-Crown Longbow', desc: 'A dark yew longbow marked with a small black crown.', properties: 'Fire-aspected +1 ranged weapon dealing 1d6 piercing damage and +1 damage. Requires arrows. Fire-affinity PCs may add +2 fire damage once per 8 hours.' },
       { name: 'Bandit Cache Key', desc: 'A three-toothed key carried by camp bosses.', properties: 'Opens the Crown Hollow cache containing coin, weapons, and stolen farm deeds.' }
     ],
-    settings: ['Greywash Road', 'Hungry Pines Camp', 'Deserter Ridge Camp', 'Smuggler Mill Base', 'Crown Hollow'],
+    settings: ['Greywash Road', 'Tollhouse Ruin', 'Hungry Pines Camp', 'Deserter Ridge Camp', 'Smuggler Mill Base', 'Crown Hollow'],
     settingDescriptions: {
       'Greywash Road': 'A scarred trade road with burned wagons, frightened couriers, and black-crown signs. Tracking, Perception, and Insight reveal that several groups use the same symbol.',
+      'Tollhouse Ruin': 'A fire-blackened stone customs house beside a splintered gatebar and overturned cargo crates. Perception, Tracking, or Appraise reveals forged merchant tallies and the smugglers\' wagon tracks.',
       'Hungry Pines Camp': 'A desperate camp of peasants, poachers, and families hiding in pine scrub. Negotiation, Empathy, Leadership, or supplies can disperse them without bloodshed.',
       'Deserter Ridge Camp': 'A fortified ridge of stolen shields and military tents where Rusk rules by fear. Combat, Intimidation, Stealth, or mutiny can break the camp.',
       'Smuggler Mill Base': 'An abandoned watermill used for fencing stolen goods. Deception, Thievery, Appraise, or ambush tactics can expose the supply chain.',
@@ -1905,12 +1912,15 @@ const BASE_ADVENTURES_LIST = [
       { name: 'False Boundary Map', desc: 'A forged survey map that favors whichever village pays.', properties: 'Useful for Deception or profit. Using it to inflame the conflict causes morality loss.' },
       { name: 'Warden\'s Grave Deed', desc: 'A weathered deed proving ancestral burial rights near the trees.', properties: 'Evidence item that can support compromise or expose false claims.' }
     ],
-    settings: ['Boundary Stone Field', 'Milltown Hall', 'Orchard Graves', 'Thornwold Deep Path', 'Oath Stone Circle'],
+    settings: ['Boundary Stone Field', 'Milltown Hall', 'Sunken Millrace', 'Orchard Graves', 'Briar Watchpost', 'Thornwold Deep Path', 'Moonlit Hollow', 'Oath Stone Circle'],
     settingDescriptions: {
       'Boundary Stone Field': 'A tense field of banners, axes, and old stones. Insight, Negotiation, Leadership, or Intimidation can prevent the first bloodshed.',
       'Milltown Hall': 'A crowded hall of cold families and timber accounts. Appraise, Empathy, and Negotiation reveal why Milltown is desperate.',
+      'Sunken Millrace': 'A mossy stone sluiceway and half-submerged waterwheel choked with willow roots and drifting twilight mist. Perception, Athletics, or Lore can uncover drowned border deeds and older village marks.',
       'Orchard Graves': 'Mossy graves under fruit trees, watched by armed villagers. Tracking, Lore, and Insight reveal which grave markers are older than the maps.',
+      'Briar Watchpost': 'A weathered stone border tower half-swallowed by blackthorn and ivy with a rusted iron brazier. Perception, Survival, or Climbing grants a clear view of thorn movements and forest trails.',
       'Thornwold Deep Path': 'A twisting forest path where marked trees bleed sap and thorns move when unobserved. Survival, Animal Rapport, and Divine Communion can avoid attacks.',
+      'Moonlit Hollow': 'A quiet sunken glade ringed by mossy standing stones carved with faded treaty runes. Lore, Languages, or Divine Communion reveals the ancient terms before facing the spirit.',
       'Oath Stone Circle': 'A ring of half-buried stones around the original treaty. The final settlement can renew, break, exploit, or weaponize the oath.'
     },
     rewards: {

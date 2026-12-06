@@ -163,11 +163,29 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Bandage crushed limbs and treat burns on wounded miners before making the break", skill: "healing", intent: "utility" },
         { text: "Batter down the reinforced heavy oak egress gate before the blast doors slam shut", skill: "athletics", intent: "utility" }
       ],
+      "Flooded Sump Tunnel": [
+        { text: "Wade silently along the sunken masonry ledge to slip beneath the guard checkpoints", skill: "stealth", intent: "stealth" },
+        { text: "Pry loose a rusted iron drainage grate to search for hidden prisoner caches", skill: "lockpicking", intent: "investigate" },
+        { text: "Test the brackish current and timber shoring to find dry footing toward the deep vein", skill: "survival", intent: "travel" }
+      ],
+      "Smelting Kiln": [
+        { text: "Heat scavenged scrap iron and redvein grit in the kiln embers to temper a sharp shiv", skill: "smithing", intent: "utility" },
+        { text: "Jam the furnace draft dampers to fill the refinery corridor with blinding smoke", skill: "crafting", intent: "utility" },
+        { text: "Scoop glowing slag with heavy tongs to bar the doorway against pursuing guards", skill: "athletics", intent: "combat" }
+      ],
+      "Warden's Watchtower": [
+        { text: "Sever the iron alarm bell rope before a sentry can summon reinforcements", skill: "stealth", intent: "stealth" },
+        { text: "Study the lantern-lit guard shift ledger to learn patrol gaps and keyholders", skill: "perception", intent: "investigate" },
+        { text: "Pry a spare iron cudgel or key ring from the bolted watchtower rack", skill: "thievery", intent: "utility" }
+      ],
     },
     settingImages: {
       "Intake Cage": "/images/adventures/saltblood_mines/intake_cage.webp",
       "Prisoner Barracks": "/images/adventures/saltblood_mines/prisoner_barracks.webp",
+      "Flooded Sump Tunnel": "/images/adventures/saltblood_mines/flooded_sump_tunnel.jpg",
       "Processing Hall": "/images/adventures/saltblood_mines/processing_hall.webp",
+      "Smelting Kiln": "/images/adventures/saltblood_mines/smelting_kiln.jpg",
+      "Warden's Watchtower": "/images/adventures/saltblood_mines/wardens_watchtower.jpg",
       "Deep Redvein Vein": "/images/adventures/saltblood_mines/deep_redvein_vein.webp",
       "Threx's Office": "/images/adventures/saltblood_mines/threx_s_office.webp",
       "Supply Depot": "/images/adventures/saltblood_mines/supply_depot.webp",
@@ -410,11 +428,29 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Splash caustic vitriol onto the spider queen's chitinous carapace to strip her armor", skill: "alchemy", intent: "utility" },
         { text: "Read the queen's rhythmic pedipalp twitching to anticipate her lunges and silk-sprays", skill: "insight", intent: "investigate" }
       ],
+      "Rotted Timber Shaft": [
+        { text: "Test each moss-slick beam and climb down the tangled root-work without snapping the shoring", skill: "athletics", intent: "travel" },
+        { text: "Scan the rotting crossbeams for pale vibration-silk strands and lurking ambushers", skill: "perception", intent: "investigate" },
+        { text: "Follow the cool subterranean draft to map which side branch stays structurally sound", skill: "survival", intent: "travel" }
+      ],
+      "Silk-Draped Cistern": [
+        { text: "Edge across the wet flagstones behind translucent silk curtains without alerting the nest", skill: "stealth", intent: "stealth" },
+        { text: "Cut down a dangling web cocoon and tend any weakened villager trapped inside", skill: "healing", intent: "utility" },
+        { text: "Harvest glowing cavern moss and strong anchor silk along the cistern arches", skill: "herbalism", intent: "utility" }
+      ],
+      "Collapsed Cart Junction": [
+        { text: "Heave the overturned ore cart aside to clear the side rail toward the lower tunnels", skill: "athletics", intent: "utility" },
+        { text: "Search the scattered mining tools and broken crates for useful iron gear or oil", skill: "perception", intent: "investigate" },
+        { text: "Read the deep claw-gouges along the slate floor to track what climbs from below", skill: "tracking", intent: "investigate" }
+      ],
     },
     settingImages: {
       "Blackroot Village Edge": "/images/adventures/blackroot_hollow/blackroot_village_edge.webp",
       "Abandoned Mine Mouth": "/images/adventures/blackroot_hollow/abandoned_mine_mouth.webp",
+      "Rotted Timber Shaft": "/images/adventures/blackroot_hollow/rotted_timber_shaft.jpg",
       "Webbed Root Gallery": "/images/adventures/blackroot_hollow/webbed_root_gallery.webp",
+      "Silk-Draped Cistern": "/images/adventures/blackroot_hollow/silk_draped_cistern.jpg",
+      "Collapsed Cart Junction": "/images/adventures/blackroot_hollow/collapsed_cart_junction.jpg",
       "Egg Nursery": "/images/adventures/blackroot_hollow/egg_nursery.webp",
       "Lower Molt Rift": "/images/adventures/blackroot_hollow/lower_molt_rift.webp",
     },
@@ -446,9 +482,15 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Absorb Rusk's bone-crushing overhead hammer sweep on a braced tower shield", skill: "blocking", intent: "combat" },
         { text: "Demand Rusk yield the Bandit Crown in exchange for exile rather than the gallows", skill: "negotiation", intent: "social" }
       ],
+      "Tollhouse Ruin": [
+        { text: "Inspect the charred customs ledger and overturned cargo crates for forged grain stamps", skill: "appraise", intent: "investigate" },
+        { text: "Trace fresh iron-rimmed wagon ruts leading off the muddy track toward the old mill", skill: "tracking", intent: "investigate" },
+        { text: "Scout the shattered gatehouse walls for tripwires or a hidden lookout post", skill: "perception", intent: "investigate" }
+      ],
     },
     settingImages: {
       "Greywash Road": "/images/adventures/greywash_bandit_crown/greywash_road.webp",
+      "Tollhouse Ruin": "/images/adventures/greywash_bandit_crown/tollhouse_ruin.jpg",
       "Hungry Pines Camp": "/images/adventures/greywash_bandit_crown/hungry_pines_camp.webp",
       "Deserter Ridge Camp": "/images/adventures/greywash_bandit_crown/deserter_ridge_camp.webp",
       "Smuggler Mill Base": "/images/adventures/greywash_bandit_crown/smuggler_mill_base.webp",
@@ -590,12 +632,30 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { text: "Sing the forgotten verse of the First Canopy Accord to soothe Leth's ancestral wrath", skill: "performance", intent: "social" },
         { text: "Deceive the furious thorn spirit with an illusory offering while securing the seal", skill: "deception", intent: "social" }
       ],
+      "Sunken Millrace": [
+        { text: "Search the mossy sluiceway and drowned waterwheel for old boundary markers or lost deeds", skill: "perception", intent: "investigate" },
+        { text: "Clear tangled willow roots from the millrace gate to examine carved dates on the masonry", skill: "athletics", intent: "utility" },
+        { text: "Read the weathered mason's marks along the old arches to gauge the mill's true age", skill: "lore", intent: "investigate" }
+      ],
+      "Briar Watchpost": [
+        { text: "Climb the ivy-choked stone steps to survey the forest border from the parapet", skill: "athletics", intent: "travel" },
+        { text: "Check the cold iron brazier and carved lintels for signs of the last border patrol", skill: "perception", intent: "investigate" },
+        { text: "Part the creeping blackthorn carefully to trace a safe game trail into the deep woods", skill: "survival", intent: "travel" }
+      ],
+      "Moonlit Hollow": [
+        { text: "Decipher the faded treaty runes etched into the mossy standing stones", skill: "languages", intent: "investigate" },
+        { text: "Offer a quiet prayer of respect to the ancient woodland before approaching the oath circle", skill: "divine_communion", intent: "magic" },
+        { text: "Gather pale night-blooming briar petals that soothe thorn-scratches and forest fever", skill: "herbalism", intent: "utility" }
+      ],
     },
     settingImages: {
       "Boundary Stone Field": "/images/adventures/thorn_treaty/boundary_stone_field.webp",
       "Milltown Hall": "/images/adventures/thorn_treaty/milltown_hall.webp",
+      "Sunken Millrace": "/images/adventures/thorn_treaty/sunken_millrace.jpg",
       "Orchard Graves": "/images/adventures/thorn_treaty/orchard_graves.webp",
+      "Briar Watchpost": "/images/adventures/thorn_treaty/briar_watchpost.jpg",
       "Thornwold Deep Path": "/images/adventures/thorn_treaty/thornwold_deep_path.webp",
+      "Moonlit Hollow": "/images/adventures/thorn_treaty/moonlit_hollow.jpg",
       "Oath Stone Circle": "/images/adventures/thorn_treaty/oath_stone_circle.webp",
     },
   },
