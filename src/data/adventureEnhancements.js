@@ -83,10 +83,25 @@ const BASE_ADVENTURE_SETTING_METADATA = {
         { id: "yg_tracks", text: "Follow footprints in the damp earth past the ancient yews", skill: "tracking", difficulty: "novice", intent: "investigate" },
         { id: "yg_bless", text: "Offer a quiet blessing over the disturbed graves", skill: "divine_communion", difficulty: "professional", intent: "magic" },
       ],
+      "Keep Gatehouse": [
+        { id: "kg_winch", text: "Haul the rusted portcullis winch wheel to raise the iron teeth", skill: "athletics", difficulty: "novice", intent: "utility" },
+        { id: "kg_slits", text: "Watch the arrow-slits and murder-holes for movement before crossing", skill: "perception", difficulty: "novice", intent: "investigate" },
+        { id: "kg_sally", text: "Pick the corroded iron latch on the side sally door", skill: "lockpicking", difficulty: "professional", intent: "utility" },
+      ],
+      "Old Crypt Passage": [
+        { id: "oc_tiles", text: "Probe the rainwater-covered flagstones for loose or trapped tiles", skill: "trapping", difficulty: "novice", intent: "investigate" },
+        { id: "oc_sneak", text: "Move silently along the shadowed ossuary niches past the roots", skill: "stealth", difficulty: "novice", intent: "stealth" },
+        { id: "oc_reliefs", text: "Read the weathered stone reliefs carved beside the iron gate", skill: "lore", difficulty: "professional", intent: "investigate" },
+      ],
       "Great Hall": [
         { id: "gh_stealth", excludes: ["gh_parley"], text: "Slip through the shattered tables and shadows past the goblins", skill: "stealth", difficulty: "novice", intent: "stealth" },
         { id: "gh_parley", excludes: ["gh_stealth"], text: "Call out calmly to the hunched goblin in the shadows and offer food [recruit_companion: skritt_goblin]", skill: "negotiation", difficulty: "novice", intent: "social" },
         { id: "gh_inspect", text: "Examine the crumbling stonework for side passages or hazards", skill: "survival", difficulty: "professional", intent: "investigate" },
+      ],
+      "Ruined Barracks": [
+        { id: "rb_ledgers", text: "Sort through the damp watch ledgers scattered beside the cold hearth", skill: "perception", difficulty: "novice", intent: "investigate" },
+        { id: "rb_armory", text: "Inspect the tilted armory rack for serviceable gear or a watch key", skill: "appraise", difficulty: "novice", intent: "investigate" },
+        { id: "rb_listen", text: "Pause behind the collapsed bunk frames and listen for footsteps", skill: "stealth", difficulty: "professional", intent: "stealth" },
       ],
       "Lord's Study": [
         { id: "ls_desk", text: "Pick open the locked drawer of the heavy writing desk", skill: "lockpicking", difficulty: "professional", intent: "utility" },
@@ -107,7 +122,10 @@ const BASE_ADVENTURE_SETTING_METADATA = {
     settingImages: {
       "Ashveil Village Square": "/images/adventures/ashveil_keep/ashveil_village_square.webp",
       "Yew Graveyard": "/images/adventures/ashveil_keep/yew_graveyard.webp",
+      "Keep Gatehouse": "/images/adventures/ashveil_keep/keep_gatehouse.jpg",
+      "Old Crypt Passage": "/images/adventures/ashveil_keep/old_crypt_passage.jpg",
       "Great Hall": "/images/adventures/ashveil_keep/great_hall.webp",
+      "Ruined Barracks": "/images/adventures/ashveil_keep/ruined_barracks.jpg",
       "Lord's Study": "/images/adventures/ashveil_keep/lord_s_study.webp",
       "Chapel": "/images/adventures/ashveil_keep/chapel.webp",
       "Prison Sub-Level": "/images/adventures/ashveil_keep/prison_sub_level.webp",

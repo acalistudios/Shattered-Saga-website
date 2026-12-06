@@ -134,7 +134,9 @@ export const ITEMS_DATABASE = {
   'Consecrated Linen Wrap': { weight: 0.4, volume: 0.4, desc: 'Blessed temple linen used to bind grievous wounds and ward off infection.' },
   'Astral Shard': { weight: 0.3, volume: 0.2, desc: 'A starlight-flecked planar crystal sought by scholars and artificers.' },
   'Astral Focusing Prism': { weight: 0.6, volume: 0.5, desc: 'A faceted crystal lens that channels ambient aether; fetches a high price from mages.' },
-  'Lucky Pebble': { weight: 0.1, volume: 0.1, desc: 'A smooth river stone worn glossy by anxious thumbs; travellers swear it brings good fortune.' }
+  'Lucky Pebble': { weight: 0.1, volume: 0.1, desc: 'A smooth river stone worn glossy by anxious thumbs; travellers swear it brings good fortune.' },
+  'Common Scroll': { weight: 0.2, volume: 0.2, desc: 'Rolled parchment holding readable lore, a regional chart, or a minor ritual reference.' },
+  'Rare Scroll': { weight: 0.2, volume: 0.2, desc: 'Illuminated vellum inscribed with a coveted spell formula, forgotten secret, or historical record.' }
 };
 
 // Clean name helper (e.g. "Rations (5)" -> "Rations")

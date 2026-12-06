@@ -2,6 +2,7 @@ import oracleBanner from '../assets/images/oracle.png';
 import titanBanner from '../assets/images/titan.png';
 import ancientBanner from '../assets/images/ancient.png';
 import { ADVENTURE_SETTING_METADATA } from './adventureEnhancements';
+import { ADVENTURE_DEPTH_METADATA } from './adventureDepthData';
 import { ADVENTURE_SETTING_CONNECTIONS } from './adventureMaps';
 import { ADVENTURE_ECONOMY_METADATA } from './adventureEconomy';
 import { ADVENTURE_MUSIC } from './adventureMusic';
@@ -307,19 +308,25 @@ const BASE_ADVENTURES_LIST = [
       { name: 'Binding Prayer Scroll', desc: 'A brittle chapel scroll written in a priest\'s cramped hand.', properties: 'One-use ritual aid. Reduces the final re-binding difficulty by one tier or grants +1 to a Divine Manifestation check against Malachar.' },
       { name: 'Vance\'s Blessed Iron Keystone', desc: 'A heavy iron keystone stamped with holy smithing runes from Vance\'s forge, cut to replace the cracked keystone of the prison seal.', properties: 'Grants +2 to Athletics or Two-Handed Weapons checks made to set, brace, or hammer the keystone into the cracked prison seal in the Prison Sub-Level. It is on loan from Vance: when it is set into the seal, or handed back to Vance, emit [remove_item: Vance\'s Blessed Iron Keystone].' }
     ],
-    settings: ['Ashveil Village Square', 'Yew Graveyard', 'Great Hall', 'Lord\'s Study', 'Chapel', 'Prison Sub-Level'],
+    settings: ['Ashveil Village Square', 'Yew Graveyard', 'Keep Gatehouse', 'Old Crypt Passage', 'Great Hall', 'Ruined Barracks', 'Lord\'s Study', 'Chapel', 'Prison Sub-Level'],
     settingConnections: {
       'Ashveil Village Square': ['Yew Graveyard'],
-      'Yew Graveyard': ['Ashveil Village Square', 'Great Hall'],
-      'Great Hall': ['Yew Graveyard', 'Lord\'s Study', 'Chapel', 'Prison Sub-Level'],
-      'Lord\'s Study': ['Great Hall', 'Chapel'],
-      'Chapel': ['Great Hall', 'Lord\'s Study', 'Prison Sub-Level'],
-      'Prison Sub-Level': ['Great Hall', 'Chapel'],
+      'Yew Graveyard': ['Ashveil Village Square', 'Keep Gatehouse', 'Old Crypt Passage'],
+      'Keep Gatehouse': ['Yew Graveyard', 'Great Hall'],
+      'Old Crypt Passage': ['Yew Graveyard', 'Chapel', 'Prison Sub-Level'],
+      'Great Hall': ['Keep Gatehouse', 'Ruined Barracks', 'Lord\'s Study', 'Chapel'],
+      'Ruined Barracks': ['Great Hall', 'Lord\'s Study'],
+      'Lord\'s Study': ['Great Hall', 'Ruined Barracks', 'Chapel'],
+      'Chapel': ['Great Hall', 'Lord\'s Study', 'Old Crypt Passage', 'Prison Sub-Level'],
+      'Prison Sub-Level': ['Chapel', 'Old Crypt Passage'],
     },
     settingDescriptions: {
       'Ashveil Village Square': 'A shuttered village square of muddy lanes, locked doors, and watchful curtains. Martha begs for Oswin\'s return while Vance mutters about old Voss sins from the forge. Negotiation, Insight, or Intimidation can gather rumors about the keep, the goblins, and the two-day time pressure before the haunting worsens.',
       'Yew Graveyard': 'Ancient yews lean over cracked Voss tombs, their roots prying open old stone. A half-hidden grave passage offers an alternate entry, but restless dead and whispered prayers test Perception, Tracking, Lore, or Divine Communion.',
+      'Keep Gatehouse': 'A weathered stone gatehouse where a rusted iron portcullis hangs half-jammed beneath narrow murder-holes. A seized winch wheel and shattered guard door offer ways into the keep, while fresh tracks and watchful shadows linger above the archway.',
+      'Old Crypt Passage': 'A damp vaulted bone-corridor beneath the graveyard, where gnarled yew roots split the ceiling mortar and dark rainwater pools over worn flagstones. Pressure-worn tiles and cold blue mist test Perception, Trapping, and Stealth on this hidden bypass.',
       'Great Hall': 'The keep\'s entry hall is collapsed into moonlit rubble, with torn banners, goblin barricades, arrow slits, and living shadows along the rafters. Broken tables provide cover, while the floor groans above the prison void.',
+      'Ruined Barracks': 'A shadowed garrison wing of collapsed oak bunks, tilted armory racks of rusted halberds, tattered blue Voss banners, and scattered watch ledgers beside a cold hearth. Watch keys, old patrol notes, and lingering threats await investigation.',
       'Lord\'s Study': 'A dust-choked room of blackwood shelves, rusted armor stands, and a locked writing desk. Aldric\'s ciphered records, the signet clue, and cult evidence reward Languages, Lore, Perception, or Lockpicking.',
       'Chapel': 'A small chapel split by roots and cold light, its altar still faintly holy. Holy Water, the Binding Prayer Scroll, and a silver mirror wait here, but touching the altar draws Malachar\'s whispers and a test of Willpower or Divine Manifestation.',
       'Prison Sub-Level': 'The final binding chamber lies beneath wet stone steps, where the missing children sleep inside chalk circles around the cracked seal. Aldric\'s ghost holds the line while Malachar presses against the dark; every failed ritual action risks Fatigue loss, fear, or the seal breaking wider.'
@@ -2235,6 +2242,7 @@ export const ADVENTURES_LIST = BASE_ADVENTURES_LIST.map((adventure) => ({
   progression: ADVENTURE_PROGRESSION_METADATA[adventure.id] || null,
   rewardModel: ADVENTURE_REWARD_MODELS[adventure.id] || null,
   ...(ADVENTURE_SETTING_METADATA[adventure.id] || {}),
+  ...(ADVENTURE_DEPTH_METADATA[adventure.id] || {}),
   settingConnections: ADVENTURE_SETTING_CONNECTIONS[adventure.id] || adventure.settingConnections || null,
   ...(ADVENTURE_ECONOMY_METADATA[adventure.id] || {}),
   // Preview the adventure's opening scene, not its suggested GM's portrait.

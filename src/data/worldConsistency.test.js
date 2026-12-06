@@ -18,25 +18,23 @@ describe('world consistency & quality guardrails (all 18 adventures)', () => {
     }
   });
 
-  it('validates roomLocks, questSteps, and sideQuests against authored rooms and items', () => {
+  it('enforces 5+ questSteps, 3+ sideQuests, and valid roomLocks across all 18 adventures', () => {
+    expect(ADVENTURES_LIST).toHaveLength(18);
     for (const adv of ADVENTURES_LIST) {
-      if (adv.roomLocks) {
-        for (const room of Object.keys(adv.roomLocks)) {
-          expect(adv.settings, `${adv.id} roomLock "${room}"`).toContain(room);
-        }
+      expect(adv.questSteps?.length, `${adv.id} questSteps`).toBeGreaterThanOrEqual(5);
+      expect(adv.sideQuests?.length, `${adv.id} sideQuests`).toBeGreaterThanOrEqual(3);
+      expect(Object.keys(adv.roomLocks || {}).length, `${adv.id} roomLocks`).toBeGreaterThanOrEqual(1);
+      for (const room of Object.keys(adv.roomLocks || {})) {
+        expect(adv.settings, `${adv.id} roomLock "${room}"`).toContain(room);
       }
-      if (adv.questSteps) {
-        const ids = adv.questSteps.map(s => s.id);
-        expect(new Set(ids).size, `${adv.id} unique questStep IDs`).toBe(ids.length);
-      }
-      if (adv.sideQuests) {
-        const ids = adv.sideQuests.map(q => q.id);
-        expect(new Set(ids).size, `${adv.id} unique sideQuest IDs`).toBe(ids.length);
-        for (const sq of adv.sideQuests) {
-          if (sq.reward?.item) {
-            const det = getItemDetails(sq.reward.item);
-            expect(det.properties || det.desc, `${adv.id} sideQuest item "${sq.reward.item}"`).toBeTruthy();
-          }
+      const stepIds = adv.questSteps.map(s => s.id);
+      expect(new Set(stepIds).size, `${adv.id} unique questStep IDs`).toBe(stepIds.length);
+      const sqIds = adv.sideQuests.map(q => q.id);
+      expect(new Set(sqIds).size, `${adv.id} unique sideQuest IDs`).toBe(sqIds.length);
+      for (const sq of adv.sideQuests) {
+        if (sq.reward?.item) {
+          const det = getItemDetails(sq.reward.item);
+          expect(det.properties || det.desc, `${adv.id} sideQuest item "${sq.reward.item}"`).toBeTruthy();
         }
       }
     }

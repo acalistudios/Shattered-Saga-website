@@ -5,11 +5,14 @@
 export const ADVENTURE_SETTING_CONNECTIONS = {
   ashveil_keep: {
     'Ashveil Village Square': ['Yew Graveyard'],
-    'Yew Graveyard': ['Ashveil Village Square', 'Great Hall'],
-    'Great Hall': ['Yew Graveyard', "Lord's Study", 'Chapel', 'Prison Sub-Level'],
-    "Lord's Study": ['Great Hall', 'Chapel'],
-    'Chapel': ['Great Hall', "Lord's Study", 'Prison Sub-Level'],
-    'Prison Sub-Level': ['Great Hall', 'Chapel'],
+    'Yew Graveyard': ['Ashveil Village Square', 'Keep Gatehouse', 'Old Crypt Passage'],
+    'Keep Gatehouse': ['Yew Graveyard', 'Great Hall'],
+    'Old Crypt Passage': ['Yew Graveyard', 'Chapel', 'Prison Sub-Level'],
+    'Great Hall': ['Keep Gatehouse', 'Ruined Barracks', "Lord's Study", 'Chapel'],
+    'Ruined Barracks': ['Great Hall', "Lord's Study"],
+    "Lord's Study": ['Great Hall', 'Ruined Barracks', 'Chapel'],
+    'Chapel': ['Great Hall', "Lord's Study", 'Old Crypt Passage', 'Prison Sub-Level'],
+    'Prison Sub-Level': ['Chapel', 'Old Crypt Passage'],
   },
   saltblood_mines: {
     'Intake Cage': ['Prisoner Barracks', 'Processing Hall'],
