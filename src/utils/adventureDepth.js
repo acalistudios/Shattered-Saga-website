@@ -67,17 +67,50 @@ export function getRoomLockReason(adventure, roomName) {
 }
 
 /**
- * Unlocks a locked room on character.progression.unlockedRooms[adventure.id].
+ * Returns true if `roomName` is a secret room on `adventure`.
+ */
+export function isSecretRoom(adventure, roomName) {
+  const secrets = adventure?.secretRooms;
+  if (!secrets || !roomName) return false;
+  return Object.keys(secrets).some(r => norm(r) === norm(roomName));
+}
+
+/**
+ * Returns true if `roomName` is a secret room that has NOT yet been discovered
+ * (hidden from the Area Map and Locations list until unlocked via [unlock_room: ...]).
+ */
+export function isSecretRoomHidden(adventure, roomName, progression = {}) {
+  const secrets = adventure?.secretRooms;
+  if (!secrets || !roomName) return false;
+  const entry = Object.entries(secrets).find(([r]) => norm(r) === norm(roomName));
+  if (!entry) return false;
+  const unlocked = progression?.unlockedRooms?.[adventure.id] || [];
+  return !unlocked.some(r => norm(r) === norm(entry[0]));
+}
+
+export function getSecretRoomInfo(adventure, roomName) {
+  const secrets = adventure?.secretRooms;
+  if (!secrets || !roomName) return null;
+  const entry = Object.entries(secrets).find(([r]) => norm(r) === norm(roomName));
+  return entry ? { room: entry[0], ...entry[1] } : null;
+}
+
+/**
+ * Unlocks a locked room OR reveals a hidden secret room on
+ * character.progression.unlockedRooms[adventure.id].
  */
 export function unlockAdventureRoom(character, adventure, roomName) {
-  const locks = adventure?.roomLocks;
-  if (!locks || !roomName) return { character, room: null, newlyUnlocked: false };
+  if (!roomName) return { character, room: null, newlyUnlocked: false, isSecret: false };
+  const locks = adventure?.roomLocks || {};
+  const secrets = adventure?.secretRooms || {};
   const lockEntry = Object.entries(locks).find(([r]) => norm(r) === norm(roomName));
-  if (!lockEntry) return { character, room: null, newlyUnlocked: false };
-  const canonicalRoom = lockEntry[0];
+  const secretEntry = !lockEntry ? Object.entries(secrets).find(([r]) => norm(r) === norm(roomName)) : null;
+  const match = lockEntry || secretEntry;
+  if (!match) return { character, room: null, newlyUnlocked: false, isSecret: false };
+  const canonicalRoom = match[0];
   const existing = character?.progression?.unlockedRooms?.[adventure.id] || [];
   if (existing.some(r => norm(r) === norm(canonicalRoom))) {
-    return { character, room: canonicalRoom, newlyUnlocked: false };
+    return { character, room: canonicalRoom, newlyUnlocked: false, isSecret: Boolean(secretEntry) };
   }
   return {
     character: {
@@ -92,6 +125,42 @@ export function unlockAdventureRoom(character, adventure, roomName) {
     },
     room: canonicalRoom,
     newlyUnlocked: true,
+    isSecret: Boolean(secretEntry),
+  };
+}
+
+/**
+ * Awards +3 Reputation and +1 Bonus Skill Point (idempotently, once per room)
+ * when the hero overcomes a secret room's special danger (type 'both' or 'danger').
+ */
+export function applySecretDangerCleared(character, adventure, roomName) {
+  const info = getSecretRoomInfo(adventure, roomName);
+  if (!info || (info.type !== 'both' && info.type !== 'danger')) {
+    return { character, room: null, newlyCleared: false, reputationAwarded: 0, skillPointsAwarded: 0 };
+  }
+  const existing = character?.progression?.clearedSecretDangers?.[adventure.id] || [];
+  if (existing.some(r => norm(r) === norm(info.room))) {
+    return { character, room: info.room, newlyCleared: false, reputationAwarded: 0, skillPointsAwarded: 0 };
+  }
+  const reputationAwarded = Number(info.dangerReputation) || 3;
+  const skillPointsAwarded = Number(info.dangerSkillPoints) || 1;
+  return {
+    character: {
+      ...character,
+      reputation: (character?.reputation || 0) + reputationAwarded,
+      skillPoints: (character?.skillPoints || 0) + skillPointsAwarded,
+      progression: {
+        ...(character?.progression || {}),
+        clearedSecretDangers: {
+          ...(character?.progression?.clearedSecretDangers || {}),
+          [adventure.id]: [...existing, info.room],
+        },
+      },
+    },
+    room: info.room,
+    newlyCleared: true,
+    reputationAwarded,
+    skillPointsAwarded,
   };
 }
 

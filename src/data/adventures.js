@@ -3,6 +3,7 @@ import titanBanner from '../assets/images/titan.png';
 import ancientBanner from '../assets/images/ancient.png';
 import { ADVENTURE_SETTING_METADATA } from './adventureEnhancements';
 import { ADVENTURE_DEPTH_METADATA } from './adventureDepthData';
+import { applyAdventureExpansion } from './adventureExpansions';
 import { ADVENTURE_SETTING_CONNECTIONS } from './adventureMaps';
 import { ADVENTURE_ECONOMY_METADATA } from './adventureEconomy';
 import { ADVENTURE_MUSIC } from './adventureMusic';
@@ -2247,7 +2248,7 @@ const BASE_ADVENTURES_LIST = [
   }
 ];
 
-export const ADVENTURES_LIST = BASE_ADVENTURES_LIST.map((adventure) => ({
+export const ADVENTURES_LIST = BASE_ADVENTURES_LIST.map((adventure) => applyAdventureExpansion({
   ...adventure,
   progression: ADVENTURE_PROGRESSION_METADATA[adventure.id] || null,
   rewardModel: ADVENTURE_REWARD_MODELS[adventure.id] || null,

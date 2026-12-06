@@ -89,8 +89,10 @@ import {
   getQuestStepProgress,
   applyQuestStepCompletion,
   isRoomLocked,
+  isSecretRoomHidden,
   unlockAdventureRoom,
   applySideQuestCompletion,
+  applySecretDangerCleared,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
 
@@ -2797,6 +2799,17 @@ ${(() => {
     const boons = character.progression?.sideQuestBoons?.[activeAdventureId] || [];
     parts.push(`[OPTIONAL SIDE QUESTS — foreshadow organically, never spoil upfront; emit [side_quest_complete: id] once earned]\n${activeAdventure.sideQuests.map(q => `- ${q.id}: ${q.title} (${doneSq.has(q.id) ? 'COMPLETED' : 'AVAILABLE'}) — ${q.hint}`).join('\n')}${boons.length ? `\nActive Side Quest Boons earned by player: ${boons.join('; ')}` : ''}`);
   }
+  if (activeAdventure?.secretRooms && Object.keys(activeAdventure.secretRooms).length > 0) {
+    const clearedDangers = new Set(character.progression?.clearedSecretDangers?.[activeAdventureId] || []);
+    const secretLines = Object.entries(activeAdventure.secretRooms).map(([r, cfg]) => {
+      const hidden = isSecretRoomHidden(activeAdventure, r, character.progression);
+      const status = hidden ? `HIDDEN (in ${cfg.parentRoom}; clue: ${cfg.clue}; emit [unlock_room: ${r}] ONLY if the player actively uncovers it)` : 'DISCOVERED';
+      const dangerNote = cfg.danger ? ` | Danger: ${cfg.danger} (${clearedDangers.has(r) ? 'CLEARED' : `emit [secret_danger_cleared: ${r}] if defeated/disarmed for +3 Reputation & +1 Skill Point`})` : '';
+      const treasureNote = cfg.treasure ? ` | Treasure: ${cfg.treasure}` : '';
+      return `- ${r} [${cfg.type}]: ${status}${dangerNote}${treasureNote}`;
+    });
+    parts.push(`[SECRET ROOMS — NEVER mention directly until the player spots the clue; reward thorough exploration]\n${secretLines.join('\n')}`);
+  }
   return parts.length ? parts.join('\n\n') : '';
 })()}
 - UNFOLDING STORY & FIRST NPC CONVERSATION (ALL ADVENTURES): Treat every adventure as a living story that unfolds through real conversation and discovery. On the player's first conversation with ANY local NPC in the starting area, vividly describe the NPC's posture, expression, and voice, have them share the local crisis and stakes in-character, and ask for the player's help or offer a concrete lead. NEVER act like a vending machine: do NOT hand over key quest items, relics, or protective gear (e.g., Vance's keystone, keys, or charms) on a single casual question—require genuine back-and-forth dialogue, learning the stakes, or agreeing to help before an NPC entrusts something vital.
@@ -3293,6 +3306,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const unlockRoomRegex = /\[unlock_room:\s*([^\]]+)\]/gi;
       const unlockRoomMatches = [...cleanedText.matchAll(unlockRoomRegex)].map(m => m[1].trim());
       cleanedText = cleanedText.replace(unlockRoomRegex, '').trim();
+
+      const secretDangerRegex = /\[secret_danger_cleared:\s*([^\]]+)\]/gi;
+      const secretDangerMatches = [...cleanedText.matchAll(secretDangerRegex)].map(m => m[1].trim());
+      cleanedText = cleanedText.replace(secretDangerRegex, '').trim();
 
       const endingRegex = /\[ending_selected:\s*([a-z0-9_-]+)\]/gi;
       const endingMatches = [...cleanedText.matchAll(endingRegex)]
@@ -3995,19 +4012,25 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         setEnemyAttacksQueue([]);
       }
 
-      if (roleplayChange !== 0) {
-        setNextRollModifier(roleplayChange);
+      const clickedSuggestedAction = (dynamicSuggestions || []).some(
+        (s) => String(s?.text || '').trim().toLowerCase() === String(actionText || '').trim().toLowerCase()
+      );
+      const isSimpleMove = /^move to\s+/i.test(String(actionText || '').trim());
+      const effectiveRoleplayChange = (roleplayChange > 0 && (clickedSuggestedAction || isSimpleMove)) ? 0 : roleplayChange;
+
+      if (effectiveRoleplayChange !== 0) {
+        setNextRollModifier(effectiveRoleplayChange);
         setLastRoleplayEvent({
-          amount: roleplayChange,
+          amount: effectiveRoleplayChange,
           timestamp: Date.now(),
           id: `rp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`
         });
         recordDiceRoll({
           type: 'roleplay_modifier',
-          title: roleplayChange > 0 ? 'Roleplay Commendation' : 'Roleplay Hesitation',
-          subtitle: roleplayChange > 0 ? `+${roleplayChange} In-Character Bonus Granted` : `${roleplayChange} Out-of-Character Penalty Applied`,
-          amount: roleplayChange,
-          detailsText: roleplayChange > 0
+          title: effectiveRoleplayChange > 0 ? 'Roleplay Commendation' : 'Roleplay Hesitation',
+          subtitle: effectiveRoleplayChange > 0 ? `+${effectiveRoleplayChange} In-Character Bonus Granted` : `${effectiveRoleplayChange} Out-of-Character Penalty Applied`,
+          amount: effectiveRoleplayChange,
+          detailsText: effectiveRoleplayChange > 0
             ? 'The GM favored your vivid in-character portrayal! +1 bonus granted to your next roll.'
             : 'The GM noted out-of-character hesitation or meta-friction. -1 penalty applied to your next roll.'
         });
@@ -4061,11 +4084,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         }
       }
 
-      // Apply Main Quest Steps, Optional Side Quests, and Room Unlocks (engine-validated)
+      // Apply Main Quest Steps, Optional Side Quests, Room/Secret Unlocks, and Secret Danger Rewards (engine-validated)
       const roomsToUnlock = [...unlockRoomMatches, ...(newLocation ? [newLocation] : [])];
-      if (activeAdventure && (questStepMatches.length > 0 || sideQuestMatches.length > 0 || roomsToUnlock.length > 0)) {
+      if (activeAdventure && (questStepMatches.length > 0 || sideQuestMatches.length > 0 || roomsToUnlock.length > 0 || secretDangerMatches.length > 0)) {
         const newlyCompletedSideQuests = [];
         const newlyUnlockedRooms = [];
+        const newlyDiscoveredSecrets = [];
+        const newlyClearedSecretDangers = [];
         setCharacter(prev => {
           let nextChar = prev;
           for (const stepId of questStepMatches) {
@@ -4084,14 +4109,28 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             if (res.newlyUnlocked) {
               nextChar = res.character;
               if (unlockRoomMatches.some(r => r.toLowerCase() === roomName.toLowerCase())) {
-                newlyUnlockedRooms.push(res.room);
+                if (res.isSecret) newlyDiscoveredSecrets.push(res.room);
+                else newlyUnlockedRooms.push(res.room);
               }
+            }
+          }
+          for (const roomName of secretDangerMatches) {
+            const res = applySecretDangerCleared(nextChar, activeAdventure, roomName);
+            if (res.newlyCleared) {
+              nextChar = res.character;
+              newlyClearedSecretDangers.push(res);
             }
           }
           return nextChar;
         });
         if (newlyUnlockedRooms.length > 0) {
           cleanedText += `\n\n*Unlocked passage: ${newlyUnlockedRooms.join(', ')}.*`;
+        }
+        if (newlyDiscoveredSecrets.length > 0) {
+          cleanedText += `\n\n*✦ Secret Chamber Discovered: ${newlyDiscoveredSecrets.join(', ')}!*`;
+        }
+        for (const sd of newlyClearedSecretDangers) {
+          cleanedText += `\n\n*✦ Secret Danger Overcome (${sd.room}): +${sd.reputationAwarded} Reputation & +${sd.skillPointsAwarded} Bonus Skill Point!*`;
         }
         for (const sq of newlyCompletedSideQuests) {
           cleanedText += `\n\n*Side Quest Complete — ${sq.title}: ${sq.rewardText}*`;
@@ -4584,7 +4623,16 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     setSkillTally({});
     setWarningMessage(null);
     setApiError(null);
-    setCharacter(prev => ({ ...prev, is_free_roaming: false, companions: [] }));
+    setCharacter(prev => ({
+      ...prev,
+      is_free_roaming: false,
+      companions: [],
+      stats: {
+        ...(prev.stats || {}),
+        bleeding: null,
+        statuses: (prev.stats?.statuses || []).filter(s => !/bleed/i.test(s?.name || '')),
+      },
+    }));
   };
 
   /**

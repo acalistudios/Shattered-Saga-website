@@ -18,9 +18,20 @@ describe('world consistency & quality guardrails (all 18 adventures)', () => {
     }
   });
 
-  it('enforces 5+ questSteps, 3+ sideQuests, and valid roomLocks across all 18 adventures', () => {
+  it('enforces 8-14 rooms, secretRooms variety, 5+ questSteps, 3+ sideQuests, and valid roomLocks across all 18 adventures', () => {
     expect(ADVENTURES_LIST).toHaveLength(18);
+    const secretTypeCounts = { both: 0, treasure: 0, danger: 0 };
     for (const adv of ADVENTURES_LIST) {
+      expect(adv.settings?.length, `${adv.id} room count`).toBeGreaterThanOrEqual(8);
+      expect(adv.settings?.length, `${adv.id} room count`).toBeLessThanOrEqual(14);
+      const secrets = Object.entries(adv.secretRooms || {});
+      expect(secrets.length, `${adv.id} secretRooms`).toBeGreaterThanOrEqual(1);
+      for (const [roomName, cfg] of secrets) {
+        expect(adv.settings, `${adv.id} secretRoom "${roomName}"`).toContain(roomName);
+        expect(adv.settings, `${adv.id} secretRoom parent "${cfg.parentRoom}"`).toContain(cfg.parentRoom);
+        expect(['both', 'treasure', 'danger']).toContain(cfg.type);
+        secretTypeCounts[cfg.type] += 1;
+      }
       expect(adv.questSteps?.length, `${adv.id} questSteps`).toBeGreaterThanOrEqual(5);
       expect(adv.sideQuests?.length, `${adv.id} sideQuests`).toBeGreaterThanOrEqual(3);
       expect(Object.keys(adv.roomLocks || {}).length, `${adv.id} roomLocks`).toBeGreaterThanOrEqual(1);
@@ -38,6 +49,9 @@ describe('world consistency & quality guardrails (all 18 adventures)', () => {
         }
       }
     }
+    expect(secretTypeCounts.both).toBeGreaterThan(0);
+    expect(secretTypeCounts.treasure).toBeGreaterThan(0);
+    expect(secretTypeCounts.danger).toBeGreaterThan(0);
   });
 
   it('prevents out-of-region transit charters from appearing in Region 1 mines', () => {

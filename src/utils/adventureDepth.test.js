@@ -4,8 +4,11 @@ import {
   applyQuestStepCompletion,
   isRoomLocked,
   getRoomLockReason,
+  isSecretRoom,
+  isSecretRoomHidden,
   unlockAdventureRoom,
   applySideQuestCompletion,
+  applySecretDangerCleared,
 } from './adventureDepth';
 
 const sampleAdventure = {
@@ -18,6 +21,10 @@ const sampleAdventure = {
   ],
   roomLocks: {
     Vault: { reason: 'Sealed by an iron lock.' },
+  },
+  secretRooms: {
+    'Hidden Crypt': { type: 'both', parentRoom: 'Hall', clue: 'Loose brick.', danger: 'Wraith', treasure: 'Silver' },
+    'Quiet Cache': { type: 'treasure', parentRoom: 'Square', clue: 'False barrel.', treasure: 'Gems' },
   },
   sideQuests: [
     {
@@ -73,5 +80,26 @@ describe('adventureDepth engine', () => {
     // Double claim & unknown IDs rejected
     expect(applySideQuestCompletion(r.character, sampleAdventure, 'craft_shiv').newlyCompleted).toBe(false);
     expect(applySideQuestCompletion(r.character, sampleAdventure, 'invented_quest').newlyCompleted).toBe(false);
+  });
+
+  it('hides secret rooms until discovered and awards +3 Reputation + 1 Skill Point on clearing special dangers', () => {
+    const base = { reputation: 0, skillPoints: 0, progression: {} };
+    expect(isSecretRoom(sampleAdventure, 'Hidden Crypt')).toBe(true);
+    expect(isSecretRoomHidden(sampleAdventure, 'Hidden Crypt', base.progression)).toBe(true);
+    expect(isSecretRoomHidden(sampleAdventure, 'Hall', base.progression)).toBe(false);
+
+    const revealed = unlockAdventureRoom(base, sampleAdventure, 'Hidden Crypt');
+    expect(revealed.newlyUnlocked).toBe(true);
+    expect(revealed.isSecret).toBe(true);
+    expect(isSecretRoomHidden(sampleAdventure, 'Hidden Crypt', revealed.character.progression)).toBe(false);
+
+    const cleared = applySecretDangerCleared(revealed.character, sampleAdventure, 'Hidden Crypt');
+    expect(cleared.newlyCleared).toBe(true);
+    expect(cleared.character.reputation).toBe(3);
+    expect(cleared.character.skillPoints).toBe(1);
+
+    // Idempotent & ignores treasure-only secret rooms
+    expect(applySecretDangerCleared(cleared.character, sampleAdventure, 'Hidden Crypt').newlyCleared).toBe(false);
+    expect(applySecretDangerCleared(cleared.character, sampleAdventure, 'Quiet Cache').newlyCleared).toBe(false);
   });
 });

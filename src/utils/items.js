@@ -99,6 +99,7 @@ export const ITEMS_DATABASE = {
   'Lockpicks': { weight: 0.3, volume: 0.2, properties: 'Spring-steel picks and tension wrench. Required for Lockpicking checks on locked chests, manacles, and doors.' },
   'Rope (50 ft)': { weight: 5.0, volume: 3.0, desc: 'Sturdy hempen coil for climbing shafts, lashing loads, crossing chasms, or binding captives.' },
   'Spider-Silk Bundle': { weight: 1.0, volume: 1.5, properties: 'Crafting material. During downtime, upgrade one body armor to gain +1 soak against piercing damage.' },
+  'Rations': { weight: 0.5, volume: 0.5, desc: 'Trail food. Consuming 1 ration during an 8-hour rest restores fatigue, SP, and base HP (boosted by Bedroll & Waterskin).' },
   'Rations (5)': { weight: 2.5, volume: 2.5, desc: '5 days of trail food. Consuming 1 ration during an 8-hour rest restores fatigue, SP, and base HP (boosted by Bedroll & Waterskin).' },
   'Rations (4)': { weight: 2.0, volume: 2.0, desc: '4 days of trail food. Consuming 1 ration during an 8-hour rest restores fatigue, SP, and base HP (boosted by Bedroll & Waterskin).' },
   'Rations (3)': { weight: 1.5, volume: 1.5, desc: '3 days of trail food. Consuming 1 ration during an 8-hour rest restores fatigue, SP, and base HP (boosted by Bedroll & Waterskin).' },

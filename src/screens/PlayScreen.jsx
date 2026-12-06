@@ -28,7 +28,7 @@ import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePla
 import { getToken } from '../utils/authApi';
 import { skillRankCost } from '../data/progressionRewards';
 import { getCompanionById, getCompanionsForAdventure } from '../data/companions';
-import { getQuestStepProgress, isRoomLocked, getRoomLockReason } from '../utils/adventureDepth';
+import { getQuestStepProgress, isRoomLocked, getRoomLockReason, isSecretRoom, isSecretRoomHidden } from '../utils/adventureDepth';
 import { getActiveKeystoneResonances } from '../data/keystoneShards';
 import CampfireModal from '../components/CampfireModal';
 import { getPatrolChoices } from '../utils/patrolEngine';
@@ -65,7 +65,8 @@ function renderMessageContent(content, destinations = null) {
   content = content
     .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start|combat_end)\s*\]/gi, '')
     .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat)\s*:[^\]]*\]/gi, '')
-    .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '');
+    .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '')
+    .replace(/\s+('s\b)/g, '$1');
   const trimmed = content.trim();
   const renderText = (text) => splitNarrationHighlights(text, destinations || []).map((part, index) => {
     if (part.kind === 'text') return part.text;
@@ -1300,7 +1301,8 @@ export default function PlayScreen({
                 {isQuestLogOpen && (
                   <div className="p-3 space-y-4 bg-slate-950/40 text-2xs leading-normal">
                     
-                    {/* Objectives (sanitized so GM pacing rules / tags never leak) */}
+                    {/* Legacy Objectives (shown only for adventures without spoiler-free Quest Progress steps) */}
+                    {(!activeAdventure.questSteps || activeAdventure.questSteps.length === 0) && (
                     <div className="space-y-1.5">
                       <h5 className="text-3xs uppercase tracking-wider text-amber-500/80 font-bold font-serif">Objectives</h5>
                       <ul className="space-y-1 text-slate-355 font-medium">
@@ -1315,6 +1317,7 @@ export default function PlayScreen({
                           ))}
                       </ul>
                     </div>
+                    )}
 
                     {/* Discoveries: what each item found this adventure is for (utils/discoveries.js) */}
                     {(character.progression?.discoveries?.[activeAdventureId] || []).length > 0 && (
@@ -1380,7 +1383,9 @@ export default function PlayScreen({
                       <div className="space-y-1.5 pt-3 border-t border-slate-900">
                         <h5 className="text-3xs uppercase tracking-wider text-amber-500/80 font-bold font-serif">Locations</h5>
                         <div className="flex flex-wrap gap-1.5">
-                          {activeAdventure.settings.map((loc, idx) => (
+                          {activeAdventure.settings
+                            .filter((loc) => !isSecretRoomHidden(activeAdventure, loc, character.progression))
+                            .map((loc, idx) => (
                             <span
                               key={idx}
                               className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-350 text-3xs font-semibold"
@@ -2598,14 +2603,23 @@ export default function PlayScreen({
             {/* Expandable Area / Dungeon Mini-Map (toggled from Scene Strip above) */}
             {isAreaMapOpen && activeAdventure?.settings?.length > 1 && activeRoom && (() => {
               const visited = new Set(visitedRooms[activeAdventureId] || [activeRoom]);
-              const exits = activeAdventure.settingConnections?.[activeRoom] || [];
+              const exits = (activeAdventure.settingConnections?.[activeRoom] || []).filter(
+                (r) => !isSecretRoomHidden(activeAdventure, r, character.progression)
+              );
+              const unlockedExits = exits.filter(
+                (r) => !isRoomLocked(activeAdventure, r, character.progression)
+              );
+              const visibleRooms = activeAdventure.settings.filter(
+                (r) => !isSecretRoomHidden(activeAdventure, r, character.progression)
+              );
               return (
                 <div className="rounded border border-slate-850 bg-slate-900/60 px-3 py-2 mb-1 space-y-1.5 animate-fadeIn">
                   <div className="flex flex-wrap gap-1.5">
-                    {activeAdventure.settings.map((room) => {
+                    {visibleRooms.map((room) => {
                       const isHere = room === activeRoom;
                       const isAdjacent = exits.includes(room);
                       const isSeen = visited.has(room);
+                      const isSecret = isSecretRoom(activeAdventure, room);
                       if (isAdjacent) {
                         const locked = isRoomLocked(activeAdventure, room, character.progression);
                         if (locked) {
@@ -2629,9 +2643,13 @@ export default function PlayScreen({
                               onSendAction(`Move to ${room}`, null, 'novice', 0);
                             }}
                             title={activeEnemy ? 'Resolve combat before moving' : `Travel to ${room}`}
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/50 text-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                            className={`px-2 py-0.5 rounded text-[10px] font-semibold border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
+                              isSecret
+                                ? 'bg-amber-950/60 hover:bg-amber-900/70 border-amber-400/70 text-amber-200'
+                                : 'bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/50 text-emerald-200'
+                            }`}
                           >
-                            → {room}
+                            {isSecret ? '✦ ' : '→ '}{room}
                           </button>
                         );
                       }
@@ -2641,19 +2659,21 @@ export default function PlayScreen({
                           className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
                             isHere
                               ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                              : isSecret
+                              ? 'bg-amber-950/40 border-amber-500/40 text-amber-300'
                               : isSeen
                               ? 'bg-slate-900 border-slate-700 text-slate-300'
                               : 'bg-slate-950/60 border-slate-850 text-slate-500'
                           }`}
                         >
-                          {isHere ? '📍 ' : isSeen ? '✓ ' : '? '}{room}
+                          {isHere ? '📍 ' : isSecret ? '✦ ' : isSeen ? '✓ ' : '? '}{room}
                         </span>
                       );
                     })}
                   </div>
-                  {exits.length > 0 && (
+                  {unlockedExits.length > 0 && (
                     <p className="text-[10px] text-slate-400">
-                      Click a green exit to travel: <span className="text-emerald-300 font-medium">{exits.join(' · ')}</span>
+                      Click a green exit to travel: <span className="text-emerald-300 font-medium">{unlockedExits.join(' · ')}</span>
                     </p>
                   )}
                 </div>
@@ -4229,7 +4249,7 @@ export default function PlayScreen({
                       <span>Player Roll:</span>
                       <span className="font-bold text-amber-300">
                         {entry.playerTotal}
-                        <span className="font-normal text-slate-500 ml-1">
+                        <span className="font-normal text-slate-500 ml-1 capitalize">
                           ({entry.primaryAttr} {entry.primaryRoll} + {entry.secondaryAttr} {entry.secondaryRoll} + Skill {entry.skillRoll}{entry.roleplayModifier ? ` + Mod ${entry.roleplayModifier > 0 ? '+' : ''}${entry.roleplayModifier}` : ''})
                         </span>
                       </span>

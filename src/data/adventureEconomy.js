@@ -58,7 +58,7 @@ export const ADVENTURE_ECONOMY_METADATA = {
           sell('Torch', 1, 12),
           sell('Tinderbox', 30, 3),
           sell('Holy Water', 100, 2),
-          sell('Everwarm Elixir', 100, 1),
+          sell('Poultice', 50, 3),
         ],
         buys: ['provisions', 'healing', 'documents'],
         buyRate: 0.5,
