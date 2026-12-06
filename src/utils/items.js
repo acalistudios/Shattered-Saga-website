@@ -17,6 +17,7 @@ export const ITEMS_DATABASE = {
   // Weapons & Shields (Slots: hand_left, hand_right, hip_left_sheathed, hip_right_sheathed)
   'Aether-Wrench': { weight: 3.0, volume: 2.0, slot: 'hand', subslot: 'medium', properties: '+1 Coordination rolls, bypass mechanical checks' },
   '+1 Dagger (Voss Crest)': { weight: 1.5, volume: 1.0, slot: 'hand', subslot: 'small', properties: '+1 Light Weapon. Fire affinity: light a normal flame once per rest/day.' },
+  'Redvein-Tempered Shiv +1': { weight: 1.0, volume: 0.6, slot: 'hand', subslot: 'small', properties: '+1 One-Handed Weapons, 1d4+1 piercing. Forged from scrap mine steel and Redvein dust; hums faintly near cursed ore.' },
   '+1 Shield (Voss Crest)': { weight: 6.0, volume: 4.0, slot: 'hand', subslot: 'large', properties: '+1 Blocking, soak 1d6 + 1. Aether affinity: reveal alignment, curse, undead taint, or possession once per rest/day.' },
   'Glass Thorn Dagger': { weight: 1.5, volume: 1.0, slot: 'hand', subslot: 'small', properties: '+1 Light Weapon, 1d4 piercing. On hit, 50% poison chance; poisoned enemy has a 25% chance to miss its next attack. Water affinity raises the poison chance to 75%.' },
   'Black-Crown Longbow': { weight: 3.5, volume: 3.0, slot: 'hand', subslot: 'large', properties: '+1 ranged combat, +1 damage, requires arrows. Fire affinity adds +2 fire damage once per 8 hours.' },

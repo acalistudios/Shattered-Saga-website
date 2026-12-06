@@ -85,7 +85,7 @@ const BASE_ADVENTURES_LIST = [
         name: 'The Granite Matron',
         portrait: { id: 'the_granite_matron', room: 'Granite Burden Hall' },
         role: 'Earth Trial Guardian',
-        desc: 'A stone giantess who asks what the player will carry and whom they will shield.',
+        desc: 'A stone giantess who asks what a challenger will carry and whom they will shield.',
         stats: {
           HP: 34,
           attributes: { Power: 6, Coordination: 2, Vigor: 6, Willpower: 4, Intellect: 3, Charisma: 2, Attunement: 2, Empathy: 3 },
@@ -100,7 +100,7 @@ const BASE_ADVENTURES_LIST = [
         name: 'The Mirror of Affinity',
         portrait: { id: 'the_mirror_of_affinity', room: 'Mirror of Affinity' },
         role: 'Final Trial',
-        desc: 'A faceless reflection of the player, carrying their chosen element and their worst reason for wanting power.',
+        desc: 'A faceless reflection of the challenger, carrying their chosen element and their worst reason for wanting power.',
         stats: {
           HP: 30,
           attributes: { Power: 4, Coordination: 4, Vigor: 4, Willpower: 5, Intellect: 4, Charisma: 4, Attunement: 5, Empathy: 3 },
@@ -167,6 +167,40 @@ const BASE_ADVENTURES_LIST = [
       'Learn the truth of Aldric Voss, the bound priest, the cult seal, and Malachar\'s imprisonment.',
       'Resolve Malachar by re-binding, banishing, destroying, bargaining with, or fleeing from the demon.'
     ],
+    questSteps: [
+      { id: 'ashveil_investigate_village', title: 'Investigate the Village Trouble', summary: 'Speak with Ashveil villagers to learn what happened and prepare for the hill.' },
+      { id: 'ashveil_breach_keep', title: 'Cross the Graveyard & Enter the Keep', summary: 'Navigate the Yew Graveyard and reach the Great Hall of Ashveil Keep.' },
+      { id: 'ashveil_uncover_secret', title: 'Uncover the Keep\'s Secret', summary: 'Investigate the Lord\'s Study or Chapel to learn how the binding seal and Voss oath work.' },
+      { id: 'ashveil_reach_sublevel', title: 'Unlock & Descend to the Prison Sub-Level', summary: 'Open the warded descent below the keep and confront or parley with Aldric Voss.' },
+      { id: 'ashveil_finale', title: 'Free the Children & Resolve the Binding', summary: 'Rescue Oswin, Tam, and Lira and decide the fate of Malachar.' },
+    ],
+    roomLocks: {
+      "Lord's Study": { reason: 'Heavy blackwood door with a rusted Voss crest lock — requires lockpicking, a key, or forcing entry.' },
+      'Prison Sub-Level': { reason: 'Barred iron grate and warded stone descent — requires Vance\'s keystone, an altar passage clue, or breaking the ward.' },
+    },
+    sideQuests: [
+      {
+        id: 'consecrate_yew_graves',
+        title: 'Consecrate the Disturbed Graves',
+        hint: 'In Yew Graveyard, examine the disturbed village tombs and offer a prayer, ward, or burial rite.',
+        rewardText: '+1 gp 5 sp, +2 Morality, and wards off a shadow ambush on the graveyard road.',
+        reward: { coinCp: 150, morality: 2, climaxNote: 'The consecrated graveyard wards keep stray shadow hounds from ambushing you on the hill.' },
+      },
+      {
+        id: 'restore_aldric_honor',
+        title: 'Restore Lord Aldric\'s Honor',
+        hint: 'Recover Aldric\'s signet ring or journal in the Lord\'s Study and honour his true oath at the Chapel altar.',
+        rewardText: '+2 Morality & Aldric Voss lends his spectral shield in the finale.',
+        reward: { morality: 2, climaxNote: 'Lord Aldric Voss recognises his honoured oath and stands with you to shield the children against Malachar.' },
+      },
+      {
+        id: 'soothe_trapped_children',
+        title: 'Soothe & Tend the Trapped Children',
+        hint: 'In the Prison Sub-Level, talk with, comfort, or heal Oswin, Tam, and Lira while figuring out how to break the chalk circles.',
+        rewardText: '+2 Morality & weakens Malachar\'s grip on the ritual circles.',
+        reward: { morality: 2, climaxNote: 'Calmed and steadied, Oswin, Tam, and Lira resist Malachar\'s whispers, weakening the demon\'s hold on the ritual.' },
+      },
+    ],
     backstory: 'Ashveil Keep is the first tale most travelers hear when they reach Ashveil Village: a black-walled ruin on the hill, a cruel Lord Aldric Voss, and an old legend that he bound a priest beneath the keep to secure forbidden power. For generations the story was only a warning told to children, but in recent weeks the stones have begun to groan at night, animals wander toward the hill and do not return, and children wake from dreams of a silver voice calling their names. Rumors also speak of a goblin war band hiding near the ruins, though the villagers disagree on whether the goblins serve the haunting or fear it. When Tam, Lira, and Oswin vanish at dawn, the desperate village looks for anyone brave enough to climb the hill.',
     npcs: [
       {
@@ -187,7 +221,7 @@ const BASE_ADVENTURES_LIST = [
       {
         name: 'Martha',
         role: 'Provisioner',
-        desc: 'Frantic widow whose nephew Oswin is one of the missing children. On first meeting, she immediately explains what has happened—three village children vanished toward Ashveil Keep two nights ago, strange whispers drift down from the hill, and the village is terrified—before warning the player: "Don\'t hike up that hill without speaking to Vance at the forge first! He served the old watch and knows what cold iron can and cannot touch."',
+        desc: 'Frantic widow whose nephew Oswin is one of the missing children. On first meeting, she explains what has happened—three village children vanished toward Ashveil Keep two nights ago, strange whispers drift down from the hill, and the village is terrified—before warning travelers: "Don\'t hike up that hill without speaking to Vance at the forge first! He served the old watch and knows what cold iron can and cannot touch."',
         stats: {
           HP: 12,
           attributes: { Power: 1, Coordination: 2, Vigor: 1, Willpower: 3, Intellect: 3, Charisma: 3, Attunement: 1, Empathy: 4 },
@@ -329,13 +363,48 @@ const BASE_ADVENTURES_LIST = [
       'Obtain Threx\'s Ledger and Threx\'s Sealed Letter as evidence.',
       'Decide the fate of the prisoners, the mine, Threx, and the Flare supply.'
     ],
+    questSteps: [
+      { id: 'saltblood_escape_cage', title: 'Break Out of the Intake Cage', summary: 'Slip your restraints or cage bars and get past the surface guard room.' },
+      { id: 'saltblood_barracks_plan', title: 'Gather Intel in the Prisoner Barracks', summary: 'Speak with Sera, Bram, Mirra, or Kael to learn patrol routes and where confiscated gear is held.' },
+      { id: 'saltblood_breach_processing', title: 'Breach the Processing Hall', summary: 'Get past the barred guard checkpoint and ore crushers by stealth, combat, or diversion.' },
+      { id: 'saltblood_strike_or_reclaim', title: 'Reclaim Gear or Strike the Deep Vein', summary: 'Raid the Supply Depot for your belongings and/or disrupt the Redvein operation.' },
+      { id: 'saltblood_confront_threx', title: 'Confront Overseer Threx & Escape', summary: 'Topple Threx or lead the prisoner breakout back to the surface.' },
+    ],
+    roomLocks: {
+      'Processing Hall': { reason: 'Barred guard checkpoint between the barracks and ore crushers — requires guard keys, a diversion, or overpowering the sentry.' },
+      'Supply Depot': { reason: 'Iron-bound quartermaster door — requires the red-striped key, lockpicking, or Kael\'s back-vent route.' },
+      "Threx's Office": { reason: 'Reinforced overseer door guarded by Threx\'s loyalists — requires clearing the checkpoint, a disguise, or a miner diversion.' },
+    },
+    sideQuests: [
+      {
+        id: 'craft_redvein_shiv',
+        title: 'Forge a Redvein-Tempered Shiv',
+        hint: 'Scavenge scrap steel and Redvein grit in the Barracks or Processing Hall to craft an improvised enchanted knife.',
+        rewardText: 'Redvein-Tempered Shiv +1 (+1 One-Handed Weapons, 1d4+1 piercing).',
+        reward: { item: 'Redvein-Tempered Shiv +1' },
+      },
+      {
+        id: 'tend_dust_sick_miners',
+        title: 'Tend the Dust-Sick Miners',
+        hint: 'Help Mirra treat poisoned prisoners in the Prisoner Barracks via Healing, Herbalism, or Alchemy.',
+        rewardText: '+2 Morality & miners share guard shift timings to ease stealth/ambushes.',
+        reward: { morality: 2, climaxNote: 'Grateful miners share exact guard shift gaps, granting an advantage when sneaking or ambushing Threx\'s men.' },
+      },
+      {
+        id: 'crack_threx_ledger',
+        title: 'Uncover Threx\'s Smuggling Ledger',
+        hint: 'Break into Threx\'s locked strongbox in Threx\'s Office to expose his buyers and hidden payroll.',
+        rewardText: '+3 gp & extra leverage to turn mine guards against Threx.',
+        reward: { coinCp: 300, climaxNote: 'Threx\'s smuggling ledger proves he skims guard pay, making waverers ready to stand down or turn on him.' },
+      },
+    ],
     backstory: 'The Saltblood Mines are known in tavern rumors as a place where debtors vanish, red dust stains the river, and rough men pay too much for silence. Travelers whisper that Redvein ore can be refined into Flare, a stimulant that lends desperate strength before burning out the body, while darker rumors hint at something far worse hidden beneath Threx\'s smuggling ledgers. Fragments of the story drift through roadside taverns and caravan camps, but the full details are only known to those inside the mine.',
     npcs: [
       {
         name: 'Sera',
         portrait: { id: 'sera', room: 'Prisoner Barracks' },
         role: 'Former Guard Captain',
-        desc: 'A captured guard captain nursing an injury, looking for a real escape plan. Knows the guards lock prisoners\' weapons and packs in the Supply Depot, and will urge the player not to flee without them: anything left there is sold off for good.',
+        desc: 'A captured guard captain nursing an injury, looking for a real escape plan. Knows the guards lock prisoners\' weapons and packs in the Supply Depot, and urges escapees not to flee without them: anything left there is sold off for good.',
         stats: {
           HP: 11,
           attributes: { Power: 4, Coordination: 3, Vigor: 3, Willpower: 4, Intellect: 2, Charisma: 3, Attunement: 1, Empathy: 2 },

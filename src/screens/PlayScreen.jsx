@@ -28,6 +28,7 @@ import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePla
 import { getToken } from '../utils/authApi';
 import { skillRankCost } from '../data/progressionRewards';
 import { getCompanionById, getCompanionsForAdventure } from '../data/companions';
+import { getQuestStepProgress, isRoomLocked, getRoomLockReason } from '../utils/adventureDepth';
 import { getActiveKeystoneResonances } from '../data/keystoneShards';
 import CampfireModal from '../components/CampfireModal';
 import { getPatrolChoices } from '../utils/patrolEngine';
@@ -1391,6 +1392,53 @@ export default function PlayScreen({
                       </div>
                     )}
 
+                    {/* Ordered Main Quest Steps & Completed Optional Side Quests (spoiler-free) */}
+                    {activeAdventure?.questSteps?.length > 0 && (() => {
+                      const prog = getQuestStepProgress(activeAdventure, character.progression);
+                      return (
+                        <div className="space-y-1.5 pt-3 border-t border-slate-900">
+                          <h5 className="text-3xs uppercase tracking-wider text-amber-500/80 font-bold font-serif">
+                            Quest Progress ({prog.completed.length}/{prog.total})
+                          </h5>
+                          <ul className="space-y-1 text-slate-355 font-medium text-3xs">
+                            {prog.completed.map((step) => (
+                              <li key={step.id} className="flex items-start gap-1.5 text-emerald-400/80 line-through">
+                                <span>✓</span>
+                                <span>{step.title}</span>
+                              </li>
+                            ))}
+                            {prog.active && (
+                              <li className="flex items-start gap-1.5 text-amber-300 font-bold">
+                                <span>▸</span>
+                                <span>{prog.active.title}</span>
+                              </li>
+                            )}
+                          </ul>
+                        </div>
+                      );
+                    })()}
+
+                    {activeAdventure?.sideQuests?.length > 0 && (() => {
+                      const doneIds = new Set(character.progression?.completedSideQuests?.[activeAdventure.id] || []);
+                      const doneList = activeAdventure.sideQuests.filter(q => doneIds.has(q.id));
+                      if (doneList.length === 0) return null;
+                      return (
+                        <div className="space-y-1 pt-2 border-t border-slate-900">
+                          <h5 className="text-3xs uppercase tracking-wider text-sky-400/90 font-bold font-serif">
+                            ✨ Side Quests Completed ({doneList.length}/{activeAdventure.sideQuests.length})
+                          </h5>
+                          <ul className="space-y-1 text-sky-200/90 text-3xs">
+                            {doneList.map(q => (
+                              <li key={q.id} className="flex items-start gap-1.5">
+                                <span>★</span>
+                                <span>{q.title}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })()}
+
                     {/* Active Quests */}
                     {character.active_quests && character.active_quests.length > 0 && (
                       <div className="space-y-1.5 pt-3 border-t border-slate-900">
@@ -2559,6 +2607,18 @@ export default function PlayScreen({
                       const isAdjacent = exits.includes(room);
                       const isSeen = visited.has(room);
                       if (isAdjacent) {
+                        const locked = isRoomLocked(activeAdventure, room, character.progression);
+                        if (locked) {
+                          return (
+                            <span
+                              key={room}
+                              title={getRoomLockReason(activeAdventure, room)}
+                              className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-slate-900/90 border-amber-500/30 text-amber-300/75 cursor-not-allowed"
+                            >
+                              🔒 {room}
+                            </span>
+                          );
+                        }
                         return (
                           <button
                             key={room}

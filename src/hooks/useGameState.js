@@ -85,6 +85,13 @@ import { getCompanionById, getCompanionsForAdventure, getCompanionRollAssist } f
 import { applyCompanionCampfireDuty } from '../data/campfireInterludes';
 import { getKeystoneStatModifiers } from '../data/keystoneShards';
 import { detectArtMoments, markArtSeen } from '../utils/artMoments';
+import {
+  getQuestStepProgress,
+  applyQuestStepCompletion,
+  isRoomLocked,
+  unlockAdventureRoom,
+  applySideQuestCompletion,
+} from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
 
 function addCopperToCurrency(currency = {}, amountCp = 0) {
@@ -2770,6 +2777,28 @@ Completed Quests:
 ${(character.completed_quests || []).map(q => `- ${q}`).join('\n')}
 
 GM Pacing & Storytelling Rules:
+- 3-ACT TABLETOP PACING (45–75 TURNS): Pace this adventure like a rich 1.5–2.5 hour tabletop module (roughly 45–50 turns for the main quest, up to ~75 turns if the player explores optional side quests). Never rush the player straight from arrival to the finale in 10 turns:
+  * Act 1 (Setup & Investigation): Deepen NPC conversations, local atmosphere, and preparation.
+  * Act 2 (Exploration, Locks, Fights, Traps, Puzzles & Optional Side Quests): Include at least 1–2 genuine tactical combat encounters ([combat_start] / [enemy_attack]), locked doors/barriers that require keys/clues/cleverness before emitting [unlock_room: Exact Room Name], multi-room clues/traps, and naturally foreshadowed optional Side Quests.
+  * Act 3 (Multi-Beat Climax & Epilogue): Only enter the finale once the earlier main quest steps are resolved; weave in any earned Side Quest boons; finish with a vivid 2–3 paragraph epilogue.
+- COMPANION & FACTION CONSISTENCY: NPCs and patrols of a companion's faction/people MUST recognize them. If the player travels with Skritt the Goblin Scout, goblin scouts/patrols will NOT attack on sight—they parley, stand down, share rumors, or even aid the party unless provoked. Likewise, Saltblood miners rally more readily with Kaelen Iron-Breaker, Abbey novices trust Sister Maren, and beasts respond to Silas.
+${(() => {
+  const parts = [];
+  if (activeAdventure?.questSteps?.length) {
+    const prog = getQuestStepProgress(activeAdventure, character.progression);
+    parts.push(`[MAIN QUEST STEPS — emit [quest_step_complete: id] as each step is genuinely achieved]\n${activeAdventure.questSteps.map(s => `- ${s.id}: ${s.title} (${prog.completed.some(c => c.id === s.id) ? 'DONE' : prog.active?.id === s.id ? 'CURRENT STEP' : 'UPCOMING — do not spoil'}) — ${s.summary}`).join('\n')}`);
+  }
+  if (activeAdventure?.roomLocks) {
+    const lockLines = Object.entries(activeAdventure.roomLocks).map(([r, cfg]) => `- ${r}: ${isRoomLocked(activeAdventure, r, character.progression) ? `LOCKED (${cfg.reason}) — emit [unlock_room: ${r}] once opened` : 'UNLOCKED'}`);
+    parts.push(`[ROOM LOCKS]\n${lockLines.join('\n')}`);
+  }
+  if (activeAdventure?.sideQuests?.length) {
+    const doneSq = new Set(character.progression?.completedSideQuests?.[activeAdventureId] || []);
+    const boons = character.progression?.sideQuestBoons?.[activeAdventureId] || [];
+    parts.push(`[OPTIONAL SIDE QUESTS — foreshadow organically, never spoil upfront; emit [side_quest_complete: id] once earned]\n${activeAdventure.sideQuests.map(q => `- ${q.id}: ${q.title} (${doneSq.has(q.id) ? 'COMPLETED' : 'AVAILABLE'}) — ${q.hint}`).join('\n')}${boons.length ? `\nActive Side Quest Boons earned by player: ${boons.join('; ')}` : ''}`);
+  }
+  return parts.length ? parts.join('\n\n') : '';
+})()}
 - UNFOLDING STORY & FIRST NPC CONVERSATION (ALL ADVENTURES): Treat every adventure as a living story that unfolds through real conversation and discovery. On the player's first conversation with ANY local NPC in the starting area, vividly describe the NPC's posture, expression, and voice, have them share the local crisis and stakes in-character, and ask for the player's help or offer a concrete lead. NEVER act like a vending machine: do NOT hand over key quest items, relics, or protective gear (e.g., Vance's keystone, keys, or charms) on a single casual question—require genuine back-and-forth dialogue, learning the stakes, or agreeing to help before an NPC entrusts something vital.
 - CLEAR NPC INTRODUCTIONS BEFORE RECRUITMENT: Whenever the player enters a room containing an unmet story NPC or recruitable companion (such as Skritt, Kaelen, Silas, Sister Maren, Cogtail, or any local NPC), ALWAYS introduce them clearly first—describe where they are, what they look like, and what they are doing, and give them an opening line or reaction. NEVER jump straight to recruiting a companion without description and dialogue, and NEVER emit [recruit_companion: ...] on the turn the player merely enters a room or while the companion is still physically locked in a separate cell/cage or trapped. Emit [recruit_companion: id] ONLY after the player has interacted with, physically freed, helped, or persuaded them.
 - ACTIVE COMPANIONS & IN-CHARACTER HINTS: When the player has an active companion, weave them consistently into scenes across the entire adventure—have them scout ahead, react to NPCs, and proactively chime in with concrete in-character hints and observations (e.g., pointing out a strange draft, chipped mortar on an altar, patrol timing, or a suspicious tell) that nudge the player toward hidden clues or clever tactics without spoiling the whole mystery.${(() => {
@@ -3252,6 +3281,18 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         .map(m => m[1].trim().toLowerCase())
         .filter(id => knownOutcomeIds.has(id));
       cleanedText = cleanedText.replace(objectiveRegex, '').trim();
+
+      const questStepRegex = /\[quest_step_complete:\s*([a-z0-9_-]+)\]/gi;
+      const questStepMatches = [...cleanedText.matchAll(questStepRegex)].map(m => m[1].trim().toLowerCase());
+      cleanedText = cleanedText.replace(questStepRegex, '').trim();
+
+      const sideQuestRegex = /\[side_quest_complete:\s*([a-z0-9_-]+)\]/gi;
+      const sideQuestMatches = [...cleanedText.matchAll(sideQuestRegex)].map(m => m[1].trim().toLowerCase());
+      cleanedText = cleanedText.replace(sideQuestRegex, '').trim();
+
+      const unlockRoomRegex = /\[unlock_room:\s*([^\]]+)\]/gi;
+      const unlockRoomMatches = [...cleanedText.matchAll(unlockRoomRegex)].map(m => m[1].trim());
+      cleanedText = cleanedText.replace(unlockRoomRegex, '').trim();
 
       const endingRegex = /\[ending_selected:\s*([a-z0-9_-]+)\]/gi;
       const endingMatches = [...cleanedText.matchAll(endingRegex)]
@@ -4017,6 +4058,43 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             }
             return changed ? { ...prev, progression: nextProg } : prev;
           });
+        }
+      }
+
+      // Apply Main Quest Steps, Optional Side Quests, and Room Unlocks (engine-validated)
+      const roomsToUnlock = [...unlockRoomMatches, ...(newLocation ? [newLocation] : [])];
+      if (activeAdventure && (questStepMatches.length > 0 || sideQuestMatches.length > 0 || roomsToUnlock.length > 0)) {
+        const newlyCompletedSideQuests = [];
+        const newlyUnlockedRooms = [];
+        setCharacter(prev => {
+          let nextChar = prev;
+          for (const stepId of questStepMatches) {
+            const res = applyQuestStepCompletion(nextChar, activeAdventure, stepId);
+            if (res.newlyCompleted) nextChar = res.character;
+          }
+          for (const sqId of sideQuestMatches) {
+            const res = applySideQuestCompletion(nextChar, activeAdventure, sqId);
+            if (res.newlyCompleted) {
+              nextChar = res.character;
+              newlyCompletedSideQuests.push(res.sideQuest);
+            }
+          }
+          for (const roomName of roomsToUnlock) {
+            const res = unlockAdventureRoom(nextChar, activeAdventure, roomName);
+            if (res.newlyUnlocked) {
+              nextChar = res.character;
+              if (unlockRoomMatches.some(r => r.toLowerCase() === roomName.toLowerCase())) {
+                newlyUnlockedRooms.push(res.room);
+              }
+            }
+          }
+          return nextChar;
+        });
+        if (newlyUnlockedRooms.length > 0) {
+          cleanedText += `\n\n*Unlocked passage: ${newlyUnlockedRooms.join(', ')}.*`;
+        }
+        for (const sq of newlyCompletedSideQuests) {
+          cleanedText += `\n\n*Side Quest Complete — ${sq.title}: ${sq.rewardText}*`;
         }
       }
 
