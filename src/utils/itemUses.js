@@ -54,6 +54,7 @@ export const isMajorPotion = (itemName) => /major potion|major elixir|greater he
 export const HEALING_TEXT = {
   bandage: 'Use: 1 HP and stops bleeding.',
   herbs: 'Use: heals your Vigor die + Healing ranks + 1d6 HP.',
+  poultice: 'Use: medicinal compress that heals your Vigor die + Healing ranks + 1d6 HP and stops bleeding.',
   satchel: "Use: heals your Vigor die + Healing ranks + 2d6 HP, stops bleeding and clears conditions.",
   minor: 'Drink: heals 2d6+2 HP and stops bleeding.',
   holyWater: 'Drink: heals 1d6 HP, stops bleeding and clears conditions. Or throw it (Throw panel): 2d6 against undead, demons and spirits, and a hit weakens an incorporeal foe.',
@@ -79,7 +80,8 @@ export function describeItemUse(itemName) {
   if (/holy water/.test(n)) return HEALING_TEXT.holyWater;
   if (/bandage/.test(n)) return HEALING_TEXT.bandage;
   if (/healer's (kit|satchel)/.test(n)) return HEALING_TEXT.satchel;
-  if (/healing herb|poultice/.test(n)) return HEALING_TEXT.herbs;
+  if (/poultice/.test(n)) return HEALING_TEXT.poultice;
+  if (/healing herb/.test(n)) return HEALING_TEXT.herbs;
   if (/^crafting tools\b/.test(n)) return 'Carried: +1 to Crafting checks.';
   if (/^smithing tools\b/.test(n)) return 'Carried: +1 to Smithing checks; with Smithing 3, lets you forge plate armour yourself at a smith\'s forge.';
   if (/fine clothing|silk robes/.test(n)) return 'Carried: +1 to Negotiation, Deception and Performance checks.';

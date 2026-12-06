@@ -60,16 +60,17 @@ function renderMessageContent(content, destinations = null) {
   if (!content || typeof content !== 'string') return <span>{content}</span>;
 
   // Music cues ([tension], [hazard], [stealth_start]) and internal engine directives
-  // ([Coin Found: ...], [Persistence: ...], [<Companion> assist: ...]) stay in stored
-  // history for the AI/audio/dice engine, but are not for the reader.
+  // stay in stored history for the AI/audio/dice engine, but are not shown raw to the reader.
   content = content
-    .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start)\s*\]/gi, '')
-    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence)\s*:[^\]]*\]/gi, '')
+    .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start|combat_end)\s*\]/gi, '')
+    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat)\s*:[^\]]*\]/gi, '')
     .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '');
   const trimmed = content.trim();
-  const renderText = (text) => splitNarrationHighlights(text, destinations || []).map((part, index) => part.kind === 'text'
-    ? part.text
-    : <strong key={index} className={`narration-${part.kind}`}>{part.text}</strong>);
+  const renderText = (text) => splitNarrationHighlights(text, destinations || []).map((part, index) => {
+    if (part.kind === 'text') return part.text;
+    if (part.kind === 'italic') return <em key={index} className="narration-italic">{part.text}</em>;
+    return <strong key={index} className={`narration-${part.kind}`}>{part.text}</strong>;
+  });
   if (trimmed.startsWith('[OOC:') && trimmed.endsWith(']')) {
     const oocBody = trimmed.replace(/^\[OOC:\s*/i, '').replace(/\]$/, '').trim();
     return (
@@ -400,6 +401,29 @@ export default function PlayScreen({
       }
     }
 
+    // Pre-combat spell / healing prayer auto-focus so free-text prayers and smites roll & spend SP cleanly
+    let effectiveSkill = skillFocus || null;
+    let effectiveDifficulty = difficulty;
+    let effectiveSp = spSpend;
+    if (!effectiveSkill && inputMode !== 'ooc') {
+      if (/\b(heal|healing\s*prayer|cure\s*bleed|lay\s*on\s*hands|mend\s*wound|close\s*(?:my|the)?\s*(?:bleeding\s*)?wound)\b/i.test(sanitizedInput)) {
+        if ((character.stats?.divineSP || 0) > 0 && (character.skills?.divine_manifestation || 0) > 0) {
+          effectiveSkill = 'divine_manifestation';
+          effectiveDifficulty = 'novice';
+          effectiveSp = 1;
+        } else if ((character.skills?.healing || 0) > 0) {
+          effectiveSkill = 'healing';
+          effectiveDifficulty = 'novice';
+        }
+      } else if (!activeEnemy && /\b(divine\s*smite|holy\s*smite|divine\s*attack|smite)\b/i.test(sanitizedInput)) {
+        if ((character.stats?.divineSP || 0) > 0 && (character.skills?.divine_manifestation || 0) > 0) {
+          effectiveSkill = 'divine_manifestation';
+          effectiveDifficulty = 'novice';
+          effectiveSp = 1;
+        }
+      }
+    }
+
     let formattedText = sanitizedInput;
     if (inputMode === 'say') {
       if (!formattedText.startsWith('"') && !formattedText.startsWith('“')) {
@@ -414,9 +438,9 @@ export default function PlayScreen({
     // Call state sender passing the text, key, sandbox, and the skill focus + difficulty
     onSendAction(
       formattedText,
-      skillFocus || null,
-      difficulty,
-      spSpend
+      effectiveSkill,
+      effectiveDifficulty,
+      effectiveSp
     );
     
     setInputText('');
@@ -1400,7 +1424,7 @@ export default function PlayScreen({
                                   <span>{comp.name}</span>
                                 </div>
                                 <span className="text-5xs text-slate-400 pl-4">
-                                  {comp.role} (+{comp.assistBonus || 1} to {comp.skills.join(', ')})
+                                  {comp.role} (+{comp.assistBonus || 1} all · +1d2 {comp.skills.map(getSkillLabel).join(', ')})
                                 </span>
                               </li>
                             );
@@ -2023,8 +2047,8 @@ export default function PlayScreen({
             </div>
           )}
 
-          {/* Suggested Actions rendered at the bottom of the scrollable story feed so the narrative gets ~75% of the viewport */}
-          {!isLoading && !arenaOver && !patrolOver && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && (activeRoomImage || activeRoomChoices.length > 0) && (
+          {/* Suggested Actions rendered at the bottom of the scrollable story feed (hidden during active combat) */}
+          {!isLoading && !activeEnemy && !arenaOver && !patrolOver && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && (activeRoomImage || activeRoomChoices.length > 0) && (
             <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mt-2">
               {activeRoomImage && !history.some((m) => m.imageUrl || m.art?.length) && (
                 <img
@@ -2371,7 +2395,7 @@ export default function PlayScreen({
                           key={id}
                           type="button"
                           disabled={isLoading}
-                          onClick={() => onSendAction(assistAction, comp.skills[0] || null, 'novice', 0)}
+                          onClick={() => onSendAction(assistAction, activeEnemy ? null : 'perception', 'novice', 0)}
                           title={`${comp.name} · +1 all checks · +1d2 ${comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}`}
                           className="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
                         >
@@ -2540,7 +2564,10 @@ export default function PlayScreen({
                             key={room}
                             type="button"
                             disabled={isLoading || !!activeEnemy}
-                            onClick={() => onSendAction(`Move to ${room}`, null, 'novice', 0)}
+                            onClick={() => {
+                              setIsAreaMapOpen(false);
+                              onSendAction(`Move to ${room}`, null, 'novice', 0);
+                            }}
                             title={activeEnemy ? 'Resolve combat before moving' : `Travel to ${room}`}
                             className="px-2 py-0.5 rounded text-[10px] font-semibold border bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/50 text-emerald-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                           >
@@ -4091,9 +4118,17 @@ export default function PlayScreen({
                     )}
                     {entry.type === 'skill_check' && (
                       <span className={`px-1.5 py-0.2 rounded text-4xs font-mono font-black uppercase ${
-                        entry.success ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                        entry.tie || entry.margin === 0
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          : entry.success
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                       }`}>
-                        {entry.success ? `SUCCESS (+${entry.margin})` : `FAILURE (${entry.margin})`}
+                        {entry.tie || entry.margin === 0
+                          ? 'STANDOFF (0)'
+                          : entry.success
+                          ? `SUCCESS (+${entry.margin})`
+                          : `FAILURE (${entry.margin})`}
                       </span>
                     )}
                     {entry.type === 'combat_attack' && (
@@ -4107,7 +4142,7 @@ export default function PlayScreen({
                       <span className={`px-1.5 py-0.2 rounded text-4xs font-mono font-black uppercase ${
                         entry.success ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                       }`}>
-                        {entry.success ? 'DEFENDED' : 'HIT'}
+                        {entry.success ? 'DEFENDED' : 'HIT TAKEN'}
                       </span>
                     )}
                     {entry.type === 'roleplay_modifier' && (

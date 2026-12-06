@@ -32,13 +32,14 @@ const ENGINE_TAG_RE = new RegExp(
 // appear in the Adventure Journal summary or recent turns.
 const MUSIC_CUE_TAG_RE = /\[\s*(?:tension|hazard|stealth_start)\s*\]/gi;
 
-// Engine-appended mechanical roll/clock/assist/coin notes attached to player turns
-// in history should not leak into Recent Chronicles, Journal summaries, or printed logs.
-const JOURNAL_META_TAG_RE = /\[\s*(?:Check|Notice|Coin Found|Persistence)\s*:[^\]]*\]|\[[^\]]+\bassist\s*:[^\]]*\]/gi;
+// Engine-appended mechanical roll/clock/assist/coin/bleeding/combat notes attached to
+// turns in history should not leak into Recent Chronicles, Journal summaries, or printed logs.
+const JOURNAL_META_TAG_RE = /\[\s*(?:Check|Notice|Coin Found|Persistence|Bleeding Tick|Bleeding check|Combat Action|Combat|Supply Depot|Defense Check)\s*:[^\]]*\]|\[[^\]]+\bassist\s*:[^\]]*\]/gi;
 
 // GM-only directives embedded inside adventure objectives or NPC notes must never
 // be shown raw in player-facing UI (Hero Quest Log / Region Map).
-const GM_DIRECTIVE_RE = /(?:^|\s)(?:PACING RULE|GM NOTE|GM RULE|SECRET|HIDDEN|DO NOT REVEAL|NEVER reveal)[^.\n]*\.?/gi;
+// Match whole sentences starting with a directive label rather than mid-sentence words like "secret" or "hidden".
+const GM_DIRECTIVE_RE = /(?:^|\s)(?:PACING RULE|GM NOTE|GM RULE|DO NOT REVEAL|NEVER reveal)\s*:?[^.\n]*\.?/gi;
 const GM_IF_PLAYER_RE = /(?:^|\s)If the player\b[^.\n]*\.?/gi;
 
 /**

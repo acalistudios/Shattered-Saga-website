@@ -118,7 +118,6 @@ export const ADVENTURE_ECONOMY_METADATA = {
           sell('Rope (50 ft)', 100, 3),
           sell('Torch', 1, 20),
           sell('Rations (5)', 25, 5),
-          sell('Boiling Sea Charter', 100, 1),
         ],
         buys: ['tools', 'weapons', 'crafting'],
         buyRate: 0.5,

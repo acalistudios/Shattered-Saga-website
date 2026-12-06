@@ -1290,6 +1290,27 @@ export default function useGameState() {
       gearList.push('Iron Greatsword');
     }
 
+    // Auto-equip starting backpack, primary weapon, and neck focus (e.g. Holy Emblem)
+    // so new heroes don't accidentally drop their weapon via Drop Pack.
+    const startingEquipment = {
+      head: null, neck: null, body: null, legs: null, feet: null, hands: null,
+      hand_right: null, hand_left: null, ring_left: null, ring_right: null,
+      backpack: null, hip_left: null, hip_right: null,
+      hip_left_sheathed: null, hip_right_sheathed: null,
+    };
+    for (const item of gearList) {
+      const det = getItemDetails(item);
+      if (det?.slot === 'backpack' && !startingEquipment.backpack) {
+        startingEquipment.backpack = item;
+      } else if (det?.slot === 'neck' && !startingEquipment.neck) {
+        startingEquipment.neck = item;
+      } else if (det?.slot === 'hand' && !startingEquipment.hand_right) {
+        startingEquipment.hand_right = item;
+      } else if (det?.slot === 'body' && !startingEquipment.body) {
+        startingEquipment.body = item;
+      }
+    }
+
     const startChar = {
       name,
       gender,
@@ -1303,6 +1324,7 @@ export default function useGameState() {
       vice,
       philosophy,
       personality,
+      equipment: startingEquipment,
       stats: {
         hp: startingHP,
         maxHp: startingHP,
@@ -2166,6 +2188,30 @@ export default function useGameState() {
           resistanceRoll: rollDetails.resistanceTotal
         });
 
+        // Mechanical healing payoff when a player casts a healing prayer or field-healing check
+        if (
+          rollDetails.success &&
+          ['divine_manifestation', 'healing'].includes(finalSkillFocusId) &&
+          /\b(heal|healing\s*prayer|cure\s*bleed|lay\s*on\s*hands|mend\s*wound|close\s*(?:my|the)?\s*(?:bleeding\s*)?wound)\b/i.test(actionText)
+        ) {
+          const healAmt = Math.max(2, rollDie(6) + Math.max(0, skillRanks));
+          setCharacter(prev => {
+            const curHp = prev.stats?.hp ?? 0;
+            const maxHp = prev.stats?.maxHp ?? curHp;
+            const nextHp = Math.min(maxHp, curHp + healAmt);
+            return {
+              ...prev,
+              stats: {
+                ...prev.stats,
+                hp: nextHp,
+                bleedTier: 0,
+                bleeding: 0,
+              },
+            };
+          });
+          rollDetails.text += ` [Healing Applied: +${healAmt} HP and bleeding stopped.]`;
+        }
+
         // Record in persistent Dice Roll Log
         recordDiceRoll({
           type: 'skill_check',
@@ -2725,7 +2771,7 @@ ${(character.completed_quests || []).map(q => `- ${q}`).join('\n')}
 
 GM Pacing & Storytelling Rules:
 - UNFOLDING STORY & FIRST NPC CONVERSATION (ALL ADVENTURES): Treat every adventure as a living story that unfolds through real conversation and discovery. On the player's first conversation with ANY local NPC in the starting area, vividly describe the NPC's posture, expression, and voice, have them share the local crisis and stakes in-character, and ask for the player's help or offer a concrete lead. NEVER act like a vending machine: do NOT hand over key quest items, relics, or protective gear (e.g., Vance's keystone, keys, or charms) on a single casual question—require genuine back-and-forth dialogue, learning the stakes, or agreeing to help before an NPC entrusts something vital.
-- CLEAR NPC INTRODUCTIONS BEFORE RECRUITMENT: Whenever the player enters a room containing an unmet story NPC or recruitable companion (such as Skritt, Kaelen, Silas, Sister Maren, Cogtail, or any local NPC), ALWAYS introduce them clearly first—describe where they are, what they look like, and what they are doing, and give them an opening line or reaction. NEVER jump straight to recruiting a companion without description and dialogue, and NEVER emit [recruit_companion: ...] on the turn the player merely enters a room. Emit [recruit_companion: id] ONLY after the player has interacted with, freed, helped, or persuaded them.
+- CLEAR NPC INTRODUCTIONS BEFORE RECRUITMENT: Whenever the player enters a room containing an unmet story NPC or recruitable companion (such as Skritt, Kaelen, Silas, Sister Maren, Cogtail, or any local NPC), ALWAYS introduce them clearly first—describe where they are, what they look like, and what they are doing, and give them an opening line or reaction. NEVER jump straight to recruiting a companion without description and dialogue, and NEVER emit [recruit_companion: ...] on the turn the player merely enters a room or while the companion is still physically locked in a separate cell/cage or trapped. Emit [recruit_companion: id] ONLY after the player has interacted with, physically freed, helped, or persuaded them.
 - ACTIVE COMPANIONS & IN-CHARACTER HINTS: When the player has an active companion, weave them consistently into scenes across the entire adventure—have them scout ahead, react to NPCs, and proactively chime in with concrete in-character hints and observations (e.g., pointing out a strange draft, chipped mortar on an altar, patrol timing, or a suspicious tell) that nudge the player toward hidden clues or clever tactics without spoiling the whole mystery.${(() => {
   const recruitable = activeAdventureId
     ? getCompanionsForAdventure(activeAdventureId).filter((c) => !(character.companions || []).some((a) => (a?.id || a) === c.id))
@@ -4632,6 +4678,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const rewardModel = getAdventureRewardModel(adventureId);
     const startLocation = adventure?.settings?.[0] || '';
     setCurrentLocation(startLocation);
+    if (!isFreeRoam) {
+      setDiceRollLog([]);
+      storage.remove(`slot_${activeSlotIndex}_dice_roll_log`);
+      hydratedDiceSlotsRef.current.clear();
+    }
 
     setCharacter(prev => {
       const { day: startDay, hour: startHour } = getAdventureStartClock(prev.stats, adventure);
@@ -4665,10 +4716,22 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // depot (utils/depotEngine.js). Free-roam returns are not captivity, so
       // they never strip again — previously revisiting Saltblood took everything.
       if (shouldConfiscateOnEntry(adventure, isFreeRoam)) {
-        const stashed = [
-          ...(prev.inventory || []),
-          ...Object.values(prev.equipment || {}).filter(Boolean)
-        ];
+        // Equipped items already live in `prev.inventory`. Count occurrences so we
+        // never duplicate equipped items while still preserving genuine multiples (e.g. 2 Daggers).
+        const invList = [...(prev.inventory || [])];
+        const invCounts = new Map();
+        invList.forEach(item => invCounts.set(item, (invCounts.get(item) || 0) + 1));
+        const equipCounts = new Map();
+        Object.values(prev.equipment || {}).filter(Boolean).forEach(item => {
+          equipCounts.set(item, (equipCounts.get(item) || 0) + 1);
+        });
+        const stashed = [...invList];
+        for (const [eqItem, eqCount] of equipCounts.entries()) {
+          const alreadyInInv = invCounts.get(eqItem) || 0;
+          for (let extra = alreadyInInv; extra < eqCount; extra++) {
+            stashed.push(eqItem);
+          }
+        }
         const prevGp = prev.currency?.gp ?? prev.currency?.gold ?? 0;
         const prevSp = prev.currency?.sp || 0;
         const prevCp = prev.currency?.cp || 0;

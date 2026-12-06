@@ -846,7 +846,7 @@ export default function DowntimeMarketModal({
                                   setInteractMessage(`You spend the night in a comfortable bed at the inn. Time advances by 8 hours. Health and physical energy are completely restored!`);
                                 }}
                                 disabled={(character.currency?.gp * 100 + character.currency?.sp * 10 + character.currency?.cp) < 30}
-                                className="px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 text-[10px] font-bold cursor-pointer transition-colors disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed"
+                                className="px-3 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 text-[10px] font-bold cursor-pointer transition-colors disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed whitespace-nowrap"
                               >
                                 Stay the Night
                               </button>
@@ -929,7 +929,7 @@ export default function DowntimeMarketModal({
                           <div className="p-4 rounded-lg border border-slate-850 bg-slate-950/20 flex justify-between items-center">
                             <div>
                               <h4 className="text-3xs font-bold text-red-400">🕵️ Attempt to Steal</h4>
-                              <p className="text-[10px] text-slate-450 mt-1">Sleight of Hand roll (Difficulty 15). Success gets a free stock item; fail triggers a **-40 reputation penalty** (instant ban if relationship drops below -30).</p>
+                              <p className="text-[10px] text-slate-450 mt-1">Thievery roll (Difficulty 15). Success gets a free stock item; fail triggers a <strong className="text-rose-400">-40 reputation penalty</strong> (instant ban if relationship drops below -30).</p>
                             </div>
                             <button
                               onClick={handleSteal}

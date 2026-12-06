@@ -10,6 +10,19 @@ export function splitNarrationHighlights(text, destinations = []) {
       displayText: match[1],
     });
   }
+  // Strip single-asterisk italics (*action prompt / banner*) and style via .narration-italic
+  for (const match of text.matchAll(/(?<!\*)\*([^*\n]+)\*(?!\*)/g)) {
+    const start = match.index;
+    const end = start + match[0].length;
+    if (!ranges.some(range => start < range.end && end > range.start)) {
+      ranges.push({
+        start,
+        end,
+        kind: 'italic',
+        displayText: match[1],
+      });
+    }
+  }
   for (const match of text.matchAll(/[^.!?\n]+\?/g)) {
     const leading = match[0].length - match[0].trimStart().length;
     const start = match.index + leading;

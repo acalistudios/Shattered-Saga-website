@@ -367,7 +367,7 @@ const BASE_ADVENTURES_LIST = [
         name: 'Kael',
         portrait: { id: 'kael', room: 'Prisoner Barracks' },
         role: 'Young Thief',
-        desc: 'A street thief who knows the mine layout and patrol gaps, including the back way into the Supply Depot where confiscated gear is racked. He saw where they put the player\'s things.',
+        desc: 'A street thief who knows the mine layout and patrol gaps, including the back way into the Supply Depot where confiscated gear is racked.',
         stats: {
           HP: 12,
           attributes: { Power: 2, Coordination: 4, Vigor: 2, Willpower: 2, Intellect: 3, Charisma: 3, Attunement: 1, Empathy: 2 },

@@ -54,8 +54,9 @@ describe('stripJournalTags & sanitizePlayerObjective', () => {
     expect(stripJournalTags(raw)).toBe('Search doorway');
   });
 
-  it('strips GM pacing rules and engine tags from player-facing objectives', () => {
+  it('strips GM pacing rules and engine tags from player-facing objectives without slicing normal words like secret/hidden', () => {
     expect(sanitizePlayerObjective('Investigate Ashveil Keep. PACING RULE: Malachar MUST remain hidden in the upper rooms.')).toBe('Investigate Ashveil Keep.');
     expect(sanitizePlayerObjective('If the player takes more than 2 days, the ritual completes.')).toBe('');
+    expect(sanitizePlayerObjective('Liberate him with a hidden key or secret passage.')).toBe('Liberate him with a hidden key or secret passage.');
   });
 });

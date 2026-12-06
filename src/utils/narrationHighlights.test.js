@@ -24,4 +24,8 @@ describe('narration highlights', () => {
     expect(parts.map(p => p.text).join('')).toBe('You uncover Holy Water and a Silver Mirror.');
     expect(parts.filter(p => p.kind === 'emphasis').map(p => p.text)).toEqual(['Holy Water', 'Silver Mirror']);
   });
+  it('strips single-asterisk markdown italics and renders them as italic', () => {
+    const parts = splitNarrationHighlights('*Kaelen Iron-Breaker joins your party.*', []);
+    expect(parts).toEqual([{ text: 'Kaelen Iron-Breaker joins your party.', kind: 'italic' }]);
+  });
 });

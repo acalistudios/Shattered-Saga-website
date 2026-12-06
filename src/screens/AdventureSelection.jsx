@@ -333,6 +333,20 @@ export default function AdventureSelection({
   };
 
   const handleEmbarkWithWarning = (adventureId, isReplay) => {
+    if (!isReplay && character?.stats) {
+      const hp = character.stats.hp ?? 0;
+      const maxHp = character.stats.maxHp ?? hp;
+      const bleedTier = character.stats.bleedTier || character.stats.bleeding || 0;
+      const warnings = [];
+      if (bleedTier > 0) warnings.push(`active Bleeding (Tier ${bleedTier})`);
+      if (maxHp > 0 && hp < Math.ceil(maxHp * 0.8)) warnings.push(`low HP (${hp}/${maxHp})`);
+      if (warnings.length > 0 && typeof window !== 'undefined' && typeof window.confirm === 'function') {
+        const proceed = window.confirm(
+          `Warning: You have ${warnings.join(' and ')}. Consider visiting Market → Tavern to rest or bandage up first.\n\nEmbark anyway?`
+        );
+        if (!proceed) return;
+      }
+    }
     onSelectAdventure(adventureId, isReplay);
   };
 
@@ -441,6 +455,20 @@ export default function AdventureSelection({
                 <span>Allies ({character.companions.length})</span>
               </div>
             )}
+
+            <div className="px-2.5 py-1.5 rounded bg-slate-900/90 border border-slate-800 text-[11px] font-bold flex items-center gap-2 shadow-sm">
+              <span className={(character.stats?.hp ?? 0) < Math.ceil((character.stats?.maxHp || 1) * 0.6) ? 'text-rose-400' : 'text-emerald-400'}>
+                ❤️ {character.stats?.hp ?? 0}/{character.stats?.maxHp ?? 0}
+              </span>
+              {((character.stats?.bleedTier || character.stats?.bleeding || 0) > 0) && (
+                <span className="px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/50 text-rose-300 text-[10px] font-extrabold uppercase animate-pulse">
+                  🩸 Bleeding T{character.stats.bleedTier || character.stats.bleeding}
+                </span>
+              )}
+              <span className="text-amber-300 font-mono">
+                🪙 {character.currency?.gp ?? character.currency?.gold ?? 0}g {character.currency?.sp || 0}s {character.currency?.cp || 0}c
+              </span>
+            </div>
 
             <button
               type="button"
