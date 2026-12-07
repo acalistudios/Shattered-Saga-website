@@ -1151,7 +1151,7 @@ export default function AdventureSelection({
         ) : (
           /* CLASSIC GRID LIST VIEW */
           <div className={`grid gap-6 w-full ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-1'}`}>
-            {ADVENTURES_LIST.map((adv) => {
+            {ADVENTURES_LIST.filter((adv) => mapLevel === 'world' || MAP_NODES[adv.id]?.region === mapLevel).map((adv) => {
               const gm = GMS.find(g => g.id === adv.suggestedGm) || GMS[0];
               const { unlocked, requirements } = getUnlockStatus(adv.id, completedAdventures, character);
               const isLocCompleted = completedAdventures.includes(adv.id);
