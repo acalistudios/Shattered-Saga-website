@@ -21,7 +21,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'Cursed silver-needle ward and an awakened Voss oath-skeleton guarding the reliquary.',
         treasure: 'Ancestral silver purse (+4 gp), Silver Ring, and an old Voss lineage seal.',
         desc: 'A dust-sealed ancestral vault behind the crypt masonry, lined with tarnished silver reliquaries and a silent skeletal warden.',
-        fallbackImage: '/images/adventures/ashveil_keep/old_crypt_passage.webp',
+        fallbackImage: '/images/adventures/ashveil_keep/voss_family_vault.webp',
         choices: [
           c('Disarm the hairline silver-needle ward set into the vault coffer latch', 'trapping', 'utility', 'veteran'),
           c('Engage the awakened skeletal sentinel before it seals the stone door behind you', 'light_weapons', 'combat', 'professional'),
@@ -40,7 +40,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'A loose timber brace above the sump waterline hides a dry hollowed cubby marked with chalk.',
         treasure: 'Small Gemstone, Healing Herbs, Lockpicks, and 3 gp in skimming coin.',
         desc: 'A dry brick-lined crawlspace tucked above the brackish drainage channel, stacked with waxed smugglers sacks and spare tools.',
-        fallbackImage: '/images/adventures/saltblood_mines/flooded_sump_tunnel.webp',
+        fallbackImage: '/images/adventures/saltblood_mines/smugglers_redvein_cache.webp',
         choices: [
           c('Sift the waxed canvas bundles for hidden coin, gems, and useful escape tools', 'perception', 'investigate', 'novice'),
           c('Check the chalk tally marks on the beams to learn which guards run the side trade', 'appraise', 'investigate', 'professional'),
@@ -59,7 +59,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'A vertical fissure behind the heaviest silk curtain exhales warm chitin-scented drafts and clicking echoes.',
         danger: 'A scarred albino brood-stalker ambushing from the slick limestone chimney.',
         desc: 'A narrow, slick-walled limestone sinkhole littered with shed carapaces where an apex subterranean hunter lurks.',
-        fallbackImage: '/images/adventures/blackroot_hollow/silk_draped_cistern.webp',
+        fallbackImage: '/images/adventures/blackroot_hollow/brood_stalkers_sinkhole.webp',
         choices: [
           c('Drive back the lunging albino brood-stalker with steady steel before it pins you', 'heavy_weapons', 'combat', 'veteran'),
           c('Hurl a lit torch or alchemical spark into the silk-lined chimney to blind the hunter', 'thrown_weapons', 'combat', 'professional'),
@@ -78,7 +78,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'Parting a curtain of pale night-blooming briar reveals an unscarred mossy hollow untouched by iron.',
         treasure: 'Consecrated Healing Draught, ancient silver votives (+3 gp), and a peaceful woodland blessing.',
         desc: 'A serene mossy sanctuary beneath intertwined silver-bark roots where antique offerings rest undisturbed in moonlight.',
-        fallbackImage: '/images/adventures/thorn_treaty/moonlit_hollow.webp',
+        fallbackImage: '/images/adventures/thorn_treaty/hollow_of_the_first_pact.webp',
         choices: [
           c('Offer quiet reverence at the root-shrine before lifting the antique votive draught', 'divine_communion', 'magic', 'novice'),
           c('Study the untouched bark carvings to verify the earliest border pact between the villages', 'lore', 'investigate', 'professional'),
@@ -97,7 +97,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'A shimmering tear in the mosaic floor hums out of tune with the five elemental arches.',
         danger: 'An unstable planar fracture discharging crackling elemental surges and a discordant shard-wisp.',
         desc: 'A fractured crystalline alcove suspended between elemental currents, vibrating with raw unaligned arcane force.',
-        fallbackImage: '/images/adventures/elemental_crucible/aether_thread_nave.webp',
+        fallbackImage: '/images/adventures/elemental_crucible/sixth_shard_rift.webp',
         choices: [
           c('Weave a stabilizing counter-sigil to bind the discordant shard-wisp before it detonates', 'arcane_drawing', 'magic', 'veteran'),
           c('Brace your will and walk through the surging current to ground the cracked keystone', 'divine_communion', 'magic', 'veteran'),
@@ -113,7 +113,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Ravine Overlook',
         desc: 'A narrow pine-draped ridge above a misty gorge with stacked stone blinds overlooking the bandit camps below.',
         connectTo: ['Hungry Pines Camp', 'Deserter Ridge Camp'],
-        fallbackImage: '/images/adventures/greywash_bandit_crown/deserter_ridge_camp.webp',
+        fallbackImage: '/images/adventures/greywash_bandit_crown/ravine_overlook.webp',
         choices: [
           c('Scout the campfire numbers and sentry rotations across both ridges from pine cover', 'perception', 'investigate', 'novice'),
           c('Cut the bandits signal rope stretched across the gorge to isolate their patrols', 'stealth', 'stealth', 'professional'),
@@ -124,7 +124,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Charred Watchtower',
         desc: 'A half-burned timber-and-stone lookout on a crag with blackened rafters and tattered black-crown pennants.',
         connectTo: ['Deserter Ridge Camp', 'Smuggler Mill Base', 'Crown Hollow'],
-        fallbackImage: '/images/adventures/greywash_bandit_crown/tollhouse_ruin.webp',
+        fallbackImage: '/images/adventures/greywash_bandit_crown/charred_watchtower.webp',
         choices: [
           c('Climb the scorched stairs to search the lookout chest for signal flags and orders', 'athletics', 'travel', 'professional'),
           c('Disarm a wire-strung rockfall trap rigged across the ruined watchtower doorway', 'trapping', 'utility', 'professional'),
@@ -135,7 +135,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Poacher's Hollow",
         desc: 'A sunken fern-choked clearing of drying hides, snare lines, and quiet cookfires tucked off the main track.',
         connectTo: ['Greywash Road', 'Hungry Pines Camp'],
-        fallbackImage: '/images/adventures/greywash_bandit_crown/hungry_pines_camp.webp',
+        fallbackImage: '/images/adventures/greywash_bandit_crown/poachers_hollow.webp',
         choices: [
           c('Spot and spring the concealed leg-snares lining the fern path into the clearing', 'survival', 'travel', 'novice'),
           c('Speak plainly with the starving poachers to learn who forced them under the Black Crown', 'negotiation', 'social', 'novice'),
@@ -146,7 +146,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Sunken Supply Cache',
         desc: 'A moss-roofed root dugout beneath fallen pines storing stolen grain sacks, iron barrels, and smuggler tallies.',
         connectTo: ['Smuggler Mill Base', 'Crown Hollow'],
-        fallbackImage: '/images/adventures/greywash_bandit_crown/smuggler_mill_base.webp',
+        fallbackImage: '/images/adventures/greywash_bandit_crown/sunken_supply_cache.webp',
         choices: [
           c('Pick the rusted padlock on the grain-tax strongbox before the next wagon arrives', 'lockpicking', 'utility', 'professional'),
           c('Cross-check the flour-sack stamps against stolen village deeds to expose the backers', 'insight', 'investigate', 'professional'),
@@ -162,7 +162,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'A poisoned needle-lock and spring-loaded crossbow bolted across the narrow cellar steps.',
         treasure: 'Stolen county tax purse (+5 gp), Small Gemstone, and signed smuggling IOUs.',
         desc: 'A cramped stone strongroom beneath the supply dugout, guarded by a cruel spring-bolt rig and stacked with sealed coin chests.',
-        fallbackImage: '/images/adventures/greywash_bandit_crown/crown_hollow.webp',
+        fallbackImage: '/images/adventures/greywash_bandit_crown/bandit_kings_strongroom.webp',
         choices: [
           c('Jam the spring-bolt trigger wire and neutralize the poisoned chest needle', 'trapping', 'utility', 'veteran'),
           c('Crack the triple-tumbler iron strongbox holding the stolen county tax silver', 'lockpicking', 'utility', 'veteran'),
