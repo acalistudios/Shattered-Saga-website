@@ -179,7 +179,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Scarecrow Orchard',
         desc: 'Gnarled apple rows lined with straw-stuffed effigies whose painted eyes turn toward the wind.',
         connectTo: ['Golden Wheat Road', 'Hill Shrine'],
-        fallbackImage: '/images/adventures/harvest_hill_hunger/golden_wheat_road.webp',
+        fallbackImage: '/images/adventures/harvest_hill_hunger/scarecrow_orchard.webp',
         choices: [
           c('Examine the straw effigies for woven hair, trinkets, or hidden ritual knots', 'perception', 'investigate', 'novice'),
           c('Cut down a whispering scarecrow and test its sap-stained timber for blight', 'herbalism', 'utility', 'professional'),
@@ -190,7 +190,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Threshing Barn',
         desc: 'A vast timber barn smelling of sweet cider, spilled wheat, and old iron chains hanging from the loft rafters.',
         connectTo: ['Golden Wheat Road', 'Choosing Feast Hall'],
-        fallbackImage: '/images/adventures/harvest_hill_hunger/choosing_feast_hall.webp',
+        fallbackImage: '/images/adventures/harvest_hill_hunger/threshing_barn.webp',
         choices: [
           c('Search the hayloft rafters for hidden tally boards recording past harvest choosings', 'athletics', 'travel', 'professional'),
           c('Question a trembling farmhand quietly behind the grain bins about tonight feast', 'insight', 'social', 'novice'),
@@ -201,7 +201,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Hollow Root Tunnel',
         desc: 'A damp earth passage braided with pale pulsing roots descending from the cellar beneath the hill.',
         connectTo: ["Elder's Root Cellar", 'Root-Heart Chamber'],
-        fallbackImage: '/images/adventures/harvest_hill_hunger/elder_s_root_cellar.webp',
+        fallbackImage: '/images/adventures/harvest_hill_hunger/hollow_root_tunnel.webp',
         choices: [
           c('Trace the warm sap-pulse through the braided roots to find where the hunger feeds', 'survival', 'travel', 'professional'),
           c('Trim back grasping root tendrils cleanly without waking the deeper chamber', 'stealth', 'stealth', 'professional'),
@@ -216,7 +216,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'A cracked root-arch off the tunnel exhales sweet rot and a faint rhythmic scraping from below.',
         danger: 'A choking spore cloud and a bloated root-crawler feeding on old harvest tithes.',
         desc: 'A sunken earth pit choked with luminous amber spores and writhing root-tendrils coiled around a hungry subterranean beast.',
-        fallbackImage: '/images/adventures/harvest_hill_hunger/root_heart_chamber.webp',
+        fallbackImage: '/images/adventures/harvest_hill_hunger/spore_choked_tithe_pit.webp',
         choices: [
           c('Cleave the thrashing root-crawler before its tendrils drag you into the pit', 'heavy_weapons', 'combat', 'veteran'),
           c('Ignite the spore mist safely from the arch to burn away the choking fungal cloud', 'alchemy', 'utility', 'veteran'),
@@ -232,7 +232,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Conservatory Terrace',
         desc: 'A moonlit marble terrace bordered by blown-glass fruit trees chiming softly in the evening breeze.',
         connectTo: ['Lantern Walk', 'Glass Orchard Ballroom'],
-        fallbackImage: '/images/adventures/glass_orchard_masquerade/lantern_walk.webp',
+        fallbackImage: '/images/adventures/glass_orchard_masquerade/conservatory_terrace.webp',
         choices: [
           c('Eavesdrop on masked nobles trading hushed rumors near the glass citrus trees', 'perception', 'investigate', 'novice'),
           c('Inspect a shattered glass pear for traces of colorless alchemical sedative', 'alchemy', 'investigate', 'professional'),
@@ -243,7 +243,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Velvet Masking Gallery',
         desc: 'A candlelit hall hung with porcelain masks, silk capes, and tall silvered mirrors for arriving guests.',
         connectTo: ['Lantern Walk', 'Mirror Hedge', 'Servant Passage'],
-        fallbackImage: '/images/adventures/glass_orchard_masquerade/mirror_hedge.webp',
+        fallbackImage: '/images/adventures/glass_orchard_masquerade/velvet_masking_gallery.webp',
         choices: [
           c('Swap into an unclaimed velvet domino mask to slip past the inner doors unnoticed', 'deception', 'social', 'professional'),
           c('Check the guest cloak-tags and coat pockets for a dropped invitation cipher', 'thievery', 'utility', 'professional'),
@@ -254,7 +254,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Sunken Wine Cellar',
         desc: 'Cool vaulted arches lined with vintage racks, candle stubs, and hurried servants decanting silver flasks.',
         connectTo: ['Servant Passage', 'Midnight Fountain'],
-        fallbackImage: '/images/adventures/glass_orchard_masquerade/servant_passage.webp',
+        fallbackImage: '/images/adventures/glass_orchard_masquerade/sunken_wine_cellar.webp',
         choices: [
           c('Test the silver decanters for bitter poison before they reach the ballroom trays', 'herbalism', 'investigate', 'professional'),
           c('Bribe or reassure a nervous cellar steward to reveal who hired the extra guards', 'negotiation', 'social', 'professional'),
@@ -265,7 +265,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Prismatic Greenhouse',
         desc: 'A domed glasshouse of hanging orchids, rainbow refractions, and warm humid air hiding whispered rendezvous.',
         connectTo: ['Mirror Hedge', 'Midnight Fountain'],
-        fallbackImage: '/images/adventures/glass_orchard_masquerade/midnight_fountain.webp',
+        fallbackImage: '/images/adventures/glass_orchard_masquerade/prismatic_greenhouse.webp',
         choices: [
           c('Identify rare night-blooming sedatives cultivated beside the ornamental orchids', 'herbalism', 'investigate', 'professional'),
           c('Use the refracted lantern beams to spot an assassin perched in the glass dome', 'perception', 'investigate', 'veteran'),

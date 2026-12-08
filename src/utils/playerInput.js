@@ -93,5 +93,5 @@ export function sanitizePlayerNpcDesc(text) {
       .replace(/\s*\([^)]*(?:never alongside|appears ONLY|ambush|pacing|emit \[)[^)]*\)/gi, '')
       .replace(/[^.]*\bappears ONLY in\b[^.]*\.?/gi, '')
       .replace(/(?:^|\s)(?:Liberate|Free|Recruit|Win over)\s+(?:him|her|them)\s+with\s*\.?/gi, '')
-  ).replace(/\s+([.,;:])/g, '$1').trim();
+  ).replace(/\s+([.,;:])/g, '$1').replace(/\.{2,}$/g, '.').trim();
 }
