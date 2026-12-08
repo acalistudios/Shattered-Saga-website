@@ -75,7 +75,7 @@ export function rollEnemyDefense(enemy, attackerStyle, roll = rollDiceExpression
   const cond = conditionMods(enemy?.conditions).defence;
   if (cond) notes.push(`${enemy.name} is ${conditionText(enemy.conditions, 'defence')} to defend`);
   return {
-    roll: base + (enemy?.defenseModifier || 0) + shieldBonus + m.rollBonus + cond,
+    roll: base + (enemy?.defenseModifier ?? enemy?.scaling?.defenseModifier ?? 0) + shieldBonus + m.rollBonus + cond,
     defence,
     blockDie: blocks ? Math.max(2, Math.floor(getShieldSoakDie(enemy.shield) * m.shieldFactor)) : 0,
     notes,

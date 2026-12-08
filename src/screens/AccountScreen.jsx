@@ -244,7 +244,7 @@ export default function AccountScreen({
               'anthropic-dangerous-direct-browser-access': 'true'
             },
             body: JSON.stringify({
-              model: 'claude-haiku-5-5',
+              model: selectedModel || 'claude-haiku-5-5',
               messages: [{ role: 'user', content: 'Hello' }],
               max_tokens: 5
             })
@@ -1117,7 +1117,7 @@ export default function AccountScreen({
                 <div>
                   <span className="text-xl">💎</span>
                   <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider mt-2">15 Chronicle Gems</h4>
-                  <p className="text-5xs text-slate-500 mt-1 mb-3">Add 15 gems to buy character customization slots or unlock special achievements.</p>
+                  <p className="text-5xs text-slate-500 mt-1 mb-3">Add 15 gems to unlock Character Slot 3 or buy Divine Intervention &amp; Resurrection relics in the Gem Store.</p>
                 </div>
                 <button
                   onClick={() => handleBuyPack('gems_15')}

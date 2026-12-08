@@ -813,7 +813,8 @@ export default function PlayScreen({
                 <button
                   type="button"
                   onClick={() => setIsCampfireOpen(true)}
-                  disabled={isLoading}
+                  disabled={isLoading || Boolean(activeEnemy) || (character.stats?.hp ?? 0) <= 0}
+                  title={activeEnemy ? 'Cannot rest during combat' : (character.stats?.hp ?? 0) <= 0 ? 'Stabilize or heal before resting' : 'Rest for 8 hours'}
                   className="w-full py-1.5 px-3 rounded text-3xs uppercase tracking-wider font-bold border border-emerald-500/20 text-emerald-400 bg-emerald-950/15 hover:bg-emerald-950/30 hover:border-emerald-500/50 cursor-pointer text-center block transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Rest (8 Hours)
@@ -1635,7 +1636,7 @@ export default function PlayScreen({
                   <div className="flex justify-between items-center bg-slate-950/50 p-1.5 rounded border border-slate-900">
                     <span className="text-slate-400">Morality Vector</span>
                     <strong className={character.morality > 0 ? "text-emerald-450" : character.morality < 0 ? "text-rose-455" : "text-slate-450"}>
-                      {character.morality ?? 0} ({character.morality > 50 ? "Heroic" : character.morality > 10 ? "Idealist" : character.morality < -50 ? "Villainous" : character.morality < -10 ? "Pragmatist" : "Neutral"})
+                      {character.morality ?? 0} ({character.morality >= 45 ? "Heroic" : character.morality >= 15 ? "Idealist" : character.morality <= -45 ? "Villainous" : character.morality <= -15 ? "Pragmatist" : "Neutral"})
                     </strong>
                   </div>
                 </div>
@@ -2771,12 +2772,13 @@ export default function PlayScreen({
             {(() => {
               const rightWep = character.equipment?.hand_right;
               const leftWep = character.equipment?.hand_left;
-              const rangedWep = [rightWep, leftWep].find(w => w && /bow/i.test(w));
+              const rangedWep = [rightWep, leftWep].find(w => w && /bow|sling/i.test(w));
               const hasRangedWeapon = Boolean(rangedWep);
-              // A crossbow shoots bolts, a bow arrows (utils/ammoRecovery.js).
+              const isSlingWep = Boolean(rangedWep && /\bsling\b/i.test(rangedWep));
+              // A crossbow shoots bolts, a bow arrows, a sling stones (no arrows needed).
               const ammoKind = ammoKindForWeapon(rangedWep);
               const arrowCount = countAmmo(character.inventory, ammoKind);
-              const hasArrows = arrowCount > 0 || (ammoKind === 'bolt' && Boolean(character.stats?.weaponUnloaded));
+              const hasArrows = isSlingWep || arrowCount > 0 || (ammoKind === 'bolt' && Boolean(character.stats?.weaponUnloaded));
               const spentCount = spentTotal(character.stats?.spentAmmo);
 
               if (!activeEnemy && spentCount > 0 && onSearchForSpentAmmo) {
@@ -2942,13 +2944,14 @@ export default function PlayScreen({
                   })()}
 
                   {(() => {
-                    // The engine-run elemental powers (utils/conditions.js). Air
-                    // and Aether stay with the Game Master.
+                    // All 5 elemental powers (Fire, Earth, Water, Air, Aether)
                     const level = character.stats?.level || 1;
                     const powers = {
                       fire: { id: 'cinderbreath', label: '🔥 Cinderbreath', note: `${cinderbreathDice(level)} fire, can't be dodged, sets the foe Burning`, title: 'Cannot be dodged; only a shield can block it. The foe Burns for 2 rounds.', style: 'bg-orange-950/30 hover:bg-orange-950/50 border border-orange-700/40 text-orange-400 hover:text-orange-300', noteStyle: 'text-orange-500/70' },
                       earth: { id: 'stone_mantle', label: '⛰️ Stone Mantle', note: `+1d6 soak against blows for ${stoneMantleRounds(level)} rounds`, title: 'Living stone: +1d6 soak against physical blows, on top of your armour. Uses your action.', style: 'bg-stone-900/40 hover:bg-stone-900/60 border border-stone-600/40 text-stone-300 hover:text-stone-200', noteStyle: 'text-stone-400/70' },
                       water: { id: 'tide_mend', label: '🌊 Tide Mend', note: `heal ${tideMendDice(level)}, staunch bleeding, wash out burning and poison`, title: 'Heals, eases bleeding by 2 tiers, and puts out burning and poison. Uses your action.', style: 'bg-sky-950/30 hover:bg-sky-950/50 border border-sky-700/40 text-sky-400 hover:text-sky-300', noteStyle: 'text-sky-500/70' },
+                      air: { id: 'gale_flash', label: '🌬️ Gale Flash', note: 'blinds the foe (-3 atk / -2 def) for 2 rounds', title: 'Blinding burst of wind and dust that Blinds your enemy for 2 rounds.', style: 'bg-cyan-950/30 hover:bg-cyan-950/50 border border-cyan-700/40 text-cyan-300 hover:text-cyan-200', noteStyle: 'text-cyan-400/70' },
+                      aether: { id: 'threadstep', label: '✨ Threadstep', note: 'blink clear of restraints/prone & +3 to your next roll', title: 'Fold space to escape restraints or prone and gain +3 on your next roll.', style: 'bg-violet-950/30 hover:bg-violet-950/50 border border-violet-700/40 text-violet-300 hover:text-violet-200', noteStyle: 'text-violet-400/70' },
                     };
                     const power = powers[(character.stats?.elementalAbility || '').toLowerCase()];
                     if (!power) return null;

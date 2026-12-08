@@ -336,7 +336,7 @@ export default function AdventureSelection({
     if (!isReplay && character?.stats) {
       const hp = character.stats.hp ?? 0;
       const maxHp = character.stats.maxHp ?? hp;
-      const bleedTier = character.stats.bleedTier || character.stats.bleeding || 0;
+      const bleedTier = character.stats.bleedingTier || character.stats.bleedTier || character.stats.bleeding || 0;
       const warnings = [];
       if (bleedTier > 0) warnings.push(`active Bleeding (Tier ${bleedTier})`);
       if (maxHp > 0 && hp < Math.ceil(maxHp * 0.8)) warnings.push(`low HP (${hp}/${maxHp})`);
@@ -460,9 +460,9 @@ export default function AdventureSelection({
               <span className={(character.stats?.hp ?? 0) < Math.ceil((character.stats?.maxHp || 1) * 0.6) ? 'text-rose-400' : 'text-emerald-400'}>
                 ❤️ {character.stats?.hp ?? 0}/{character.stats?.maxHp ?? 0}
               </span>
-              {((character.stats?.bleedTier || character.stats?.bleeding || 0) > 0) && (
+              {((character.stats?.bleedingTier || character.stats?.bleedTier || character.stats?.bleeding || 0) > 0) && (
                 <span className="px-1.5 py-0.5 rounded bg-rose-950/80 border border-rose-500/50 text-rose-300 text-[10px] font-extrabold uppercase animate-pulse">
-                  🩸 Bleeding T{character.stats.bleedTier || character.stats.bleeding}
+                  🩸 Bleeding T{character.stats.bleedingTier || character.stats.bleedTier || character.stats.bleeding}
                 </span>
               )}
               <span className="text-amber-300 font-mono">
@@ -1151,7 +1151,10 @@ export default function AdventureSelection({
         ) : (
           /* CLASSIC GRID LIST VIEW */
           <div className={`grid gap-6 w-full ${isDesktopLayout ? 'grid-cols-3' : 'grid-cols-1'}`}>
-            {ADVENTURES_LIST.filter((adv) => mapLevel === 'world' || MAP_NODES[adv.id]?.region === mapLevel).map((adv) => {
+            {ADVENTURES_LIST.filter((adv) => {
+              const targetRegion = mapLevel === 'world' ? selectedRegionId : mapLevel;
+              return !targetRegion || MAP_NODES[adv.id]?.region === targetRegion;
+            }).map((adv) => {
               const gm = GMS.find(g => g.id === adv.suggestedGm) || GMS[0];
               const { unlocked, requirements } = getUnlockStatus(adv.id, completedAdventures, character);
               const isLocCompleted = completedAdventures.includes(adv.id);
@@ -1174,6 +1177,11 @@ export default function AdventureSelection({
                   key={adv.id}
                   onClick={() => {
                     if (unlocked) {
+                      const advRegion = MAP_NODES[adv.id]?.region;
+                      if (advRegion) {
+                        setSelectedRegionId(advRegion);
+                        setMapLevel(advRegion);
+                      }
                       setSelectedNodeId(adv.id);
                       setViewMode('map'); // Switch to map view to display actions
                     }

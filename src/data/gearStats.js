@@ -240,7 +240,7 @@ export function describeGear(itemName) {
     const dw = DUAL_WIELD[w.size === 'small' ? 'small' : 'medium'];
     const signed = (n) => (n ? `${n}` : '±0');
     const offHand = w.hands === 1 && !w.ranged ? ` · dual-wield ${signed(dw.main.hit)} main / ${signed(dw.off.hit)} off hand to hit` : '';
-    const ammo = w.ranged ? (w.key === 'crossbow' ? ' · needs bolts or arrows' : ' · needs arrows') : '';
+    const ammo = w.ranged ? (w.key === 'crossbow' ? ' · needs bolts or arrows' : w.key === 'sling' ? ' · hurls stones (no arrows needed)' : ' · needs arrows') : '';
     const trait = w.trait ? ` · ${w.trait}` : '';
     const thrown = !w.thrown ? ''
       : w.thrown.made ? ' · thrown with the Thrown Weapons skill; always recovered after the fight'

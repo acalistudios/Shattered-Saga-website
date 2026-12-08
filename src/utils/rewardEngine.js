@@ -232,9 +232,11 @@ export function getPassiveRewardSkillBonus(character, skillId, { adventureId = n
     else if (lower.includes("skritt's lockpick shim") && ['thievery', 'trapping'].includes(skillId)) boonBonus = 1;
     else if (lower.includes('clockwork mainspring') && ['crafting', 'arcane_drawing'].includes(skillId)) boonBonus = 1;
     else if (lower.includes('consecrated healing draught') && ['negotiation', 'insight', 'leadership', 'empathy'].includes(skillId)) boonBonus = 1;
-    // Shop tool kits (Hans 2026-11-20): carried, they help the work they are for.
+    // Shop tool kits & masterwork tools: carried, they help the work they are for.
     else if (/^crafting tools\b/.test(lower) && skillId === 'crafting') boonBonus = 1;
     else if (/^smithing tools\b/.test(lower) && skillId === 'smithing') boonBonus = 1;
+    else if (/^masterwork tool kit\b/.test(lower) && !lower.includes('+2') && ['crafting', 'smithing'].includes(skillId)) boonBonus = 1;
+    else if (/^masterwork lockpicks\b/.test(lower) && skillId === 'lockpicking') boonBonus = 1;
     // Fine clothes open doors: +1 to talk, bluff and perform.
     else if (/fine clothing|silk robes/.test(lower) && ['negotiation', 'deception', 'performance'].includes(skillId)) boonBonus = 1;
 
@@ -243,6 +245,17 @@ export function getPassiveRewardSkillBonus(character, skillId, { adventureId = n
       labels.push(`${itemName} +${boonBonus}`);
     }
   });
+
+  // Persistent companion parting boons & consumed-draught benedictions
+  const cBoons = character?.progression?.companionBoons || {};
+  if (cBoons.animalBonus && ['animal_rapport', 'tracking', 'survival'].includes(skillId)) {
+    bonus += cBoons.animalBonus;
+    labels.push(`Silas's Bond +${cBoons.animalBonus}`);
+  }
+  if (cBoons.localNpcSocialBonus && ['negotiation', 'insight', 'leadership', 'empathy'].includes(skillId) && !seenBoons.has('consecrated healing draught')) {
+    bonus += cBoons.localNpcSocialBonus;
+    labels.push(`Sister Maren's Benediction +${cBoons.localNpcSocialBonus}`);
+  }
 
   return { bonus, labels, notes: fromText.notes, onceUsed: fromText.onceUsed };
 }
@@ -273,6 +286,16 @@ export function getRewardWeaponProfile(rawWeaponName, character, enemy = null, a
   } else if (lower.includes("kaelen's tempered sledge")) {
     dice = '1d10';
     skill = 'heavy_weapons';
+  } else if (lower.includes('aether-wrench')) {
+    dice = '1d6';
+    skill = 'light_weapons';
+    attackBonus = Math.max(1, attackBonus);
+    base.damageType = 'blunt';
+  } else if (lower.includes('runic ice-chisel')) {
+    dice = '1d4';
+    skill = 'light_weapons';
+    attackBonus = Math.max(1, attackBonus);
+    base.damageType = 'piercing';
     attackBonus = Math.max(attackBonus, 1);
   } else if (lower.includes('frostfire glaive +3')) {
     dice = '1d10';

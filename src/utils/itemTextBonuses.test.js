@@ -9,7 +9,7 @@ describe('reading skill bonuses from item text', () => {
     expect(parseSkillBonus('Grants +1 to Perception or Insight checks to identify masked guests.'))
       .toEqual({ skills: { perception: 1, insight: 1 }, situation: 'identify masked guests', oncePerAdventure: false, needsEquip: false });
     expect(parseSkillBonus('+2 Crafting and +2 Smithing checks when equipped or unpacked.'))
-      .toMatchObject({ skills: { crafting: 2, smithing: 2 }, situation: null, needsEquip: true });
+      .toMatchObject({ skills: { crafting: 2, smithing: 2 }, situation: null, needsEquip: false });
     expect(parseSkillBonus('Once per adventure, grants +1 to Insight or Deception by showing a flicker of a possible self.').oncePerAdventure).toBe(true);
   });
 
@@ -53,8 +53,12 @@ describe('which item bonuses apply to a check', () => {
     expect(getItemTextSkillBonus(spent, 'insight', { adventureId: 'thorn_treaty' }).bonus).toBe(1);
   });
 
-  it('"when equipped" items need equipping', () => {
+  it('"when equipped" items need equipping, while Holy Symbols and unpacked kits work carried', () => {
     expect(getItemTextSkillBonus(hero({ inventory: ['Masterwork Tool Kit +1'] }), 'crafting').bonus).toBe(0);
     expect(getItemTextSkillBonus(hero({ equipment: { backpack: 'Masterwork Tool Kit +1' } }), 'crafting').bonus).toBe(1);
+    expect(getItemTextSkillBonus(hero({ inventory: ['Masterwork Tool Kit +2'] }), 'crafting').bonus).toBe(2);
+    expect(getPassiveRewardSkillBonus(hero({ inventory: ['Holy Emblem'] }), 'divine_communion').bonus).toBe(1);
+    expect(getPassiveRewardSkillBonus(hero({ inventory: ['Gilded Holy Symbol'] }), 'divine_manifestation').bonus).toBe(2);
+    expect(getPassiveRewardSkillBonus(hero({ progression: { companionBoons: { localNpcSocialBonus: 1 } } }), 'negotiation').bonus).toBe(1);
   });
 });

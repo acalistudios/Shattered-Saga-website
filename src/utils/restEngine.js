@@ -58,6 +58,7 @@ export function resolveRest(character) {
     stats.arcaneSP = stats.maxArcaneSP ?? 0;
     stats.divineSP = stats.maxDivineSP ?? 0;
     stats.elementalAbilityUsed = false;
+    stats.statuses = [];
     // The dying (0 HP or below) need real healing, not sleep.
     if ((stats.hp ?? 0) > 0) {
       const before = stats.hp ?? 0;

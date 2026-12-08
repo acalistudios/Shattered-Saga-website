@@ -7,6 +7,8 @@ import { rollDiceExpression } from './dice';
 
 /** Weapon coatings: the next HITS melee hits each deal the extra die, past armour. */
 export const COATINGS = {
+  freezingVenom: { label: 'Freezing Venom', match: /freezing venom vial/i, die: '1d4', hits: 3, damageType: 'cold', appliesCondition: 'off_balance' },
+  queenVenom: { label: 'Queen Venom', match: /queen venom vial/i, die: '1d4', hits: 3, damageType: 'poison', appliesCondition: 'frightened' },
   venom: { label: 'Venom', match: /venom vial|poison vial/i, die: '1d4', hits: 3, damageType: 'poison' },
   ember: { label: 'Ember Oil', match: /ember oil/i, die: '1d4', hits: 3, damageType: 'fire' },
 };
@@ -79,7 +81,7 @@ export function describeItemUse(itemName) {
   if (/minor potion|healing potion/.test(n)) return HEALING_TEXT.minor;
   if (/holy water/.test(n)) return HEALING_TEXT.holyWater;
   if (/bandage/.test(n)) return HEALING_TEXT.bandage;
-  if (/healer's (kit|satchel)/.test(n)) return HEALING_TEXT.satchel;
+  if (/healer's\s+(?:\w+\s+)?(kit|satchel)/.test(n)) return HEALING_TEXT.satchel;
   if (/poultice/.test(n)) return HEALING_TEXT.poultice;
   if (/healing herb/.test(n)) return HEALING_TEXT.herbs;
   if (/^crafting tools\b/.test(n)) return 'Carried: +1 to Crafting checks.';

@@ -148,9 +148,17 @@ export function applyCompanionCampfireDuty(character, companionId) {
     }
 
     case 'silas_hound': {
-      // +10 extra fatigue recovery (restores stamina towards maxFatigue)
-      updatedStats.fatigue = Math.min(updatedStats.maxFatigue || 15, (updatedStats.fatigue || 0) + 10);
-      dutyMessage = '*Silas curls beside your bedroll, his deep canine warmth soothing your weary muscles. Recovered an extra 10 Fatigue!*';
+      // +10 extra fatigue recovery, plus +2 HP warmth bonus if fatigue was already near full
+      const maxFat = updatedStats.maxFatigue || 15;
+      const beforeFat = updatedStats.fatigue || 0;
+      updatedStats.fatigue = Math.min(maxFat, beforeFat + 10);
+      const alreadyRested = beforeFat >= maxFat - 1;
+      if (alreadyRested) {
+        updatedStats.hp = Math.min(updatedStats.maxHp || 10, (updatedStats.hp || 10) + 2);
+      }
+      dutyMessage = alreadyRested
+        ? '*Silas curls beside your bedroll, his deep canine warmth soothing your aches. Recovered +2 bonus HP!*'
+        : '*Silas curls beside your bedroll, his deep canine warmth soothing your weary muscles. Recovered an extra 10 Fatigue!*';
       return {
         character: { ...character, stats: updatedStats, progression: updatedProgression },
         message: dutyMessage,
@@ -158,12 +166,17 @@ export function applyCompanionCampfireDuty(character, companionId) {
     }
 
     case 'sister_maren': {
-      // 3 HP heal, +1 extra Divine SP
+      // 3 HP heal, staunches active bleeding, +1 extra Divine SP (can overcharge +1 once if already full)
+      const wasBleeding = (updatedStats.bleedingTier || 0) > 0;
+      updatedStats.bleedingTier = 0;
       updatedStats.hp = Math.min(updatedStats.maxHp || 10, (updatedStats.hp || 10) + 3);
       if (updatedStats.maxDivineSP && updatedStats.maxDivineSP > 0) {
-        updatedStats.divineSP = Math.min(updatedStats.maxDivineSP, (updatedStats.divineSP || 0) + 1);
+        const cap = (updatedStats.divineSP || 0) >= updatedStats.maxDivineSP ? updatedStats.maxDivineSP + 1 : updatedStats.maxDivineSP;
+        updatedStats.divineSP = Math.min(cap, (updatedStats.divineSP || 0) + 1);
       }
-      dutyMessage = '*Sister Maren applies soothing yarrow salve to your injuries and chants a prayer of comfort. Recovered 3 HP and +1 Divine SP!*';
+      dutyMessage = wasBleeding
+        ? '*Sister Maren binds your wounds with soothing yarrow salve and chants a prayer of comfort. Bleeding staunched, +3 HP and +1 Divine SP!*'
+        : '*Sister Maren applies soothing yarrow salve to your injuries and chants a prayer of comfort. Recovered 3 HP and +1 Divine SP!*';
       return {
         character: { ...character, stats: updatedStats, progression: updatedProgression },
         message: dutyMessage,

@@ -16,6 +16,7 @@
 import { SKILLS_LIST } from '../data/gms';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { ATTAINABLE_REWARD_ITEM_LIST } from '../data/rewardItems';
+import { ITEMS_DATABASE } from './items';
 
 const COMBAT_SKILLS = new Set(['blocking', 'light_weapons', 'heavy_weapons', 'marksmanship', 'thrown_weapons', 'brawling']);
 const USED_UP = /\b(one-use|consumable|three uses|two uses|break to|can grant|each grants)\b/i;
@@ -53,7 +54,8 @@ export function parseSkillBonus(text) {
     if (!found || situation !== null) continue;
     const after = (end === -1 ? '' : rest.slice(end)).replace(/^\s*checks?\b/i, '').replace(/^\s*rolls?\b/i, '');
     const sentence = after.split(/[.;]/)[0].trim();
-    if (/^when equipped\b/i.test(sentence)) needsEquip = true;
+    if (/^when equipped\b(?!\s+or\s+unpacked)/i.test(sentence)) needsEquip = true;
+    else if (/^when equipped\s+or\s+unpacked\b/i.test(sentence)) needsEquip = false;
     else if (sentence) situation = sentence.replace(/^(to|for)\s+/i, '');
   }
   if (!Object.keys(skills).length) return null;
@@ -68,7 +70,10 @@ function buildIndex() {
   const out = new Map();
   for (const r of ATTAINABLE_REWARD_ITEM_LIST) {
     const p = parseSkillBonus(r.baseEffect);
-    if (p) out.set(keyOf(r.name), { name: r.name, source: 'reward', adventureId: null, ...p });
+    if (p) {
+      const unpackedOk = /when equipped or unpacked/i.test(r.baseEffect || '');
+      out.set(keyOf(r.name), { name: r.name, source: unpackedOk ? 'carried_reward' : 'reward', adventureId: null, ...p });
+    }
   }
   for (const a of ADVENTURES_LIST) {
     for (const d of a.itemsDetail || []) {
@@ -76,6 +81,22 @@ function buildIndex() {
       if (out.has(k)) continue; // a reward relic's own rule wins
       const p = parseSkillBonus(d.properties);
       if (p) out.set(k, { name: d.name, source: 'adventure', adventureId: a.id, ...p });
+    }
+  }
+  const HANDLED_BY_REWARD_ENGINE = new Set([
+    "silas's bone fang",
+    "skritt's lockpick shim",
+    'clockwork mainspring',
+    "kaelen's tempered sledge",
+  ]);
+  for (const [itemName, entry] of Object.entries(ITEMS_DATABASE || {})) {
+    const k = keyOf(itemName);
+    if (out.has(k) || HANDLED_BY_REWARD_ENGINE.has(k)) continue;
+    const text = entry?.properties || entry?.desc || '';
+    const p = parseSkillBonus(text);
+    if (p) {
+      // ITEMS_DATABASE entries (e.g. Holy Emblem, Silver Holy Symbol) work worn or carried
+      out.set(k, { name: itemName, source: 'item_db', adventureId: null, ...p, needsEquip: false });
     }
   }
   return out;

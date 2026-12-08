@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getCoating, coatingDamage, getScroll, isThrowOnly, isMajorPotion } from './itemUses';
-import { getPassiveRewardSkillBonus } from './rewardEngine';
+import { getCoating, coatingDamage, getScroll, isThrowOnly, isMajorPotion, describeItemUse } from './itemUses';
+import { getPassiveRewardSkillBonus, getRewardWeaponProfile } from './rewardEngine';
 
 const roll = () => 3;
 
@@ -28,9 +28,18 @@ describe('shop item uses', () => {
   });
 
   it('tool kits and fine clothes give their bonus when carried', () => {
-    const c = { inventory: ['Smithing Tools', 'Fine Clothing'], equipment: {} };
+    const c = { inventory: ['Smithing Tools', 'Fine Clothing', 'Masterwork Lockpicks'], equipment: {} };
     expect(getPassiveRewardSkillBonus(c, 'smithing').bonus).toBe(1);
     expect(getPassiveRewardSkillBonus(c, 'crafting').bonus).toBe(0);
     expect(getPassiveRewardSkillBonus(c, 'negotiation').bonus).toBe(1);
+    expect(getPassiveRewardSkillBonus(c, 'lockpicking').bonus).toBe(1);
+  });
+
+  it('recognises distinct venom vials, Healer\'s Abbey Satchel, and Aether-Wrench / Runic Ice-Chisel weapons', () => {
+    expect(getCoating('Freezing Venom Vial')).toMatchObject({ id: 'freezingVenom', damageType: 'cold' });
+    expect(getCoating('Queen Venom Vial')).toMatchObject({ id: 'queenVenom', damageType: 'poison' });
+    expect(describeItemUse("Healer's Abbey Satchel")).toContain('2d6 HP');
+    expect(getRewardWeaponProfile('Aether-Wrench', { inventory: [], equipment: {} })).toMatchObject({ attackBonus: 1, dice: '1d6' });
+    expect(getRewardWeaponProfile('Runic Ice-Chisel', { inventory: [], equipment: {} })).toMatchObject({ attackBonus: 1, dice: '1d4' });
   });
 });

@@ -41,7 +41,7 @@ describe('stripEngineTags', () => {
     const src = readFileSync(fileURLToPath(new URL('../hooks/useGameState.js', import.meta.url)), 'utf8');
     const parsed = new Set();
     for (const m of src.matchAll(/\/\\\[(\(\?:)?([a-z_|]+)/g)) {
-      m[2].split('|').filter(n => /^[a-z_]{3,}$/.test(n)).forEach(n => parsed.add(n));
+      m[2].split('|').filter(n => /^[a-z_]{2,}$/.test(n)).forEach(n => parsed.add(n));
     }
     const missing = [...parsed].filter(n => !ENGINE_TAG_NAMES.includes(n));
     expect(missing).toEqual([]);

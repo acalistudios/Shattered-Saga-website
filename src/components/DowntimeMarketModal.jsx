@@ -370,8 +370,15 @@ export default function DowntimeMarketModal({
     // Gift relation points: 1 point per 50 cp value (min 2, max 10)
     const points = Math.max(2, Math.min(10, Math.floor(giftValue / 50)));
 
-    // Consume the item
-    character.inventory.splice(itemIdx, 1);
+    // Consume the item immutably via state updater
+    if (onUpdateCharacterStats) {
+      onUpdateCharacterStats(prev => {
+        const nextInv = [...(prev.inventory || [])];
+        const idx = nextInv.indexOf(giftItemName);
+        if (idx !== -1) nextInv.splice(idx, 1);
+        return { ...prev, inventory: nextInv };
+      });
+    }
     adjustStanding(points);
 
     setInteractMessage(`You gift a ${giftItemName} to ${selectedMerchant.name}. They accept it warmly! Standing +${points}.`);
@@ -382,8 +389,9 @@ export default function DowntimeMarketModal({
     if (isBanned) return;
 
     const roll = Math.floor(Math.random() * 20) + 1;
-    const attunement = character.attributes?.attunement || 1; // Sleight of Hand / Agility simulation
-    const totalRoll = roll + attunement;
+    const coord = character.attributes?.coordination || 1;
+    const thievery = character.skills?.thievery || 0;
+    const totalRoll = roll + coord + thievery * 2;
 
     if (totalRoll >= 15) {
       // Steal a random item from standard stock
@@ -392,14 +400,19 @@ export default function DowntimeMarketModal({
         return;
       }
       const randomItem = merchantStock[Math.floor(Math.random() * merchantStock.length)];
-      
-      // Add to inventory
-      character.inventory.push(randomItem.name);
-      setInteractMessage(`Success! You slide a ${randomItem.name} into your pack without anyone noticing. (Roll: ${totalRoll} vs 15).`);
+
+      // Add to inventory immutably via state updater
+      if (onUpdateCharacterStats) {
+        onUpdateCharacterStats(prev => ({
+          ...prev,
+          inventory: [...(prev.inventory || []), randomItem.name],
+        }));
+      }
+      setInteractMessage(`Success! You slide a ${randomItem.name} into your pack without anyone noticing. (Thievery roll: ${totalRoll} vs 15).`);
     } else {
       // Busted! Huge relationship penalty
       adjustStanding(-40);
-      setInteractMessage(`Caught! The merchant calls you a thief and kicks you out! (Roll: ${totalRoll} vs 15). Standing -40.`);
+      setInteractMessage(`Caught! The merchant calls you a thief and kicks you out! (Thievery roll: ${totalRoll} vs 15). Standing -40.`);
     }
   };
 
@@ -488,7 +501,7 @@ export default function DowntimeMarketModal({
                     >
                       <div className="font-bold flex items-center justify-between">
                         <span>👤 {m.name}</span>
-                        {relationships[m.name] <= -30 && <span className="text-red-400">🔒</span>}
+                        {((getTrainerConfig(m.name)?.evil ? -(relationships[m.name] || 0) : (relationships[m.name] || 0)) <= -30) && <span className="text-red-400">🔒</span>}
                       </div>
                       <div className="text-[10px] text-slate-500 italic mt-0.5">{m.role}</div>
                     </button>
@@ -504,7 +517,7 @@ export default function DowntimeMarketModal({
                 <span>💰 Total Balance</span>
               </div>
               <div className="text-3xs text-slate-300 mt-1 font-mono">
-                {formatCoins(character.currency?.gp * 100 + character.currency?.sp * 10 + character.currency?.cp)}
+                {formatCoins((character.currency?.gp ?? character.currency?.gold ?? 0) * 100 + (character.currency?.sp || 0) * 10 + (character.currency?.cp || 0))}
               </div>
             </div>
 
@@ -1263,6 +1276,37 @@ export default function DowntimeMarketModal({
                                 You carry <strong className="text-amber-300">{metal.plates}</strong> Steel Plate{metal.plates === 1 ? '' : 's'} and <strong className="text-amber-300">{metal.ingots}</strong> Iron Ingot{metal.ingots === 1 ? '' : 's'} ({metal.total}/{PLATE_RECIPE.pieces}).
                               </p>
                             </div>
+                            {(character.inventory || []).some(i => /spider-silk bundle/i.test(i)) && !(character.progression?.armorUpgrades?.piercingSoak >= 1) && (
+                              <div className="p-3 rounded-lg border border-emerald-500/30 bg-emerald-950/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                                <div className="text-[10px] text-emerald-200">
+                                  <strong>🧵 Spider-Silk Armor Lining</strong> · Consumes 1 Spider-Silk Bundle to permanently add <strong>+1 soak vs piercing damage</strong> to your body armor.
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!onUpdateCharacterStats) return;
+                                    onUpdateCharacterStats(prev => {
+                                      const nextInv = [...(prev.inventory || [])];
+                                      const idx = nextInv.findIndex(i => /spider-silk bundle/i.test(i));
+                                      if (idx === -1) return prev;
+                                      nextInv.splice(idx, 1);
+                                      return {
+                                        ...prev,
+                                        inventory: nextInv,
+                                        progression: {
+                                          ...(prev.progression || {}),
+                                          armorUpgrades: { ...(prev.progression?.armorUpgrades || {}), piercingSoak: 1 },
+                                        },
+                                      };
+                                    });
+                                    setInteractMessage('Your body armor has been lined with Spider-Silk (+1 soak vs piercing damage)!');
+                                  }}
+                                  className="px-3 py-1.5 rounded bg-emerald-800 hover:bg-emerald-700 text-white text-4xs font-bold uppercase tracking-wider cursor-pointer"
+                                >
+                                  Reinforce Armor
+                                </button>
+                              </div>
+                            )}
                             <div className="p-3 rounded-lg border border-slate-850 bg-slate-950/20 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                               <div className="text-[10px] text-slate-300">
                                 <strong className="text-amber-200">{selectedMerchant.name} forges it</strong> · fee {formatCoins(PLATE_RECIPE.smithFeeCp)} · {PLATE_RECIPE.days} days

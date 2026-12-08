@@ -1357,7 +1357,7 @@ export default function useGameState() {
       portraitSeed: creationData.portraitSeed || null,
       preferredGm: getGm(creationData.gmId || DEFAULT_GM_ID).id,
       storage: [],
-      currency: { gold: startingGold, fateCoins: 0 },
+      currency: { gp: startingGold, sp: 0, cp: 0, gold: startingGold, fateCoins: 0 },
       strongholds: [],
       relationships: {},
       skillPoints: 0,
@@ -1670,7 +1670,7 @@ export default function useGameState() {
     if (inventoryItemUsed) {
       const nameLower = inventoryItemUsed.toLowerCase();
       let isBandage = nameLower.includes('bandage');
-      let isHealerKit = nameLower.includes("healer's kit") || nameLower.includes("healer's satchel");
+      let isHealerKit = /healer's\s+(?:\w+\s+)?(kit|satchel)/i.test(inventoryItemUsed);
       let isHerb = nameLower.includes('herb') || nameLower.includes('poultice');
       // Acid, smoke, nets, venoms and oils are not drunk (utils/itemUses.js).
       let isPotion = !isThrowOnly(inventoryItemUsed) && !getCoating(inventoryItemUsed)
@@ -1679,7 +1679,7 @@ export default function useGameState() {
       if (isBandage || isHealerKit || isHerb || isPotion) {
         let itemPattern = '';
         if (isBandage) itemPattern = 'bandage[s]?';
-        else if (isHealerKit) itemPattern = "healer's (?:kit|satchel)";
+        else if (isHealerKit) itemPattern = "healer's\\s+(?:\\w+\\s+)?(?:kit|satchel)";
         else if (nameLower.includes('herb')) itemPattern = 'healing herb[s]?';
         else if (nameLower.includes('poultice')) itemPattern = 'poultice[s]?';
         else if (isPotion) {
@@ -1730,7 +1730,28 @@ export default function useGameState() {
             }
             const aidRoll = rollDie(6); // 1d6
             hpHealed = vRoll + healRankRoll + aidRoll;
-            logDetail = `consumed Healing Herbs/Poultice. Vigor Roll: ${vRoll} + Healing skill: ${healRankRoll} + Herb Aid: ${aidRoll} (1d6). Restored ${hpHealed} HP.`;
+            if (nameLower.includes('poultice')) {
+              stopBleed = true;
+              logDetail = `applied a Poultice. Vigor Roll: ${vRoll} + Healing skill: ${healRankRoll} + Poultice Aid: ${aidRoll} (1d6). Restored ${hpHealed} HP and stopped bleeding.`;
+            } else {
+              logDetail = `consumed Healing Herbs. Vigor Roll: ${vRoll} + Healing skill: ${healRankRoll} + Herb Aid: ${aidRoll} (1d6). Restored ${hpHealed} HP.`;
+            }
+          } else if (isPotion && nameLower.includes('consecrated healing draught')) {
+            isHealingAction = true;
+            hpHealed = 6;
+            stopBleed = true;
+            clearConditions = true;
+            setCharacter(prev => ({
+              ...prev,
+              progression: {
+                ...(prev.progression || {}),
+                companionBoons: {
+                  ...(prev.progression?.companionBoons || {}),
+                  localNpcSocialBonus: Math.max(prev.progression?.companionBoons?.localNpcSocialBonus || 0, 1),
+                },
+              },
+            }));
+            logDetail = `drank the Consecrated Healing Draught. Restored 6 HP, stopped all bleeding, cleansed poison/disease/conditions, and conferred Sister Maren's Benediction (+1 social checks with local NPCs).`;
           } else if (isPotion && isMajorPotion(inventoryItemUsed)) {
             // The 1,500cp potion: it used to fall through to the 5 SP elixir rule.
             isHealingAction = true;
@@ -2201,23 +2222,13 @@ export default function useGameState() {
         if (
           rollDetails.success &&
           ['divine_manifestation', 'healing'].includes(finalSkillFocusId) &&
-          /\b(heal|healing\s*prayer|cure\s*bleed|lay\s*on\s*hands|mend\s*wound|close\s*(?:my|the)?\s*(?:bleeding\s*)?wound)\b/i.test(actionText)
+          /\b(heal|healing\s*prayer|cure\s*bleed|lay\s*on\s*hands|mend\s*wound|close\s*(?:my|the)?\s*(?:bleeding\s*)?wound|staunch|stop\s*(?:the\s*)?bleed)/i.test(actionText)
         ) {
-          const healAmt = Math.max(2, rollDie(6) + Math.max(0, skillRanks));
-          setCharacter(prev => {
-            const curHp = prev.stats?.hp ?? 0;
-            const maxHp = prev.stats?.maxHp ?? curHp;
-            const nextHp = Math.min(maxHp, curHp + healAmt);
-            return {
-              ...prev,
-              stats: {
-                ...prev.stats,
-                hp: nextHp,
-                bleedTier: 0,
-                bleeding: 0,
-              },
-            };
-          });
+          const spellPwr = finalSkillFocusId === 'divine_manifestation' ? (getKeystoneStatModifiers(character).spellPowerBonus || 0) : 0;
+          const healAmt = Math.max(2, rollDie(6) + Math.max(0, skillRanks) + spellPwr);
+          const maxHpCap = character.stats?.maxHp ?? localHp;
+          localHp = Math.min(maxHpCap, localHp + healAmt);
+          bleedingTier = 0;
           rollDetails.text += ` [Healing Applied: +${healAmt} HP and bleeding stopped.]`;
         }
 
@@ -2810,6 +2821,10 @@ ${(() => {
     });
     parts.push(`[SECRET ROOMS — NEVER mention directly until the player spots the clue; reward thorough exploration]\n${secretLines.join('\n')}`);
   }
+  const activeEffects = character.progression?.activeItemEffects || [];
+  if (activeEffects.length > 0) {
+    parts.push(`[ACTIVE ITEM EFFECTS ON PLAYER — honor these in narration and hazards]\n${activeEffects.map(e => `- ${e.id} (from ${e.source || 'item'}${e.appliesToAllies ? ', extends to nearby allies' : ''})`).join('\n')}`);
+  }
   return parts.length ? parts.join('\n\n') : '';
 })()}
 - UNFOLDING STORY & FIRST NPC CONVERSATION (ALL ADVENTURES): Treat every adventure as a living story that unfolds through real conversation and discovery. On the player's first conversation with ANY local NPC in the starting area, vividly describe the NPC's posture, expression, and voice, have them share the local crisis and stakes in-character, and ask for the player's help or offer a concrete lead. NEVER act like a vending machine: do NOT hand over key quest items, relics, or protective gear (e.g., Vance's keystone, keys, or charms) on a single casual question—require genuine back-and-forth dialogue, learning the stakes, or agreeing to help before an NPC entrusts something vital.
@@ -3343,25 +3358,29 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           const rawDamage = parseInt(m[2], 10);
           const dtype = m[3] ? m[3].trim() : '';
 
-          const armorName = character.equipment?.armor;
+          const armorName = character.equipment?.body || character.equipment?.armor;
           const armorType = getArmorType(armorName);
           const armorMagic = getMagicBonus(armorName);
+          const pieceSoak = getArmorPieces(character.equipment).soak || 0;
           let armorSoak = 0;
           let armorRollText = '';
           const rollDie = (s) => Math.floor(Math.random() * s) + 1;
 
           if (armorType === 'light') {
             const r = rollDie(3);
-            armorSoak = r + armorMagic;
-            armorRollText = `1d3 (${r})${armorMagic ? ` + ${armorMagic}` : ''} light armor`;
+            armorSoak = r + armorMagic + pieceSoak;
+            armorRollText = `1d3 (${r})${armorMagic ? ` + ${armorMagic}` : ''}${pieceSoak ? ` + ${pieceSoak} pieces` : ''} light armor`;
           } else if (armorType === 'medium') {
             const r = rollDie(4);
-            armorSoak = r + armorMagic;
-            armorRollText = `1d4 (${r})${armorMagic ? ` + ${armorMagic}` : ''} medium armor`;
+            armorSoak = r + armorMagic + pieceSoak;
+            armorRollText = `1d4 (${r})${armorMagic ? ` + ${armorMagic}` : ''}${pieceSoak ? ` + ${pieceSoak} pieces` : ''} medium armor`;
           } else if (armorType === 'heavy') {
             const r = rollDie(6);
-            armorSoak = r + armorMagic;
-            armorRollText = `1d6 (${r})${armorMagic ? ` + ${armorMagic}` : ''} heavy armor`;
+            armorSoak = r + armorMagic + pieceSoak;
+            armorRollText = `1d6 (${r})${armorMagic ? ` + ${armorMagic}` : ''}${pieceSoak ? ` + ${pieceSoak} pieces` : ''} heavy armor`;
+          } else if (pieceSoak > 0) {
+            armorSoak = pieceSoak;
+            armorRollText = `+${pieceSoak} armor pieces`;
           }
 
           let typeModifier = 0;
@@ -4038,7 +4057,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
       // Strip legacy [image: ...] tags cleanly without calling pollinations.ai;
       // curated room and story paintings (artMoments) handle all in-game art.
-      const imageTagRegex = /\[image:\s*([^\]]+)\]/i;
+      const imageTagRegex = /\[image:\s*([^\]]+)\]/gi;
       if (imageTagRegex.test(cleanedText)) {
         cleanedText = cleanedText.replace(imageTagRegex, '').trim();
       }
@@ -4421,6 +4440,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // Parting boons for local adventure allies (Model A)
       let nextLocalEconomy = { ...(prev.localEconomy || {}) };
       let nextRelationships = { ...(nextLocalEconomy.relationships || {}) };
+      const nextCompanionBoons = { ...(nextProgression.companionBoons || {}) };
 
       const currentCompanions = Array.isArray(prev.companions) ? prev.companions : [];
       if (currentCompanions.length > 0) {
@@ -4433,6 +4453,14 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             }
             if (boon.partingNarrative) {
               awardedPartingNarratives.push(`### Parting Gift: ${boon.partingTitle || comp.name}\n${boon.partingNarrative}`);
+            }
+            if (boon.animalBonus) {
+              nextCompanionBoons.animalBonus = Math.max(nextCompanionBoons.animalBonus || 0, boon.animalBonus);
+              nextEvents.push(`Gained permanent boon from ${comp.name}: +${boon.animalBonus} to Animal Rapport, Tracking, and Survival.`);
+            }
+            if (boon.localNpcSocialBonus) {
+              nextCompanionBoons.localNpcSocialBonus = Math.max(nextCompanionBoons.localNpcSocialBonus || 0, boon.localNpcSocialBonus);
+              nextEvents.push(`Gained permanent boon from ${comp.name}: +${boon.localNpcSocialBonus} to social checks with local NPCs.`);
             }
             if (boon.reputation) {
               const amount = boon.reputation.amount || 10;
@@ -4449,6 +4477,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           }
         });
         nextLocalEconomy = { ...nextLocalEconomy, relationships: nextRelationships };
+        nextProgression.companionBoons = nextCompanionBoons;
       }
 
       // Check if Earth shard was newly awakened and grants Granite Bastion Max HP
@@ -5064,22 +5093,17 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
   const restCharacter = (companionDutyId = null) => {
     if (isLoading || activeEnemy || enemyAttacksQueue.length || character.stats.hp <= 0) return;
-    const { message } = resolveRest(character);
-    setLastActionParams(null);
+    const rested = resolveRest(character);
+    let nextChar = rested.character;
     let dutyMessage = '';
     if (companionDutyId) {
-      const dutyResult = applyCompanionCampfireDuty(character, companionDutyId);
+      const dutyResult = applyCompanionCampfireDuty(nextChar, companionDutyId);
+      nextChar = dutyResult.character;
       dutyMessage = dutyResult.message;
     }
-    // React may replay updaters: keep them pure and emit history only in the event.
-    setCharacter(prev => {
-      let updated = resolveRest(prev).character;
-      if (companionDutyId) {
-        updated = applyCompanionCampfireDuty(updated, companionDutyId).character;
-      }
-      return updated;
-    });
-    const fullMessage = dutyMessage ? `${message}\n\n${dutyMessage}` : message;
+    setLastActionParams(null);
+    setCharacter(nextChar);
+    const fullMessage = dutyMessage ? `${rested.message}\n\n${dutyMessage}` : rested.message;
     setHistory(prev => [...prev, { role: 'model', content: fullMessage, checkDetails: null }]);
   };
 
@@ -5520,7 +5544,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       : null;
     if (defenceLuck) matchup.notes.push(defenceLuck.note);
     const playerRollTotal = primaryRoll + secondaryRoll + skillRoll + (defenceLuck?.gain || 0) + totalDefModifier;
-    const attackModifier = (activeEnemy?.attackModifier || 0) + enemyCondAttack;
+    const attackModifier = (activeEnemy?.attackModifier ?? activeEnemy?.scaling?.attackModifier ?? 0) + enemyCondAttack;
     const enemyRollTotal = rollDiceExpression(enemyAttack.diceExpr) + attackModifier;
 
     const margin = playerRollTotal - enemyRollTotal;
@@ -5597,8 +5621,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     if (defenseSuccess && defenseSkillId === 'blocking' && shieldName) {
       const shieldSoakDie = Math.max(2, Math.floor(getShieldSoakDie(shieldName) * matchup.shieldFactor));
       const r = rollDie(shieldSoakDie);
-      shieldSoak = r + shieldMagicBonus;
-      shieldRollStr = `1d${shieldSoakDie} (${r})${shieldMagicBonus ? ` + ${shieldMagicBonus}` : ''} shield`;
+      const shieldSoakMagic = shieldName?.toLowerCase().includes('flame-ward shield +2') ? 2 : shieldMagicBonus;
+      shieldSoak = r + shieldSoakMagic;
+      shieldRollStr = `1d${shieldSoakDie} (${r})${shieldSoakMagic ? ` + ${shieldSoakMagic}` : ''} shield`;
     } else if (defenseSuccess && defenseSkillId === 'blocking' && weaponName && matchup.canParry && getParryDie(weaponName)) {
       // Parry with the weapon: less than a shield, more with a two-handed haft.
       const parryDie = getParryDie(weaponName);
@@ -5622,21 +5647,30 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const activeRewardEffects = character.progression?.activeItemEffects || [];
     const rootedResistance = activeRewardEffects.find(effect => effect.id === 'rooted_resistance');
     const frostfireWard = activeRewardEffects.find(effect => effect.id === 'frostfire_stance');
+    const coldWard = activeRewardEffects.find(effect => effect.id === 'cold_ward');
     let rootedReduction = 0;
     if (rootedResistance && netDamage > 0 && ['blunt', 'edged', 'piercing', ''].includes(dt)) {
       rootedReduction = Math.min(netDamage, 5);
       netDamage = Math.max(0, netDamage - rootedReduction);
-      setCharacter(prev => removeActiveItemEffectsFromCharacter(prev, ['rooted_resistance']));
     }
     let frostfireReduction = 0;
     if (frostfireWard && netDamage > 0 && /(fire|heat|flame|cold|frost|ice|elemental)/.test(dt)) {
       frostfireReduction = Math.min(netDamage, frostfireWard.reduction || 3);
       netDamage = Math.max(0, netDamage - frostfireReduction);
     }
-    // A Fire-Resistant Cloak, worn or carried, takes 2 off any fire damage.
+    if (coldWard && netDamage > 0 && /(cold|frost|ice|freeze)/.test(dt)) {
+      netDamage = Math.floor(netDamage / 2);
+    }
+    // Spider-Silk Bundle downtime armor upgrade: +1 soak vs piercing damage
+    const silkPiercingSoak = character.progression?.armorUpgrades?.piercingSoak || 0;
+    if (silkPiercingSoak > 0 && netDamage > 0 && dt === 'piercing') {
+      netDamage = Math.max(0, netDamage - silkPiercingSoak);
+    }
+    // A Fire-Resistant Cloak or base Flame-ward Shield takes 2 off any fire damage.
     let cloakReduction = 0;
     const hasFireCloak = [...(character.inventory || []), ...Object.values(character.equipment || {})].some(i => typeof i === 'string' && /fire-resistant cloak/i.test(i));
-    if (hasFireCloak && netDamage > 0 && /(fire|heat|flame|burn)/.test(dt)) {
+    const hasBaseFlameShield = shieldName?.toLowerCase().includes('flame-ward shield') && !shieldName?.toLowerCase().includes('+2');
+    if ((hasFireCloak || hasBaseFlameShield) && netDamage > 0 && /(fire|heat|flame|burn)/.test(dt)) {
       cloakReduction = Math.min(netDamage, 2);
       netDamage -= cloakReduction;
     }
@@ -6053,7 +6087,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           }
           return setItemCooldownOnCharacter({ ...prev, stats }, itemName, 'restore_divine_sp', 'rest');
         });
-        const affinityText = characterHasAffinity(character, 'aether') ? ' Aether affinity also repels undead for one round.' : '';
+        const isAetherUndeadRepel = characterHasAffinity(character, 'aether');
+        if (isAetherUndeadRepel && activeEnemy && /\b(undead|skeleton|zombie|wraith|ghost|spectr\w*|specter|ghoul|lich|spirit|shade|phantom)\b/i.test([activeEnemy.name, activeEnemy.role, activeEnemy.desc].filter(Boolean).join(' '))) {
+          setActiveEnemy(prev => (prev ? { ...prev, conditions: addCondition(prev.conditions, 'stunned', 1, { fresh: true }) } : prev));
+        }
+        const affinityText = isAetherUndeadRepel ? ' Aether affinity also repels undead for one round (Stunned).' : '';
         const outcomeText = isDying
           ? 'Stabilized at 1 HP; bleeding and the death countdown were ended.'
           : 'Divine SP restored to full.';
@@ -6247,8 +6285,116 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       return;
     }
 
+    // 12 Adventure Consumables (direct mechanical use)
+    const consumeExact = (prev) => consumeInventoryItem(prev.inventory || [], itemName.replace(/\s*\(\d+\)\s*$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (nameLower.includes('cinder antler shard')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, stats: { ...prev.stats, fatigue: Math.min(prev.stats.maxFatigue || 15, (prev.stats.fatigue || 0) + 2) } };
+      });
+      engineNote(`*You crush the ${itemName} near warmth. Embers restore +2 Fatigue.*`);
+      return;
+    }
+    if (nameLower.includes('flare pouch')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, stats: { ...prev.stats, fatigue: Math.min(prev.stats.maxFatigue || 15, (prev.stats.fatigue || 0) + 2) } };
+      });
+      setNextRollModifier(m => (m || 0) + 1);
+      engineNote(`*You inhale a pinch of ${itemName}. Sharp Redvein fire surges through your veins (+2 Fatigue & +1 to your next check; beware the crash afterward).*`);
+      return;
+    }
+    if (nameLower.includes('fire core') || nameLower.includes('focal static core')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        const maxA = prev.stats.maxArcaneSP || 3;
+        return { ...prev, inventory: nextInventory, stats: { ...prev.stats, arcaneSP: Math.min(maxA, (prev.stats.arcaneSP || 0) + 3) } };
+      });
+      engineNote(`*You ground the ${itemName} carefully, drawing +3 Arcane SP into your reserve.*`);
+      return;
+    }
+    if (nameLower.includes('stabilized chrono-core')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, stats: { ...prev.stats, hp: Math.min(prev.stats.maxHp || 10, (prev.stats.hp || 0) + 5) } };
+      });
+      engineNote(`*Time snaps backward a heartbeat as the ${itemName} goes inert—your wounds knit (+5 HP).*`);
+      return;
+    }
+    if (nameLower.includes('twin embers pouch')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return addActiveItemEffectToCharacter(
+          { ...prev, inventory: nextInventory, stats: { ...prev.stats, fatigue: Math.min(prev.stats.maxFatigue || 15, (prev.stats.fatigue || 0) + 2) } },
+          { id: 'cold_ward', source: itemName, expires: 'scene' }
+        );
+      });
+      engineNote(`*You spark the ${itemName}. Steady warmth cancels cold pressure for this scene and restores +2 Fatigue.*`);
+      return;
+    }
+    if (nameLower.includes("hedda's smoke bombs") || nameLower.includes("mara's smoke bombs")) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, progression: { ...(prev.progression || {}), studyBonus: { skills: ['survival', 'animal_rapport', 'stealth'], bonus: 1, source: itemName } } };
+      });
+      engineNote(`*You crack one of ${itemName}. Bitter bee-smoker ash grants +1 to your next Survival, Animal Rapport, or Stealth check against spiders and swarms.*`);
+      return;
+    }
+    if (nameLower.includes('binding prayer scroll')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, progression: { ...(prev.progression || {}), studyBonus: { skills: ['divine_manifestation', 'divine_communion'], bonus: 2, source: itemName } } };
+      });
+      engineNote(`*You unroll the ${itemName}, preparing its sacred words (+2 to your next Divine Manifestation or Divine Communion check).*`);
+      return;
+    }
+    if (nameLower.includes('glass secret fruit')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, progression: { ...(prev.progression || {}), studyBonus: { skills: ['insight', 'negotiation', 'deception'], bonus: 1, source: itemName } } };
+      });
+      engineNote(`*You shatter the ${itemName}, revealing a whispered truth (+1 to your next Insight, Negotiation, or Deception check).*`);
+      return;
+    }
+    if (nameLower.includes('drowned coin')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        const maxD = prev.stats.maxDivineSP || 1;
+        return { ...prev, inventory: nextInventory, stats: { ...prev.stats, divineSP: Math.min(maxD, (prev.stats.divineSP || 0) + 1) } };
+      });
+      engineNote(`*You offer the ${itemName} in honor of the drowned dead (+1 Divine SP).*`);
+      return;
+    }
+    if (nameLower.includes('governor gear')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, progression: { ...(prev.progression || {}), studyBonus: { skills: ['crafting', 'smithing', 'lockpicking'], bonus: 2, source: itemName } } };
+      });
+      engineNote(`*You ready the ${itemName} to jam or reprogram a clockwork mechanism (+2 to your next Crafting, Smithing, or Lockpicking check).*`);
+      return;
+    }
+    if (nameLower.includes('root-heart seed')) {
+      setCharacter(prev => {
+        const { consumed, nextInventory } = consumeExact(prev);
+        if (!consumed) return prev;
+        return { ...prev, inventory: nextInventory, stats: { ...prev.stats, fatigue: Math.min(prev.stats.maxFatigue || 15, (prev.stats.fatigue || 0) + 4) } };
+      });
+      engineNote(`*You chew the sweet ${itemName}. Deep vitality surges back (+4 Fatigue).*`);
+      return;
+    }
+
     let isBandage = nameLower.includes('bandage');
-    let isHealerKit = nameLower.includes("healer's kit") || nameLower.includes("healer's satchel");
+    let isHealerKit = /healer's\s+(?:\w+\s+)?(kit|satchel)/i.test(itemName);
     let isHerb = nameLower.includes('herb') || nameLower.includes('poultice');
     let isPotion = nameLower.includes('potion') || nameLower.includes('elixir') || nameLower.includes('flask') || nameLower.includes('vial') || nameLower.includes('brew') || nameLower.includes('draught');
 
@@ -6286,17 +6432,29 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const divine = carried.map(getDivineInterventionItem).find(Boolean);
 
     if (divine) {
-      updateCharacterStats(prev => ({
-        ...prev,
-        inventory: (prev.inventory || []).filter(i => !i.toLowerCase().includes(divine.name.toLowerCase())),
-        stats: {
-          ...prev.stats,
-          hp: divine.reviveHp || 1,
-          bleedingTier: 0,
-          deathCountdown: null,
-          defenseCount: 0,
-        },
-      }));
+      updateCharacterStats(prev => {
+        const nextInv = [...(prev.inventory || [])];
+        const idx = nextInv.findIndex(i => i.toLowerCase().includes(divine.name.toLowerCase()));
+        if (idx !== -1) nextInv.splice(idx, 1);
+        const isWhole = divine.mode === 'restart_adventure';
+        return {
+          ...prev,
+          inventory: nextInv,
+          stats: {
+            ...prev.stats,
+            hp: isWhole ? (prev.stats?.maxHp || 10) : (divine.reviveHp || 1),
+            ...(isWhole ? {
+              fatigue: prev.stats?.maxFatigue ?? prev.stats?.fatigue ?? 20,
+              arcaneSP: prev.stats?.maxArcaneSP ?? prev.stats?.arcaneSP ?? 0,
+              divineSP: prev.stats?.maxDivineSP ?? prev.stats?.divineSP ?? 0,
+              statuses: [],
+            } : {}),
+            bleedingTier: 0,
+            deathCountdown: null,
+            defenseCount: 0,
+          },
+        };
+      });
       setHistory(prev => [...prev, {
         role: 'model',
         content: `[Divine Intervention: ${divine.name} was consumed. ${divine.description} No resurrection penalties applied.]`,
@@ -6589,11 +6747,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     });
   };
 
-  const adjustMerchantRelationship = (merchantName, amount) => {
+  const adjustMerchantRelationship = (merchantName, amount, isUnderworld = false) => {
     updateCharacterStats((prev) => {
       const rels = { ...(prev.localEconomy?.relationships || {}) };
       const oldScore = rels[merchantName] || 0;
-      if (amount > 0 && oldScore <= -30) {
+      const effectiveOld = isUnderworld ? -oldScore : oldScore;
+      const effectiveDelta = isUnderworld ? -amount : amount;
+      if (effectiveDelta > 0 && effectiveOld <= -30) {
         return prev;
       }
       rels[merchantName] = Math.max(-100, Math.min(100, oldScore + amount));
@@ -6619,6 +6779,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (serviceType === 'inn') {
         stats.hp = stats.maxHp || 10;
         stats.fatigue = stats.maxFatigue || 15;
+        stats.arcaneSP = stats.maxArcaneSP || 0;
+        stats.divineSP = stats.maxDivineSP || 0;
+        stats.bleedingTier = 0;
+        stats.statuses = [];
+        stats.elementalAbilityUsed = false;
       } else {
         if (healHp > 0) {
           stats.hp = Math.min(stats.maxHp || 10, (stats.hp || 10) + healHp);
@@ -6648,6 +6813,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
       if (advanceHours > 0) {
         updated = applyPriceRecovery(updated);
+      }
+      if (serviceType === 'inn') {
+        updated.daysWithoutFood = 0;
+        updated = applyRewardRestRecovery(updated);
       }
 
       return updated;
@@ -6754,12 +6923,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const nextSkills = { ...(prev.skills || {}) };
       nextSkills[skillId] = targetRank;
 
+      const trainKeystoneMods = getKeystoneStatModifiers(prev);
       if (skillId === 'arcane_drawing') {
-        stats.maxArcaneSP = nextSkills.arcane_drawing * 3;
+        stats.maxArcaneSP = nextSkills.arcane_drawing * 3 + (trainKeystoneMods.maxArcaneSpBonus || 0);
         stats.arcaneSP = stats.maxArcaneSP;
       }
       if (skillId === 'divine_communion') {
-        stats.maxDivineSP = nextSkills.divine_communion * 3;
+        stats.maxDivineSP = nextSkills.divine_communion * 3 + (trainKeystoneMods.maxDivineSpBonus || 0);
         stats.divineSP = stats.maxDivineSP;
       }
 
@@ -6834,10 +7004,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         [skillId]: latestRank + 1
       };
 
+      const spendKeystoneMods = getKeystoneStatModifiers(prev);
       const oldMaxArcane = prev.stats.maxArcaneSP || 0;
       const oldMaxDivine = prev.stats.maxDivineSP || 0;
-      const newMaxArcane = (nextSkills.arcane_drawing || 0) * 3;
-      const newMaxDivine = (nextSkills.divine_communion || 0) * 3;
+      const newMaxArcane = (nextSkills.arcane_drawing || 0) * 3 + (spendKeystoneMods.maxArcaneSpBonus || 0);
+      const newMaxDivine = (nextSkills.divine_communion || 0) * 3 + (spendKeystoneMods.maxDivineSpBonus || 0);
 
       return {
         ...prev,
@@ -7082,7 +7253,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     // Retrieve enemy defenses info (a stunned, blinded or prone foe defends worse)
     const enemyDodgeVal = activeEnemy.defenses?.dodge || activeEnemy.defenses?.block || "10";
     const enemyCondDefence = conditionMods(activeEnemy.conditions).defence;
-    const defenseModifier = (activeEnemy.defenseModifier || 0) + enemyCondDefence;
+    const defenseModifier = (activeEnemy.defenseModifier ?? activeEnemy.scaling?.defenseModifier ?? 0) + enemyCondDefence;
     const enemyDefenseRoll = rollDiceExpression(enemyDodgeVal) + defenseModifier;
     const enemyCondNote = enemyCondDefence ? ` ${activeEnemy.name} is ${conditionText(activeEnemy.conditions, 'defence')} to defend.` : '';
 
@@ -7196,14 +7367,15 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const rightItem = character.equipment?.hand_right;
       const leftItem = character.equipment?.hand_left;
       const isCrossbow = (rightItem && rightItem.toLowerCase().includes('crossbow')) || (leftItem && leftItem.toLowerCase().includes('crossbow'));
-      const equippedRanged = [rightItem, leftItem].find(item => item && /\b(bow|crossbow)\b/i.test(item));
+      const equippedRanged = [rightItem, leftItem].find(item => item && /\b(bow|crossbow|sling)\b/i.test(item));
+      const isSling = !!equippedRanged && /\bsling\b/i.test(equippedRanged);
       const bowName = equippedRanged || (isCrossbow ? "Crossbow" : "Hunting Bow");
       const bowProfile = getRewardWeaponProfile(bowName, character, activeEnemy, activeAdventureId);
       const bowDice = isCrossbow && !equippedRanged ? "1d8" : bowProfile.dice;
 
       // Bow traits (data/gearStats.js): a short bow looses two quick shots at a
       // penalty; a crossbow hits hard and pierces armour but must reload after
-      // every shot, which takes the next ranged action.
+      // every shot, which takes the next ranged action; a sling hurls stones.
       const bowType = bowProfile.type || getWeaponType(bowName);
       const atkPen = getAttackPenalty(character);
       const immunity = mundaneDamageFactor(activeEnemy, { magical: bowProfile.attackBonus > 0 });
@@ -7215,19 +7387,18 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         systemNotice = `[Combat Action: Reload. The ${bowName} is cranked and loaded; no shot this action. It can fire on the next ranged attack.]`;
         setCharacter(prev => ({ ...prev, stats: { ...prev.stats, weaponUnloaded: false } }));
       } else {
-        // A crossbow shoots bolts, a bow arrows; a quick pair needs two of them.
-        ammoKind = ammoKindForWeapon(bowName);
-        const shots = Math.min(bowType?.quick ? bowType.quick.strikes : 1, Math.max(1, countAmmo(character.inventory, ammoKind)));
+        // A crossbow shoots bolts, a bow arrows, a sling stones (no arrow cost).
+        ammoKind = isSling ? null : ammoKindForWeapon(bowName);
+        const shots = isSling ? 1 : Math.min(bowType?.quick ? bowType.quick.strikes : 1, Math.max(1, countAmmo(character.inventory, ammoKind)));
         const shotPen = bowType?.quick ? bowType.quick.hit : 0;
+        const traitHit = bowProfile.traitHit || 0;
         const traitMods = traitDamageMods(bowType, activeEnemy.armorSoak);
         const notices = [];
         let enemyHp = activeEnemy.hp;
+        let anyRangedHit = false;
         const effectTexts = [];
         bowProfile.effects.forEach(effect => {
-          if (effect.type === 'cooldown') {
-            setCharacter(prev => setItemCooldownOnCharacter(prev, effect.itemName, effect.effectId, effect.reset, 8));
-            effectTexts.push(effect.text);
-          } else if (effect.type === 'passive') {
+          if (effect.type === 'passive') {
             effectTexts.push(effect.text);
           }
         });
@@ -7238,26 +7409,28 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           let skillRoll = 0;
           for (let i = 0; i < (character.skills.marksmanship || 0); i++) skillRoll += rollDie(2);
           const luckGain = bendAttack(attr1Roll + attr2Roll + skillRoll, character.attributes.coordination, character.attributes.coordination, character.skills.marksmanship);
-          const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + bowProfile.attackBonus + atkPen.total + shotPen + (shot === 0 ? (nextRollModifier || 0) : 0);
-          // Arrows: a shield blocks them, nothing else parries them (data/gearStats.js).
+          const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + bowProfile.attackBonus + traitHit + atkPen.total + shotPen + (shot === 0 ? (nextRollModifier || 0) : 0);
+          // Arrows/stones: a shield blocks them, nothing else parries them (data/gearStats.js).
           const enemyDef = rollEnemyDefense(activeEnemy, 'ranged');
           const rangedDefenseRoll = enemyDef.roll;
           const shotLabel = shots > 1 ? ` (quick shot ${shot + 1} of ${shots}, ${shotPen} to hit)` : '';
           const notes = [
             enemyDef.notes.length ? `Matchup: ${enemyDef.notes.join('; ')}.` : '',
             atkPen.text ? `Penalties: ${atkPen.text}.` : '',
+            traitHit ? `Weapon trait: ${traitHit > 0 ? '+' : ''}${traitHit} to hit.` : '',
             traitMods.pierce ? `Bolt pierces ${traitMods.pierce} armour.` : '',
             immunity.note ? `${immunity.note}.` : '',
           ].filter(Boolean).join(' ');
-          const rollStr = `Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Coord: ${attr2Roll}, Marksmanship: ${skillRoll}${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${bowProfile.attackBonus ? `, Weapon Bonus: +${bowProfile.attackBonus}` : ''}${effectTexts.length ? `, Reward Effects: ${effectTexts.join('; ')}` : ''})`;
+          const rollStr = `Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Coord: ${attr2Roll}, Marksmanship: ${skillRoll}${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${bowProfile.attackBonus ? `, Weapon Bonus: +${bowProfile.attackBonus}` : ''}${traitHit ? `, Steady: ${traitHit > 0 ? '+' : ''}${traitHit}` : ''}${effectTexts.length ? `, Reward Effects: ${effectTexts.join('; ')}` : ''})`;
           const rawDmg = rollDiceExpression(bowDice) + dmgBonus + bowProfile.damageBonus + keystoneAtkDmg + traitMods.damage;
           const soak = Math.max(0, rollDiceExpression(activeEnemy.armorSoak || "1d3") - traitMods.pierce);
           // A shaft that strikes flesh or a shield is easier to find afterwards.
-          shotHits.push(totalRoll >= rangedDefenseRoll || enemyDef.defence === 'block');
+          if (!isSling) shotHits.push(totalRoll >= rangedDefenseRoll || enemyDef.defence === 'block');
           const crit = critBonus(totalRoll, rangedDefenseRoll);
           const fumbleStr = isFumble(totalRoll, rangedDefenseRoll) ? FUMBLE_NOTE : '';
           if (fumbleStr) fumbled = true;
           if (totalRoll >= rangedDefenseRoll) {
+            anyRangedHit = true;
             const netDmg = applyImmunity(Math.max(1, rawDmg - soak) + crit);
             enemyHp = Math.max(0, enemyHp - netDmg);
             notices.push(`[Combat Action: Ranged Shot${shotLabel} using ${bowName} vs ${activeEnemy.name}. ${rollStr} vs Defense Roll: ${rangedDefenseRoll}. Hit! Raw Damage: ${rawDmg}, Soak: ${soak}.${crit ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${enemyHp}/${activeEnemy.maxHp}. ${notes}]`);
@@ -7269,7 +7442,15 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           } else {
             notices.push(`[Combat Action: Ranged Shot${shotLabel} using ${bowName} vs ${activeEnemy.name}. ${rollStr} vs Defense Roll: ${rangedDefenseRoll}. Miss! no damage dealt.${fumbleStr} ${notes}]`);
           }
-          consumesArrow += 1;
+          if (!isSling) consumesArrow += 1;
+        }
+
+        if (anyRangedHit) {
+          bowProfile.effects.forEach(effect => {
+            if (effect.type === 'cooldown') {
+              setCharacter(prev => setItemCooldownOnCharacter(prev, effect.itemName, effect.effectId, effect.reset, 8));
+            }
+          });
         }
 
         actionDesc = shots > 1
@@ -7493,6 +7674,29 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       elementalPower = 'tide_mend';
       actionDesc = 'I draw cooling water through my body with Tide Mend!';
       systemNotice = `[Combat Action: Tide Mend (Water elemental power), the player's action this round; see the Power Used line for the healing. ${activeEnemy.name} acts as normal.]`;
+    } else if (maneuverType === 'gale_flash') {
+      // The Air power: blinding wind burst that blinds the foe for 2 rounds.
+      if ((character.stats?.elementalAbility || '').toLowerCase() !== 'air' || character.stats?.elementalAbilityUsed) return;
+      setActiveEnemy(prev => (prev ? { ...prev, conditions: addCondition(prev.conditions, 'blinded', 2, { fresh: true }) } : prev));
+      setCharacter(prev => ({ ...prev, stats: { ...prev.stats, elementalAbilityUsed: true } }));
+      actionDesc = `I unleash Gale Flash, blasting ${activeEnemy.name} with blinding wind and dust!`;
+      systemNotice = `[Combat Action: Gale Flash (Air elemental power, once between rests). ${activeEnemy.name} is Blinded (-3 to hit, -2 to defend) for 2 rounds. The engine has resolved the power and marked it spent; narrate the sudden flash of wind and do not output [elemental_ability_used].]`;
+      recordDiceRoll({ type: 'combat_stance', title: 'Gale Flash', subtitle: `Blinded ${activeEnemy.name} for 2 rounds`, maneuverType, detailsText: systemNotice });
+    } else if (maneuverType === 'threadstep') {
+      // The Aether power: blink-step out of restraints/prone and gain +3 on next check/defense.
+      if ((character.stats?.elementalAbility || '').toLowerCase() !== 'aether' || character.stats?.elementalAbilityUsed) return;
+      setCharacter(prev => ({
+        ...prev,
+        stats: {
+          ...prev.stats,
+          elementalAbilityUsed: true,
+          statuses: (prev.stats?.statuses || []).filter(s => !/entangled|restrained|prone|off_balance/i.test(s?.name || s?.id || '')),
+        },
+      }));
+      setNextRollModifier(m => (m || 0) + 3);
+      actionDesc = `I invoke Threadstep, folding space in a violet flicker to slip clear of ${activeEnemy.name}'s reach!`;
+      systemNotice = `[Combat Action: Threadstep (Aether elemental power, once between rests). The player blinks clear of restraints/prone and gains +3 to their next roll. The engine has resolved the power and marked it spent; narrate the planar blink and do not output [elemental_ability_used].]`;
+      recordDiceRoll({ type: 'combat_stance', title: 'Threadstep', subtitle: 'Cleared restraints & +3 next roll', maneuverType, detailsText: systemNotice });
     }
 
     // Spells take the same hunger, exhaustion and condition penalties as weapons.
@@ -7629,7 +7833,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
     // Retrieve enemy defenses info (conditions such as stunned lower it)
     const enemyDodgeVal = activeEnemy.defenses?.dodge || activeEnemy.defenses?.block || "10";
-    const defenseModifier = (activeEnemy.defenseModifier || 0) + conditionMods(activeEnemy.conditions).defence;
+    const defenseModifier = (activeEnemy.defenseModifier ?? activeEnemy.scaling?.defenseModifier ?? 0) + conditionMods(activeEnemy.conditions).defence;
     const enemyDefenseRoll = rollDiceExpression(enemyDodgeVal) + defenseModifier;
 
     // Calculate morality bonuses & keystone combat perks
@@ -7698,10 +7902,14 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const rightItem = character.equipment?.hand_right;
       const leftItem = character.equipment?.hand_left;
       const isCrossbow = (rightItem && rightItem.toLowerCase().includes('crossbow')) || (leftItem && leftItem.toLowerCase().includes('crossbow'));
-      const equippedRanged = [rightItem, leftItem].find(item => item && /\b(bow|crossbow)\b/i.test(item));
+      const equippedRanged = [rightItem, leftItem].find(item => item && /\b(bow|crossbow|sling)\b/i.test(item));
+      const isSling = !!equippedRanged && /\bsling\b/i.test(equippedRanged);
       const bowName = equippedRanged || (isCrossbow ? "Crossbow" : "Hunting Bow");
       const bowProfile = getRewardWeaponProfile(bowName, character, activeEnemy, activeAdventureId);
+      const bowType = bowProfile.type || getWeaponType(bowName);
       const bowDice = isCrossbow && !equippedRanged ? "1d8" : bowProfile.dice;
+      const traitHit = bowProfile.traitHit || 0;
+      const traitMods = traitDamageMods(bowType, activeEnemy.armorSoak);
 
       const attr1Roll = rollAttribute(character.attributes.coordination || 1);
       const attr2Roll = rollAttribute(character.attributes.coordination || 1);
@@ -7713,19 +7921,20 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }
 
       const atkPen = getAttackPenalty(character);
-      const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + bowProfile.attackBonus + atkPen.total;
+      const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + bowProfile.attackBonus + traitHit + atkPen.total;
       const isHit = totalRoll >= enemyDefenseRoll;
       const immunity = mundaneDamageFactor(activeEnemy, { magical: bowProfile.attackBonus > 0 });
 
       actionDesc = `*Seizing the opening, I launch a Ranged Counter-Strike at the ${activeEnemy.name} with my ${bowName}!*`;
 
       if (isHit) {
-        const rawDmg = rollDiceExpression(bowDice) + dmgBonus + bowProfile.damageBonus + keystoneAtkDmg;
-        const soak = rollDiceExpression(activeEnemy.armorSoak || "1d3");
+        const rawDmg = rollDiceExpression(bowDice) + dmgBonus + bowProfile.damageBonus + keystoneAtkDmg + traitMods.damage;
+        const soak = Math.max(0, rollDiceExpression(activeEnemy.armorSoak || "1d3") - traitMods.pierce);
         const counterCrit = critBonus(totalRoll, enemyDefenseRoll);
         const netDmg = immunity.factor === 1 ? Math.max(1, rawDmg - soak) + counterCrit : Math.floor((Math.max(1, rawDmg - soak) + counterCrit) * immunity.factor);
         const nextHp = Math.max(0, activeEnemy.hp - netDmg);
         const effectTexts = [];
+        if (isSling) effectTexts.push('Sling stone (no arrows spent)');
 
         bowProfile.effects.forEach(effect => {
           if (effect.type === 'cooldown') {

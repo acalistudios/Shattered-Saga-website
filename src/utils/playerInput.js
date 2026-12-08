@@ -19,7 +19,7 @@ export const ENGINE_TAG_NAMES = [
   'npc_fear', 'npc_trust', 'objective_complete', 'patrol_end', 'arena_end',
   'quest_step_complete', 'recruit_companion',
   'region_fact', 'remove_gold', 'remove_item', 'remove_quest', 'rest',
-  'roleplay_modifier', 'scene_end', 'secret_danger_cleared', 'side_quest_complete', 'skill_up', 'status',
+  'roleplay_modifier', 'scene_end', 'secret_danger_cleared', 'side_quest_complete', 'skill_up', 'sp', 'status',
   'suggest', 'treasure_found', 'unlock_room', 'victory',
 ];
 
@@ -92,5 +92,6 @@ export function sanitizePlayerNpcDesc(text) {
       .replace(GM_IF_PLAYER_RE, '')
       .replace(/\s*\([^)]*(?:never alongside|appears ONLY|ambush|pacing|emit \[)[^)]*\)/gi, '')
       .replace(/[^.]*\bappears ONLY in\b[^.]*\.?/gi, '')
+      .replace(/(?:^|\s)(?:Liberate|Free|Recruit|Win over)\s+(?:him|her|them)\s+with\s*\.?/gi, '')
   ).replace(/\s+([.,;:])/g, '$1').trim();
 }
