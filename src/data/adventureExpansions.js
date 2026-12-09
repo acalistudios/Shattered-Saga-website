@@ -891,7 +891,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Gladiator Armory',
         desc: 'Iron racks of scarred spathas, weighted nets, leather greaves, and chalked bout slates guarded by a surly quartermaster.',
         connectTo: ['Slave Pens', 'Training Sand'],
-        fallbackImage: '/images/adventures/iron_colosseum/training_sand.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/gladiator_armory.webp',
         choices: [
           c('Inspect the rack blades to select the best-balanced steel before your next bout', 'appraise', 'investigate', 'novice'),
           c('Palming a spare leather thong or iron file while the quartermaster checks the slate', 'thievery', 'stealth', 'professional'),
@@ -902,7 +902,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Chirurgeon's Pit",
         desc: 'A dim vaulted alcove smelling of vinegar, stitched linen, and bitter poppy-draughts beside bloodstained cots.',
         connectTo: ['Slave Pens', 'Beast Gate Underworks'],
-        fallbackImage: '/images/adventures/iron_colosseum/slave_pens.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/chirurgeons_pit.webp',
         choices: [
           c('Assist the overworked pit-chirurgeon in stitching a wounded gladiator to earn trust', 'healing', 'utility', 'professional'),
           c('Bargain for clean bandages or numbing herbs from the chirurgeon locked cabinet', 'negotiation', 'social', 'professional'),
@@ -913,7 +913,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Blood-Sand Tunnel',
         desc: 'A deafening vaulted ramp leading straight up to the roaring sunlit arena floor behind iron portcullis teeth.',
         connectTo: ['Training Sand', 'Champion Dais'],
-        fallbackImage: '/images/adventures/iron_colosseum/training_sand.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/blood_sand_tunnel.webp',
         choices: [
           c('Steady your breathing and rally fellow fighters waiting under the roaring crowd', 'leadership', 'social', 'professional'),
           c('Check the portcullis winch chain for weak links you could jam during a breakout', 'perception', 'investigate', 'novice'),
@@ -924,7 +924,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Beast-Keeper's Kennels",
         desc: 'Iron-barred cages echoing with low growls, chains, and the musk of starved pit-lions and armored boars.',
         connectTo: ['Beast Gate Underworks', 'Noble Gallery'],
-        fallbackImage: '/images/adventures/iron_colosseum/beast_gate_underworks.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/beast_keepers_kennels.webp',
         choices: [
           c('Calm a restless pit-hound with steady voice and tossed scraps so it remembers your scent', 'animal_rapport', 'social', 'professional'),
           c('Slip the iron kennel key off a sleeping keeper belt without waking the beasts', 'thievery', 'stealth', 'veteran'),
@@ -935,7 +935,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Sub-Arena Hoist Room',
         desc: 'A cavernous timber-and-iron winch chamber beneath the arena sand raising traps, pillars, and beasts to the floor.',
         connectTo: ['Beast Gate Underworks', 'Blood-Sand Tunnel'],
-        fallbackImage: '/images/adventures/iron_colosseum/beast_gate_underworks.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/sub_arena_hoist_room.webp',
         choices: [
           c('Sabotage the trap-floor pulleys so hidden arena spikes cannot spring during the final bout', 'crafting', 'utility', 'veteran'),
           c('Sneak across the creaking catwalk beams above the sweating winch crews', 'stealth', 'stealth', 'professional'),
@@ -946,7 +946,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Emperor's Box Corridor",
         desc: 'A marble-tiled upper hall draped in purple silk, patrolled by gilded house guards outside the patron boxes.',
         connectTo: ['Noble Gallery', 'Champion Dais'],
-        fallbackImage: '/images/adventures/iron_colosseum/noble_gallery.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/emperors_box_corridor.webp',
         choices: [
           c('Bluff past the gilded guards as a courier bearing urgent wager tallies', 'deception', 'social', 'veteran'),
           c('Listen outside the silk drapes to learn who secretly owns the slave contracts', 'perception', 'investigate', 'professional'),
@@ -957,7 +957,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Trophy Vault',
         desc: 'A guarded stone gallery displaying gilded laurel crowns, broken champion shields, and iron-bound wager ledgers.',
         connectTo: ['Noble Gallery', "Emperor's Box Corridor"],
-        fallbackImage: '/images/adventures/iron_colosseum/champion_dais.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/trophy_vault.webp',
         choices: [
           c('Inspect the wager ledgers to uncover hidden syndicate payouts and freedom deeds', 'appraise', 'investigate', 'professional'),
           c('Pick the bronze display case holding a previous champion silvered medallion', 'lockpicking', 'utility', 'professional'),
@@ -973,7 +973,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'An iron drop-grate trap and a venomous pit-viper coiled around the syndicate coffer.',
         treasure: 'Gladiator Vow Token, Small Gemstone, and 6 gp in syndicate betting gold.',
         desc: 'A secret marble strongroom behind the trophy wall stacked with velvet wager sacks—guarded by a spring-grate and a coiled pit-viper.',
-        fallbackImage: '/images/adventures/iron_colosseum/noble_gallery.webp',
+        fallbackImage: '/images/adventures/iron_colosseum/patrons_wager_vault.webp',
         choices: [
           c('Pin or neutralize the coiled pit-viper cleanly before it strikes', 'animal_rapport', 'combat', 'veteran'),
           c('Wedge the iron drop-grate mechanism open and disarm the coffer wire', 'trapping', 'utility', 'veteran'),
@@ -989,7 +989,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Cloud-Anchor Pier',
         desc: 'A timber-and-brass sky-dock jutting into roaring cloudbanks where tethered wind-skiffs creak on iron chains.',
         connectTo: ['Windrunner Sky-Bridges', 'Floating Leyline Isles'],
-        fallbackImage: '/images/adventures/astral_sky/windrunner_sky_bridges.webp',
+        fallbackImage: '/images/adventures/astral_sky/cloud_anchor_pier.webp',
         choices: [
           c('Check the brass mooring winches and lash a safety harness before crossing the gulf', 'crafting', 'utility', 'novice'),
           c('Read the cloud-shear patterns to time the calmest window across the sky-bridges', 'survival', 'travel', 'novice'),
@@ -1000,7 +1000,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Shattered Observatory',
         desc: 'A half-collapsed marble dome floating on a drifting island, its brass telescope aimed into swirling planar static.',
         connectTo: ['Floating Leyline Isles', 'Gravity Siphon Spires'],
-        fallbackImage: '/images/adventures/astral_sky/floating_leyline_isles.webp',
+        fallbackImage: '/images/adventures/astral_sky/shattered_observatory.webp',
         choices: [
           c('Peer through the cracked brass lenses to map safe gravity lanes to the Focal Altar', 'lore', 'investigate', 'professional'),
           c('Ground a sparking copper astrolabe arc before it blasts the marble floor', 'arcane_drawing', 'magic', 'veteran'),
@@ -1011,7 +1011,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Wind-Chime Cloister',
         desc: 'A serene floating arcade hung with crystal wind-chimes whose notes shift pitch whenever gravity reverses.',
         connectTo: ['Cloud-Anchor Pier', 'Floating Leyline Isles'],
-        fallbackImage: '/images/adventures/astral_sky/floating_leyline_isles.webp',
+        fallbackImage: '/images/adventures/astral_sky/wind_chime_cloister.webp',
         choices: [
           c('Listen to the harmonic chime pitches to anticipate incoming reverse-gravity pulses', 'insight', 'investigate', 'novice'),
           c('Hum along with the crystal chimes to calm agitated sky-wisps drifting through the arches', 'performance', 'social', 'professional'),
@@ -1022,7 +1022,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Drifting Wreckage Shoal',
         desc: 'A slow-orbiting ring of splintered sky-ship hulls and tangled sails suspended between the floating isles.',
         connectTo: ['Floating Leyline Isles', 'Gravity Siphon Spires'],
-        fallbackImage: '/images/adventures/astral_sky/windrunner_sky_bridges.webp',
+        fallbackImage: '/images/adventures/astral_sky/drifting_wreckage_shoal.webp',
         choices: [
           c('Leap from splintered hull to hull using the low-gravity drift to reach a sealed cabin', 'acrobatics', 'travel', 'professional'),
           c('Salvage intact storm-sail canvas and bronze shackles from the tangled rigging', 'survival', 'utility', 'novice'),
@@ -1033,7 +1033,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Starlight Causeway',
         desc: 'A luminous ribbon of translucent crystal slabs spanning the whistling abyss between the spires.',
         connectTo: ['Shattered Observatory', 'Gravity Siphon Spires'],
-        fallbackImage: '/images/adventures/astral_sky/gravity_siphon_spires.webp',
+        fallbackImage: '/images/adventures/astral_sky/starlight_causeway.webp',
         choices: [
           c('Channel steady arcane focus to solidify flickering crystal steps ahead of you', 'arcane_shaping', 'magic', 'veteran'),
           c('Sprint lightly across the resonant span before the crosswind shears your footing', 'acrobatics', 'travel', 'professional'),
