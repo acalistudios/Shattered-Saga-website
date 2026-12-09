@@ -533,7 +533,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Silvered Cloister',
         desc: 'A rain-washed stone walkway whose puddle-filled arches reflect slightly delayed movements of anyone passing.',
         connectTo: ['Village Green', 'Saint Orra Chapel'],
-        fallbackImage: '/images/adventures/mirror_war_saint_orra/village_green.webp',
+        fallbackImage: '/images/adventures/mirror_war_saint_orra/silvered_cloister.webp',
         choices: [
           c('Watch your own reflection in the cloister puddles to test whether it lags behind you', 'perception', 'investigate', 'novice'),
           c('Speak gently with a weeping villager hiding behind a pillar to learn if she is original or double', 'insight', 'social', 'professional'),
@@ -544,7 +544,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Shattered Nave',
         desc: 'Toppled oak pews and cracked stained glass litter the chapel nave, casting fractured silver shafts across the stone.',
         connectTo: ['Saint Orra Chapel', 'Hall of Reflections'],
-        fallbackImage: '/images/adventures/mirror_war_saint_orra/saint_orra_chapel.webp',
+        fallbackImage: '/images/adventures/mirror_war_saint_orra/shattered_nave.webp',
         choices: [
           c('Step quietly around the silvered glass shards so no mirror-double tracks your footing', 'stealth', 'stealth', 'professional'),
           c('Examine the torn hymnals and saint frescoes for clues to Saint Orra original judgment rite', 'lore', 'investigate', 'professional'),
@@ -555,7 +555,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Abbess's Solar",
         desc: 'A quiet upper study with draped mirrors, wax-sealed testimonies, and a silver hand-bell on the desk.',
         connectTo: ['Saint Orra Chapel', 'Vestry Archive'],
-        fallbackImage: '/images/adventures/mirror_war_saint_orra/vestry_archive.webp',
+        fallbackImage: '/images/adventures/mirror_war_saint_orra/abbesss_solar.webp',
         choices: [
           c('Read the abbess private journal comparing original villagers against their reflections', 'insight', 'investigate', 'professional'),
           c('Unlock the silvered desk drawer holding spare black cloth shrouds and chapel keys', 'lockpicking', 'utility', 'professional'),
@@ -566,7 +566,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Reliquary Undercroft',
         desc: 'A low stone crypt beneath the altar where shrouded mirrors lean face-to-wall beside Saint Orra marble tomb.',
         connectTo: ['Hall of Reflections', 'Vestry Archive'],
-        fallbackImage: '/images/adventures/mirror_war_saint_orra/hall_of_reflections.webp',
+        fallbackImage: '/images/adventures/mirror_war_saint_orra/reliquary_undercroft.webp',
         choices: [
           c('Keep the black velvet shrouds pinned tightly over the leaning mirrors as you pass', 'survival', 'utility', 'professional'),
           c('Translate the Latin oath carved around Saint Orra marble sarcophagus', 'languages', 'investigate', 'professional'),
@@ -577,7 +577,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Oath-Bell Belfry',
         desc: 'A windswept stone tower overlooking the dawn horizon where the village bell awaits sunrise.',
         connectTo: ["Abbess's Solar", 'Dawn Mirror Threshold'],
-        fallbackImage: '/images/adventures/mirror_war_saint_orra/dawn_mirror_threshold.webp',
+        fallbackImage: '/images/adventures/mirror_war_saint_orra/oath_bell_belfry.webp',
         choices: [
           c('Gauge how long remains before sunrise strikes the Dawn Mirror Threshold below', 'perception', 'investigate', 'novice'),
           c('Angle the tarnished brass shutters to delay direct dawn light from reaching the mirror', 'crafting', 'utility', 'veteran'),
@@ -592,7 +592,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'A darkened wooden booth behind the tomb casts no reflection in the polished marble floor.',
         danger: 'A hostile mirror-wraith mimicking your stance and striking from every silvered edge.',
         desc: 'A pitch-black oak confessional lined with cracked silver glass where a silent reflection steps out to claim your place.',
-        fallbackImage: '/images/adventures/mirror_war_saint_orra/hall_of_reflections.webp',
+        fallbackImage: '/images/adventures/mirror_war_saint_orra/unreflected_confessional.webp',
         choices: [
           c('Shatter the mirror-wraith false guard with a decisive strike before it mirrors your blade', 'light_weapons', 'combat', 'veteran'),
           c('Speak your true name and invoke Saint Orra oath to unmake the usurping wraith', 'divine_communion', 'magic', 'veteran'),
@@ -608,7 +608,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Coral-Choked Vestibule',
         desc: 'A flooded marble antechamber encrusted with luminous pink coral and sunken elven statues holding dry brass lanterns.',
         connectTo: ['Flooded Library Entrance', 'Hall of Forgotten Runes'],
-        fallbackImage: '/images/adventures/sunken_spire/flooded_library_entrance.webp',
+        fallbackImage: '/images/adventures/sunken_spire/coral_choked_vestibule.webp',
         choices: [
           c('Clear jagged coral away from the flooded archway without tearing your gear', 'athletics', 'travel', 'novice'),
           c('Inspect the elven statue plinths for waterproof bronze scroll cylinders', 'perception', 'investigate', 'novice'),
@@ -619,7 +619,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Drowned Scriptorium',
         desc: 'Submerged stone reading tables where waterproof crystal tablets glint faintly beneath knee-deep seawater.',
         connectTo: ['Coral-Choked Vestibule', 'Hall of Forgotten Runes'],
-        fallbackImage: '/images/adventures/sunken_spire/hall_of_forgotten_runes.webp',
+        fallbackImage: '/images/adventures/sunken_spire/drowned_scriptorium.webp',
         choices: [
           c('Decipher the crystal tablets for the spire original flood-gate release phrases', 'languages', 'investigate', 'professional'),
           c('Wading carefully, salvage intact silver styluses and arcane ink vials from the silt', 'perception', 'investigate', 'novice'),
@@ -630,7 +630,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Pearl Astrolabe Dome',
         desc: 'A vaulted ceiling inlaid with mother-of-pearl constellations hovering above a dry brass walkways ring.',
         connectTo: ['Hall of Forgotten Runes', 'Tidal Siphon Junction'],
-        fallbackImage: '/images/adventures/sunken_spire/hall_of_forgotten_runes.webp',
+        fallbackImage: '/images/adventures/sunken_spire/pearl_astrolabe_dome.webp',
         choices: [
           c('Align the corroded brass star-rings to unlock the spire upper pressure seals', 'lore', 'investigate', 'veteran'),
           c('Traverse the slick curved brass catwalk without plunging into the dark pool below', 'acrobatics', 'travel', 'professional'),
@@ -641,7 +641,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Abyssal Reading Well',
         desc: 'A vertical shaft ringed by spiraling stone bookshelves plunging into luminescent blue depths.',
         connectTo: ['Drowned Scriptorium', 'Tidal Siphon Junction'],
-        fallbackImage: '/images/adventures/sunken_spire/tidal_siphon_junction.webp',
+        fallbackImage: '/images/adventures/sunken_spire/abyssal_reading_well.webp',
         choices: [
           c('Lower a knotted rope down the spiral shelves to retrieve a sealed elven folio', 'athletics', 'travel', 'professional'),
           c('Listen to the echoing drips in the well to detect shifting underwater predators', 'perception', 'investigate', 'professional'),
@@ -652,7 +652,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Shattered Aqueduct',
         desc: 'Broken bronze conduits pouring foaming cascades across mossy flagstones toward the lower archives.',
         connectTo: ['Tidal Siphon Junction', 'Planar Archives Sanctuary'],
-        fallbackImage: '/images/adventures/sunken_spire/tidal_siphon_junction.webp',
+        fallbackImage: '/images/adventures/sunken_spire/shattered_aqueduct.webp',
         choices: [
           c('Turn the jammed bronze sluice wheel to divert the torrent away from the inner door', 'athletics', 'utility', 'professional'),
           c('Patch a spraying conduit flange with wedge-timber and cloth to calm the surge', 'crafting', 'utility', 'professional'),
@@ -663,7 +663,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Vaelin's Study",
         desc: 'A magically dry circular chamber of floating lantern-orbs, elven lexicons, and salt-free cedar shelves.',
         connectTo: ['Pearl Astrolabe Dome', 'Planar Archives Sanctuary'],
-        fallbackImage: '/images/adventures/sunken_spire/planar_archives_sanctuary.webp',
+        fallbackImage: '/images/adventures/sunken_spire/vaelins_study.webp',
         choices: [
           c('Study Archivist Vaelin private notes on the planar fracture that sank the spire', 'lore', 'investigate', 'professional'),
           c('Inspect the floating lantern-orbs for an arcane ward key to the sanctuary', 'arcane_drawing', 'magic', 'professional'),
@@ -674,7 +674,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Astral Tidewell',
         desc: 'A mirror-still circular basin reflecting starlight from no visible sky, bordered by shimmering rune pillars.',
         connectTo: ['Shattered Aqueduct', 'Planar Archives Sanctuary'],
-        fallbackImage: '/images/adventures/sunken_spire/planar_archives_sanctuary.webp',
+        fallbackImage: '/images/adventures/sunken_spire/astral_tidewell.webp',
         choices: [
           c('Gaze into the starlit water to discern the safest path through the sanctuary wards', 'insight', 'investigate', 'professional'),
           c('Trace the submerged rune pillars for a hidden pressure latch beneath the rim', 'perception', 'investigate', 'professional'),
@@ -690,7 +690,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'A failing pressure-seal flooding hazard and an animated coral ward-sentinel.',
         treasure: 'Rare Scroll, Astral Focusing Prism, and 5 gp in antique elven silver.',
         desc: 'A crystalline vault beneath the Tidewell held dry by groaning planar wards and guarded by a tall coral-and-bronze sentinel.',
-        fallbackImage: '/images/adventures/sunken_spire/planar_archives_sanctuary.webp',
+        fallbackImage: '/images/adventures/sunken_spire/submerged_star_vault.webp',
         choices: [
           c('Reinforce the groaning pressure-seal runes before the ocean collapses the crystal dome', 'arcane_drawing', 'magic', 'veteran'),
           c('Shatter the coral ward-sentinel core before it blocks the stairwell exit', 'heavy_weapons', 'combat', 'veteran'),
