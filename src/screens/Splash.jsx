@@ -4,6 +4,9 @@ import { validateCharacter, decompressCharacter } from '../utils/secureHash';
 import storage from '../utils/storage';
 import AccountStatusPills from '../components/AccountStatusPills';
 import { isBackendConfigured, requestPasswordReset, resetPassword, sendVerificationEmail } from '../utils/authApi';
+import { ADVENTURES_LIST } from '../data/adventures';
+
+const FEATURED_ADVENTURE_IDS = ['ashveil_keep', 'saltblood_mines', 'sunken_spire', 'frostfire_crypt'];
 
 // A password-reset email links back here with ?token=... or ?error=...
 const readResetParams = () => {
@@ -999,28 +1002,111 @@ export default function Splash({
             )}
           </div>
 
-          {/* Subtle Privacy Footer */}
-          <div className="mt-8 text-5xs text-slate-600 flex justify-center gap-4 select-none">
+          {/* Rendered Editorial Showcase (visible to visitors & search/AdSense crawlers below the fold) */}
+          <section className="w-full mt-10 pt-8 border-t border-amber-500/20 text-left space-y-6">
+            <div className="space-y-2">
+              <h1 className="text-lg md:text-xl font-serif font-bold text-amber-300 tracking-wide">
+                Shattered Saga — Dark Fantasy AI Tabletop RPG
+              </h1>
+              <p className="text-3xs md:text-xs text-slate-300 leading-relaxed">
+                Shattered Saga is a dark fantasy role-playing game set across four elemental regions fractured by the Shattering.
+                Create a custom hero, choose an elemental affinity, and explore 18 hand-authored multi-ending adventures narrated by
+                an AI Game Master—while a transparent Step-Die tabletop rules engine resolves every skill check, weapon strike,
+                armor soak, wound, companion assist, and lasting world consequence.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3.5 rounded-lg bg-slate-900/60 border border-slate-800/80 space-y-1">
+                <h2 className="text-xs font-serif font-bold text-amber-300">Deterministic Dice Engine</h2>
+                <p className="text-4xs text-slate-400 leading-relaxed">
+                  Every attack, parry, lockpick, and spell runs on real Step-Die math with weapon traits, shields, bleeding tiers, fatigue, and encumbrance.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-900/60 border border-slate-800/80 space-y-1">
+                <h2 className="text-xs font-serif font-bold text-amber-300">18 Hand-Authored Modules</h2>
+                <p className="text-4xs text-slate-400 leading-relaxed">
+                  Explore 8 to 14 interconnected rooms per adventure, ordered quest steps, locked chambers, optional side quests, and hidden secret rooms.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-lg bg-slate-900/60 border border-slate-800/80 space-y-1">
+                <h2 className="text-xs font-serif font-bold text-amber-300">Living World &amp; Allies</h2>
+                <p className="text-4xs text-slate-400 leading-relaxed">
+                  Recruit companions with campfire duties and parting boons, trade in town markets, buy safe houses, and restore the five Keystone Shards.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-serif font-bold text-amber-300">Featured Adventures</h2>
+                <a href="/adventures/" className="text-4xs font-bold text-amber-400 hover:text-amber-300 hover:underline">
+                  Browse all 18 adventures →
+                </a>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {FEATURED_ADVENTURE_IDS.map((id) => {
+                  const adv = ADVENTURES_LIST.find((a) => a.id === id);
+                  if (!adv) return null;
+                  return (
+                    <a
+                      key={adv.id}
+                      href={`/adventures/${adv.id}/`}
+                      className="group block rounded-lg overflow-hidden bg-slate-900/65 border border-slate-800 hover:border-amber-500/40 transition-colors"
+                    >
+                      {adv.artwork && (
+                        <img
+                          src={adv.artwork}
+                          alt={adv.name}
+                          loading="lazy"
+                          className="w-full h-28 object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                        />
+                      )}
+                      <div className="p-3 space-y-1">
+                        <h3 className="text-xs font-serif font-bold text-amber-200 group-hover:text-amber-300">{adv.name}</h3>
+                        <p className="text-4xs text-slate-400 leading-relaxed line-clamp-2">{adv.desc}</p>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+
+            <nav aria-label="Explore Shattered Saga" className="flex flex-wrap gap-2 pt-1">
+              {[
+                ['/adventures/', '🗺️ All 18 Adventures'],
+                ['/world/', '🌍 World & Keystone Shards'],
+                ['/peoples/', '🧝 Peoples of the Realm'],
+                ['/companions/', '🤝 Companions & Allies'],
+                ['/rules/', '📖 Complete Game Manual'],
+                ['/about/', '⚔️ About ACALI Studios'],
+                ['/contact/', '✉️ Contact & Support'],
+              ].map(([href, label]) => (
+                <a
+                  key={href}
+                  href={href}
+                  className="px-3 py-1.5 rounded bg-slate-900/70 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/40 text-4xs font-semibold text-slate-300 hover:text-amber-300 transition-colors"
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </section>
+
+          {/* Trust & Legal Footer */}
+          <footer className="mt-8 pb-4 text-5xs text-slate-500 flex flex-wrap justify-center gap-x-3 gap-y-1.5 select-none">
             <span>© {new Date().getFullYear()} ACALI Studios</span>
             <span>•</span>
-            <a 
-              href="/privacy.html" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="text-slate-500 hover:text-amber-400 transition-colors hover:underline"
-            >
-              Privacy Policy
-            </a>
+            <a href="/about/" className="text-slate-400 hover:text-amber-400 transition-colors hover:underline">About</a>
             <span>•</span>
-            <a 
-              href="/terms.html" 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="text-slate-500 hover:text-amber-400 transition-colors hover:underline"
-            >
-              Terms of Service
-            </a>
-          </div>
+            <a href="/contact/" className="text-slate-400 hover:text-amber-400 transition-colors hover:underline">Contact</a>
+            <span>•</span>
+            <a href="/rules/" className="text-slate-400 hover:text-amber-400 transition-colors hover:underline">Game Manual</a>
+            <span>•</span>
+            <a href="/privacy.html" className="text-slate-400 hover:text-amber-400 transition-colors hover:underline">Privacy Policy</a>
+            <span>•</span>
+            <a href="/terms.html" className="text-slate-400 hover:text-amber-400 transition-colors hover:underline">Terms of Service</a>
+          </footer>
         </div>
 
       </div>

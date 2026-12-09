@@ -3124,8 +3124,8 @@ export default function PlayScreen({
         </form>
         )}
 
-        {/* AdSense banner under the input (free engine only; renders nothing until configured) */}
-        {showAdSidebar && displayAdsEnabled && ADSENSE_SLOTS.inline && (
+        {/* AdSense banner under the input (free engine only; only on active chronicle screens) */}
+        {showAdSidebar && displayAdsEnabled && ADSENSE_SLOTS.inline && history.length > 0 && (
           <div className="w-full bg-slate-950 border-t border-slate-900 py-1.5 flex flex-col items-center justify-center gap-1 select-none shrink-0">
             <span className="text-[8px] uppercase tracking-widest text-slate-600 font-bold">Advertisement</span>
             <div className="w-full max-w-[728px] min-h-[90px] overflow-hidden">
@@ -3137,7 +3137,7 @@ export default function PlayScreen({
       </div>
 
       {/* ----------------- AD BANNER SIDEBAR (Free engine only, turned off for subscribers) ----------------- */}
-      {showAdSidebar && isDesktopLayout && displayAdsEnabled && ADSENSE_SLOTS.sidebar && (
+      {showAdSidebar && isDesktopLayout && displayAdsEnabled && ADSENSE_SLOTS.sidebar && history.length > 0 && (
         <div className="w-[176px] border-l border-slate-900 bg-slate-950/80 p-2 flex flex-col items-center justify-start shrink-0 h-full">
           <span className="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-2 mt-2">Advertisement</span>
           <div className="w-[160px] min-h-[600px] overflow-hidden">

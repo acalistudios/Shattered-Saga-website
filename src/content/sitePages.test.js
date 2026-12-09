@@ -4,14 +4,20 @@ import { buildSitePages, markdownToHtml, esc } from './sitePages';
 import { ADVENTURES_LIST } from '../data/adventures';
 
 const rules = fs.readFileSync('src/data/GAME_RULES.md', 'utf8');
-const site = buildSitePages(rules);
+const site = buildSitePages(rules, { adsenseClient: 'ca-pub-2565153285028522' });
 const page = (path) => site.pages.find(p => p.path === path);
 const text = (html) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 describe('crawlable site pages', () => {
-  it('has a page for every adventure, the index, peoples and the manual', () => {
+  it('has a page for every adventure, the index, world, peoples, companions, manual, about, and contact', () => {
     for (const a of ADVENTURES_LIST.filter(x => x.settings?.length)) expect(page(`/adventures/${a.id}/`), a.id).toBeTruthy();
-    for (const p of ['/adventures/', '/peoples/', '/rules/']) expect(page(p), p).toBeTruthy();
+    for (const p of ['/adventures/', '/world/', '/peoples/', '/companions/', '/rules/', '/about/', '/contact/']) expect(page(p), p).toBeTruthy();
+  });
+
+  it('does not spoil hidden secret rooms on public adventure pages and emits AdSense meta tag', () => {
+    expect(page('/adventures/ashveil_keep/').html).not.toContain('Voss Family Vault');
+    expect(page('/adventures/saltblood_mines/').html).not.toContain("Smuggler's Redvein Cache");
+    expect(page('/about/').html).toContain('<meta name="google-adsense-account" content="ca-pub-2565153285028522">');
   });
 
   it('every page carries real reading content, not an empty shell', () => {

@@ -9,6 +9,8 @@ import { WORLD_REGIONS, MAP_NODES } from '../data/cartography';
 import { PEOPLES, PEOPLE_HUBS } from '../data/peoples';
 import { TAVERNS } from '../data/downtimeMerchants';
 import { ADVENTURE_ECONOMY_METADATA } from '../data/adventureEconomy';
+import { COMPANIONS } from '../data/companions';
+import { KEYSTONE_SHARDS } from '../data/keystoneShards';
 import { merchantPortraitPath } from '../utils/artMoments';
 import manifest from '../data/artManifest.json';
 
@@ -37,8 +39,11 @@ const roomImage = (adv) => {
 const NAV = [
   ['/', 'Home'],
   ['/adventures/', 'Adventures'],
+  ['/world/', 'World'],
   ['/peoples/', 'Peoples'],
+  ['/companions/', 'Companions'],
   ['/rules/', 'Game manual'],
+  ['/about/', 'About'],
 ];
 
 const STYLE = `
@@ -68,7 +73,7 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 `;
 
 /** A complete standalone HTML page in the site's look. */
-export function renderPage({ path, title, description, body, image, robots }) {
+export function renderPage({ path, title, description, body, image, robots, adsenseClient }) {
   const url = SITE_ORIGIN + path;
   return `<!doctype html>
 <html lang="en">
@@ -77,7 +82,7 @@ export function renderPage({ path, title, description, body, image, robots }) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-${robots ? `<meta name="robots" content="${esc(robots)}">\n` : `<link rel="canonical" href="${url}">\n`}<meta property="og:title" content="${esc(title)}">
+${adsenseClient ? `<meta name="google-adsense-account" content="${esc(adsenseClient)}">\n` : ''}${robots ? `<meta name="robots" content="${esc(robots)}">\n` : `<link rel="canonical" href="${url}">\n`}<meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 ${image ? `<meta property="og:image" content="${SITE_ORIGIN}${image}">\n` : ''}<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,7 +106,7 @@ function siteHeader() {
 }
 
 function siteFooter() {
-  return `<footer>Shattered Saga is a dark fantasy role-playing game in which an AI Game Master narrates your story while the game's own rules decide every roll, wound and reward. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></footer>`;
+  return `<footer>Shattered Saga is a dark fantasy role-playing game by ACALI Studios in which an AI Game Master narrates your story while a deterministic tabletop rules engine decides every roll, wound and reward. <a href="/about/">About</a> · <a href="/contact/">Contact</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></footer>`;
 }
 
 function adventureCard(adv) {
@@ -127,7 +132,7 @@ export function homeContent() {
 <li>Real consequences: companions who remember you, merchants who raise or lower prices, peoples who welcome or hunt you depending on what you did.</li>
 <li>A full game manual covering combat, magic, armour, death and resurrection.</li>
 </ul>
-<p><a href="/adventures/" style="color:#f59e0b">Browse the adventures</a> · <a href="/peoples/" style="color:#f59e0b">Meet the peoples</a> · <a href="/rules/" style="color:#f59e0b">Read the game manual</a></p>
+<p><a href="/adventures/" style="color:#f59e0b">Browse the adventures</a> · <a href="/world/" style="color:#f59e0b">Explore the world</a> · <a href="/peoples/" style="color:#f59e0b">Meet the peoples</a> · <a href="/companions/" style="color:#f59e0b">Companions</a> · <a href="/rules/" style="color:#f59e0b">Read the game manual</a> · <a href="/about/" style="color:#f59e0b">About</a> · <a href="/contact/" style="color:#f59e0b">Contact</a></p>
 </div>`;
 }
 
@@ -150,10 +155,12 @@ export function adventurePage(adv) {
   });
   const merchants = ADVENTURE_ECONOMY_METADATA[adv.id]?.merchants || [];
   const tavern = TAVERNS[adv.id];
-  const places = (adv.settings || []).map(room => {
-    const pic = adv.settingImages?.[room];
-    return `<div class="card">${typeof pic === 'string' && pic.startsWith('/images/') ? `<img src="${pic}" alt="${esc(room)}" loading="lazy" width="640" height="360">` : ''}<h3>${esc(room)}</h3><p>${esc(adv.settingDescriptions?.[room] || '')}</p></div>`;
-  });
+  const places = (adv.settings || [])
+    .filter(room => !adv.secretRooms?.[room])
+    .map(room => {
+      const pic = adv.settingImages?.[room];
+      return `<div class="card">${typeof pic === 'string' && pic.startsWith('/images/') ? `<img src="${pic}" alt="${esc(room)}" loading="lazy" width="640" height="360">` : ''}<h3>${esc(room)}</h3><p>${esc(adv.settingDescriptions?.[room] || '')}</p></div>`;
+    });
   const body = `<h1>${esc(adv.name)}</h1>
 <p class="meta">${esc(regionName(adv.id))}${adv.element ? ` · ${esc(adv.element)} element` : ''}</p>
 ${img ? `<img class="hero" src="${img}" alt="${esc(adv.name)}" width="1280" height="720">` : ''}
@@ -233,10 +240,89 @@ export function notFoundPage() {
   });
 }
 
+export function worldPage() {
+  const regionCards = WORLD_REGIONS.map(r => {
+    const advs = playable().filter(a => MAP_NODES[a.id]?.region === r.id);
+    return `<div class="card"><h3>${esc(r.name)}</h3><p>${esc(r.desc)}</p><p class="meta">Adventures (${advs.length}): ${advs.map(a => `<a href="/adventures/${a.id}/">${esc(a.name)}</a>`).join(', ')}</p></div>`;
+  });
+  const shardList = Object.values(KEYSTONE_SHARDS || {});
+  const shardCards = shardList.map(s => `<div class="card"><h3>${esc(s.name)}</h3><div class="meta">${esc(s.element || '')} affinity · ${esc(s.resonanceName || 'Keystone Resonance')}</div><p>${esc(s.lore || s.description || s.summary || '')}</p></div>`);
+  const body = `<h1>The Shattered World &amp; The Fivefold Font</h1>
+<p class="lede">Long before the current kingdoms settled their borders, the Shattering cracked the continent into four distinct elemental territories and scattered five Keystone Shards across forgotten keeps, mines, sunken spires, and frozen crypts.</p>
+<h2>The Four Regions</h2>
+<p>Every campaign begins in the temperate borderlands of Region 1, where haunted keeps, debtor mines, and bandit roads test new adventurers. As your hero restores Keystone Shards at the Fivefold Font, earns regional charters, and prepares survival elixirs, transit routes open into volcanic calderas, submerged elven libraries, glacial caverns, and the floating islands of the Astral Reach.</p>
+<div class="grid">${regionCards.join('\n')}</div>
+<h2>The Five Keystone Shards</h2>
+<p>Restoring a Keystone Shard at the Fivefold Font awakens a permanent resonance that shapes your character's survival, combat endurance, and arcane or divine mastery across the rest of the campaign. Each shard reflects one of the five primal elements: Fire, Earth, Water, Air, and Aether.</p>
+<div class="grid">${shardCards.join('\n')}</div>
+<h2>Living World Consequences</h2>
+<p>The Shattered World remembers how you travel through it. Merchants adjust their prices based on supply saturation and your local standing; towns offer safe houses, pack animals, and master trainers; and road patrols between adventures reflect whether you aided or wronged the region's peoples.</p>
+<p><a class="play" href="/">Begin your campaign free</a> &nbsp; <a href="/adventures/">Explore all 18 adventures</a></p>`;
+  return { path: '/world/', title: 'World & Regions — Shattered Saga', description: 'Explore the four regions of the Shattered World, the Fivefold Font, and the five elemental Keystone Shards of Shattered Saga.', body };
+}
+
+export function companionsPage() {
+  const list = Object.values(COMPANIONS || {});
+  const cards = list.map(c => `<div class="card"><h3>${esc(c.name)}</h3><div class="meta">${esc(c.role || 'Companion')} · Specialty: ${esc((c.specialtySkills || []).join(', ').replace(/_/g, ' '))}</div><p>${esc(c.description || c.bio || '')}</p>${c.partingBoon?.partingTitle ? `<p class="meta"><strong>Parting Boon:</strong> ${esc(c.partingBoon.partingTitle)} — ${esc(c.partingBoon.rewardItem || '')}</p>` : ''}</div>`);
+  const body = `<h1>Companions &amp; Allies of Shattered Saga</h1>
+<p class="lede">You do not have to walk the Shattered World alone. Across key adventures, you can meet, earn the trust of, and recruit loyal companions who scout ahead, assist on crucial skill checks, share campfire duties, and leave behind lasting parting gifts.</p>
+<h2>How Companions Work</h2>
+<p>Unlike passive flavor text, companions in Shattered Saga are mechanically integrated into the rules engine. Whenever you attempt a skill check that matches your active companion's specialty, they automatically add a bonus die to your roll. You can also ask your companion for tactical observations mid-scene, carry extra pack weight together, and assign them a campfire duty during 8-hour rests to forage rations, reinforce your armor, or tend your wounds.</p>
+<p>Companions also shape how factions react to you on the road and inside dungeons. Traveling alongside a trusted goblin scout changes how goblin patrols treat you, while marching with a liberated miner opens doors among the oppressed laborers of the Saltblood ridge.</p>
+<h2>Recruitable Companions</h2>
+<div class="grid">${cards.join('\n')}</div>
+<p><a class="play" href="/">Meet them in-game</a> &nbsp; <a href="/peoples/">Read about the world's peoples</a></p>`;
+  return { path: '/companions/', title: 'Companions & Allies — Shattered Saga', description: 'Meet the recruitable companions of Shattered Saga, their specialties, campfire duties, and lasting parting boons.', body };
+}
+
+export function aboutPage() {
+  const advCount = playable().length;
+  const body = `<h1>About Shattered Saga &amp; ACALI Studios</h1>
+<p class="lede">Shattered Saga is an independent dark fantasy tabletop-style RPG built by ACALI Studios, combining authored adventure modules and a deterministic dice engine with adaptive AI Game Master narration.</p>
+<h2>Our Design Philosophy</h2>
+<p>Most AI text adventures suffer from the same two flaws: either the story drifts without stakes because the AI invents effortless wins, or the rules feel arbitrary because nothing tracks your actual health, armor, inventory, or choices. Shattered Saga solves this by separating storytelling from game mechanics.</p>
+<p>Every roll in Shattered Saga uses our transparent Step-Die tabletop system. Your attributes, trained skills, weapon traits, armor soak, shields, bleeding tiers, fatigue, spell points, and encumbrance are calculated deterministically by the game engine. The AI Game Master narrates the world, voices NPCs, and reacts to creative plans—but it cannot cheat the dice, hand out unearned loot, or ignore your wounds.</p>
+<h2>Hand-Authored Adventures</h2>
+<p>Rather than generating generic rooms on the fly, Shattered Saga features ${advCount} hand-crafted adventures across four interconnected regions. Each module includes 8 to 14 connected rooms, ordered main quest steps, locked chambers, optional side quests, hidden secret rooms with varied risk and reward, local merchants, and multiple endings whose consequences carry forward across your entire campaign.</p>
+<h2>Playing Free &amp; Supporting Indie Development</h2>
+<p>Every new player receives free turns at sign-up and a generous bonus upon verifying their email—enough to play through a complete adventure without paying a cent. Players who want longer sessions or priority narration models can optionally support development through turn packs, subscriptions, or Bring-Your-Own-Key (BYOK) access.</p>
+<p><a class="play" href="/">Play Shattered Saga free</a> &nbsp; <a href="/rules/">Read the complete Game Manual</a> &nbsp; <a href="/contact/">Contact ACALI Studios</a></p>`;
+  return { path: '/about/', title: 'About Shattered Saga — ACALI Studios', description: 'Learn about Shattered Saga, ACALI Studios, and how our deterministic Step-Die tabletop engine pairs with AI Game Masters.', body };
+}
+
+export function contactPage() {
+  const body = `<h1>Contact &amp; Support — ACALI Studios</h1>
+<p class="lede">Have a question about Shattered Saga, spotted a bug in an adventure, or need help with your account or billing? We read every message and continuously refine the game based on player feedback.</p>
+<h2>Player Support &amp; Bug Reports</h2>
+<p>For account assistance, turn-balance questions, subscription help, or bug reports, email us directly at <a href="mailto:support@shatteredsaga.com">support@shatteredsaga.com</a>. We typically respond within one to two business days, and priority billing or login lockouts are handled first.</p>
+<h2>What to Include in a Bug Report</h2>
+<p>Because Shattered Saga combines a deterministic tabletop rules engine with live narration, a few quick details help us track down and fix issues rapidly. When reporting a gameplay bug, please include the adventure name, the room you were standing in, the action or item you used, and your browser or device type. You can also export your Adventure Journal or copy a brief note of the dice roll or error banner directly from the game screen.</p>
+<h2>Feedback &amp; Adventure Suggestions</h2>
+<p>Shattered Saga is actively developed by ACALI Studios. We welcome feedback on tabletop balance, skill check difficulty, new adventure themes, companion stories, and accessibility improvements. Reach out anytime at <a href="mailto:support@shatteredsaga.com">support@shatteredsaga.com</a>.</p>
+<h2>Privacy, Data Deletion &amp; Legal</h2>
+<p>You can manage or delete your account and cloud saves at any time inside your Account screen, or review our published policies:</p>
+<ul>
+<li><a href="/privacy.html">Privacy Policy</a> — how we handle authentication, cloud saves, and advertising disclosures.</li>
+<li><a href="/terms.html">Terms of Service</a> — rules for using Shattered Saga and optional purchases.</li>
+<li><a href="/data-deletion.html">Data Deletion Instructions</a> — step-by-step instructions to remove your account data.</li>
+</ul>
+<p><a class="play" href="/">Return to Shattered Saga</a> &nbsp; <a href="/about/">About ACALI Studios</a></p>`;
+  return { path: '/contact/', title: 'Contact & Support — Shattered Saga', description: 'Contact ACALI Studios for Shattered Saga player support, bug reports, feedback, and account or privacy inquiries.', body };
+}
+
 /** Every content page, plus sitemap.xml, robots.txt, and 404.html. */
-export function buildSitePages(rulesMarkdown) {
-  const pages = [adventuresIndexPage(), ...playable().map(adventurePage), peoplesPage(), rulesPage(rulesMarkdown)];
-  const urls = ['/', ...pages.map(p => p.path), '/privacy', '/terms'];
+export function buildSitePages(rulesMarkdown, { adsenseClient = '' } = {}) {
+  const pages = [
+    adventuresIndexPage(),
+    ...playable().map(adventurePage),
+    worldPage(),
+    peoplesPage(),
+    companionsPage(),
+    rulesPage(rulesMarkdown),
+    aboutPage(),
+    contactPage(),
+  ];
+  const urls = ['/', ...pages.map(p => p.path), '/privacy.html', '/terms.html'];
   const today = new Date().toISOString().slice(0, 10);
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -244,5 +330,5 @@ ${urls.map(u => `  <url><loc>${SITE_ORIGIN}${u}</loc><lastmod>${today}</lastmod>
 </urlset>
 `;
   const robots = `User-agent: *\nAllow: /\n\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
-  return { pages: pages.map(p => ({ ...p, html: renderPage(p) })), sitemap, robots, home: homeContent(), notFound: notFoundPage() };
+  return { pages: pages.map(p => ({ ...p, html: renderPage({ ...p, adsenseClient }) })), sitemap, robots, home: homeContent(), notFound: notFoundPage() };
 }
