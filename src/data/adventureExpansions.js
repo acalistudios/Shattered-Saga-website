@@ -1044,7 +1044,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Aether Condenser',
         desc: 'A humming brass tower of spinning glass coils drawing crackling violet arcs out of the storm clouds.',
         connectTo: ['Gravity Siphon Spires', 'Astral Focal Altar'],
-        fallbackImage: '/images/adventures/astral_sky/gravity_siphon_spires.webp',
+        fallbackImage: '/images/adventures/astral_sky/aether_condenser.webp',
         choices: [
           c('Bleed off excess static from the spinning coils to weaken the vortex guarding the altar', 'arcane_drawing', 'magic', 'veteran'),
           c('Replace a cracked glass insulator ring to stabilize the condenser output', 'crafting', 'utility', 'veteran'),
@@ -1055,7 +1055,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Storm-Bell Spire',
         desc: 'A slender sky-pinnacle crowned with an open-air silver bell that rings whenever planar storms peak.',
         connectTo: ['Gravity Siphon Spires', 'Celestial Threshold'],
-        fallbackImage: '/images/adventures/astral_sky/astral_focal_altar.webp',
+        fallbackImage: '/images/adventures/astral_sky/storm_bell_spire.webp',
         choices: [
           c('Strike the silver storm-bell in counter-rhythm to part the howling cloud wall', 'performance', 'magic', 'veteran'),
           c('Climb the lightning-scarred spire steps to survey the Focal Altar from above', 'athletics', 'travel', 'professional'),
@@ -1066,7 +1066,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Celestial Threshold',
         desc: 'A wind-scoured marble ring hovering just outside the storm-wall of the Astral Focal Altar.',
         connectTo: ['Aether Condenser', 'Storm-Bell Spire', 'Astral Focal Altar'],
-        fallbackImage: '/images/adventures/astral_sky/astral_focal_altar.webp',
+        fallbackImage: '/images/adventures/astral_sky/celestial_threshold.webp',
         choices: [
           c('Read the carved sky-oaths on the threshold pillars before stepping into the vortex', 'languages', 'investigate', 'professional'),
           c('Brace your gear and weave a personal wind-ward for the final approach', 'arcane_shaping', 'magic', 'veteran'),
@@ -1082,7 +1082,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'A violent gravity-shear rift that hurls loose marble shards across the sanctum.',
         treasure: 'Astral Focusing Prism, Rare Scroll, and 5 gp in celestial silver.',
         desc: 'A hidden domed chamber beneath the observatory where glowing star-charts orbit around a crackling gravity-shear anomaly.',
-        fallbackImage: '/images/adventures/astral_sky/astral_focal_altar.webp',
+        fallbackImage: '/images/adventures/astral_sky/star_chart_sanctum.webp',
         choices: [
           c('Weave a binding ward around the gravity-shear rift to calm the whirling debris', 'arcane_drawing', 'magic', 'veteran'),
           c('Ride the low-gravity currents deftly to snatch the Astral Focusing Prism unscathed', 'acrobatics', 'travel', 'veteran'),
@@ -1098,7 +1098,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Rime-Sealed Gallery',
         desc: 'A vaulted ice-glazed hall lined with frosted bronze shields and blue-flame sconces that give off cold light.',
         connectTo: ['The Runic Vestibule', 'The Sunken Reliquary'],
-        fallbackImage: '/images/adventures/frostfire_crypt/the_runic_vestibule.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/rime_sealed_gallery.webp',
         choices: [
           c('Chip clear the frosted runes beneath the bronze shields to read the crypt warnings', 'languages', 'investigate', 'professional'),
           c('Test the slick rime-coated floor for pressure slabs hidden under the ice', 'perception', 'investigate', 'novice'),
@@ -1109,7 +1109,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Frozen Ossuary',
         desc: 'Alcoves of ice-encased warrior skeletons clutching frost-rimmed spears beneath hanging icicles.',
         connectTo: ['The Glyphed Catacombs', 'The Glacial Reach'],
-        fallbackImage: '/images/adventures/frostfire_crypt/the_glyphed_catacombs.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/frozen_ossuary.webp',
         choices: [
           c('Move silently beneath the razor-sharp icicles so vibration does not bring them crashing down', 'stealth', 'stealth', 'professional'),
           c('Speak a respectful warrior blessing to keep the ice-bound dead at rest', 'divine_communion', 'magic', 'professional'),
@@ -1120,7 +1120,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Ember-Thaw Chamber',
         desc: 'A steaming stone hall where warm geothermal vents melt channels through thick blue ice.',
         connectTo: ['The Sunken Reliquary', 'The Glacial Reach'],
-        fallbackImage: '/images/adventures/frostfire_crypt/the_sunken_reliquary.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/ember_thaw_chamber.webp',
         choices: [
           c('Warm your numbed hands by the vents and check your gear against frost-brittleness', 'survival', 'utility', 'novice'),
           c('Harvest crystalline frost-salt and ember-ash from the boundary where ice meets steam', 'alchemy', 'utility', 'professional'),
@@ -1131,7 +1131,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Cinder-Vein Bridge',
         desc: 'A narrow basalt bridge veined with glowing orange cracks spanning a bottomless glacial crevasse.',
         connectTo: ['Ember-Thaw Chamber', 'The Glacial Reach', 'Sentinel Hall'],
-        fallbackImage: '/images/adventures/frostfire_crypt/the_glacial_reach.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/cinder_vein_bridge.webp',
         choices: [
           c('Balance across the narrow steaming span while sudden cold gusts whip up from the chasm', 'acrobatics', 'travel', 'veteran'),
           c('Inspect the glowing cinder-veins to see if the bridge will hold heavy armor safely', 'survival', 'investigate', 'professional'),
@@ -1142,7 +1142,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Sentinel Hall',
         desc: 'A grand pillared nave flanked by six towering statues forged half of black iron and half of pale glacial ice.',
         connectTo: ['Cinder-Vein Bridge', 'The Sarcophagus Chamber'],
-        fallbackImage: '/images/adventures/frostfire_crypt/the_sarcophagus_chamber.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/sentinel_hall.webp',
         choices: [
           c('Study the alternating fire-and-frost poses of the six sentinels to deduce the safe path', 'lore', 'investigate', 'veteran'),
           c('Disarm a thermal-tripwire stretched between the central iron-and-ice plinths', 'trapping', 'utility', 'veteran'),
@@ -1153,7 +1153,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Frost-Glass Sanctum',
         desc: 'A shimmering hexagonal chamber of translucent blue ice walls etched with dancing silver-orange frescoes.',
         connectTo: ['Sentinel Hall', 'Twin-Flame Antechamber'],
-        fallbackImage: '/images/adventures/frostfire_crypt/the_sunken_reliquary.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/frost_glass_sanctum.webp',
         choices: [
           c('Inspect the silver-orange frescoes for a concealed latch or hollow wall seam', 'perception', 'investigate', 'professional'),
           c('Attune to the balanced frost-and-fire resonance humming inside the crystal walls', 'arcane_drawing', 'magic', 'veteran'),
@@ -1164,7 +1164,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Twin-Flame Antechamber',
         desc: 'Two massive braziers—one burning blinding orange, one icy blue—flank the colossal vault door ahead.',
         connectTo: ['Frost-Glass Sanctum', 'The Sarcophagus Chamber', 'The Core Vault'],
-        fallbackImage: '/images/adventures/frostfire_crypt/the_core_vault.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/twin_flame_antechamber.webp',
         choices: [
           c('Balance the two opposing braziers to weaken the elemental lock on the Core Vault', 'arcane_shaping', 'magic', 'veteran'),
           c('Read the final twin-flame inscription warning what happens if either fire dies', 'languages', 'investigate', 'professional'),
@@ -1180,7 +1180,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'A thermal-shock rune blast and a furious frostfire wraith guarding the twin reliquary.',
         treasure: 'Frost Ward Talisman, Rare Scroll, and 6 gp in ancient northern gold.',
         desc: 'A breathtaking hidden vault where blue ice and orange embers coil around a suspended reliquary—guarded by a shrieking frostfire wraith.',
-        fallbackImage: '/images/adventures/frostfire_crypt/the_core_vault.webp',
+        fallbackImage: '/images/adventures/frostfire_crypt/vault_of_the_twin_flame.webp',
         choices: [
           c('Disrupt the thermal-shock rune circle before the chamber erupts in steam and shards', 'arcane_drawing', 'magic', 'veteran'),
           c('Strike down the shrieking frostfire wraith with decisive steel', 'heavy_weapons', 'combat', 'veteran'),
