@@ -706,7 +706,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Cinder Bridge',
         desc: 'A narrow arch of black volcanic glass spanning a glowing magma fissure swept by hot ash drafts.',
         connectTo: ['Basalt Ridge Gatehouse', 'Sulfuric Vents Chamber'],
-        fallbackImage: '/images/adventures/obsidian_vault/basalt_ridge_gatehouse.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/cinder_bridge.webp',
         choices: [
           c('Cross the glassy arch swiftly while bracing against sudden updrafts of hot ash', 'acrobatics', 'travel', 'professional'),
           c('Test the brittle obsidian slabs with a staff or blade tip to avoid cracked spans', 'survival', 'travel', 'novice'),
@@ -717,7 +717,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Basalt Guardhouse',
         desc: 'A soot-blackened volcanic stone bunker holding melted weapon racks and scorched dwarven survey maps.',
         connectTo: ['Basalt Ridge Gatehouse', 'Cinder Bridge'],
-        fallbackImage: '/images/adventures/obsidian_vault/basalt_ridge_gatehouse.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/basalt_guardhouse.webp',
         choices: [
           c('Search the scorched weapon racks for heat-tempered steel or iron wedges', 'perception', 'investigate', 'novice'),
           c('Read the dwarven tunnel survey etched onto a copper plate bolted to the wall', 'lore', 'investigate', 'professional'),
@@ -728,7 +728,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Magma Sluiceway',
         desc: 'Stone channels guiding slow orange rivers of lava beneath iron grates and heavy counterweighted floodgates.',
         connectTo: ['Sulfuric Vents Chamber', 'Molten Lava Tube'],
-        fallbackImage: '/images/adventures/obsidian_vault/sulfuric_vents_chamber.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/magma_sluiceway.webp',
         choices: [
           c('Crank the iron floodgate winch to lower the magma level along the lower ledge', 'athletics', 'utility', 'professional'),
           c('Pack damp cloth and charcoal over your face to cross the sulfurous sluice grates', 'survival', 'travel', 'professional'),
@@ -739,7 +739,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Slag Crucible',
         desc: 'A domed forging cavern centered on a bubbling basalt basin where ancient smiths tempered fire-aspected arms.',
         connectTo: ['Sulfuric Vents Chamber', 'Molten Lava Tube'],
-        fallbackImage: '/images/adventures/obsidian_vault/molten_lava_tube.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/slag_crucible.webp',
         choices: [
           c('Inspect the basalt crucible tongs and molds for salvageable fire-tempered alloys', 'smithing', 'utility', 'professional'),
           c('Quench a glowing slag-spill with loose gravel to clear a safe lane across the floor', 'crafting', 'utility', 'professional'),
@@ -750,7 +750,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Obsidian Reliquary',
         desc: 'Mirrored black-glass alcoves displaying heat-scarred helmets, rune tablets, and sealed bronze urns.',
         connectTo: ['Molten Lava Tube', 'Altar of Ember'],
-        fallbackImage: '/images/adventures/obsidian_vault/altar_of_ember.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/obsidian_reliquary.webp',
         choices: [
           c('Translate the volcanic rune tablets telling how the sleeping elemental was bound', 'languages', 'investigate', 'professional'),
           c('Examine the mirrored obsidian alcoves for a concealed seam behind the urn plinths', 'perception', 'investigate', 'professional'),
@@ -761,7 +761,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Volcanic Cistern',
         desc: 'A steaming underground spring fed by snowmelt from the ridge above, filling the cavern with dense white mist.',
         connectTo: ['Slag Crucible', 'Ash-Forged Sanctum'],
-        fallbackImage: '/images/adventures/obsidian_vault/sulfuric_vents_chamber.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/volcanic_cistern.webp',
         choices: [
           c('Drench your cloak and refill waterskins from the cooler upper inflow ledge', 'survival', 'utility', 'novice'),
           c('Use the dense steam mist to slip quietly past ember-hounds prowling the shore', 'stealth', 'stealth', 'professional'),
@@ -772,7 +772,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Ash-Forged Sanctum',
         desc: 'A solemn volcanic antechamber ringed with basalt braziers whose pale flames lean toward the Altar of Ember.',
         connectTo: ['Volcanic Cistern', 'Obsidian Reliquary', 'Altar of Ember'],
-        fallbackImage: '/images/adventures/obsidian_vault/altar_of_ember.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/ash_forged_sanctum.webp',
         choices: [
           c('Douse or tune the basalt braziers to weaken the heat-aura surrounding the inner altar', 'arcane_drawing', 'magic', 'veteran'),
           c('Offer a steady oath of respect to calm the restless ember-sparks dancing in the air', 'divine_communion', 'magic', 'professional'),
@@ -788,7 +788,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'A pressurized magma-vent floor trap and a blazing cinder-construct sentry.',
         treasure: 'Volatile Brimstone, Small Gemstone, and 5 gp in volcanic-forged bullion.',
         desc: 'A hidden black-glass armory glowing with trapped heat vents and guarded by an awakened ember-iron construct.',
-        fallbackImage: '/images/adventures/obsidian_vault/molten_lava_tube.webp',
+        fallbackImage: '/images/adventures/obsidian_vault/cinder_kings_armaments.webp',
         choices: [
           c('Jam the magma-vent pressure plates before stepping toward the obsidian weapon rack', 'trapping', 'utility', 'veteran'),
           c('Shatter the blazing cinder-construct with heavy blows before its heat overwhelms you', 'heavy_weapons', 'combat', 'veteran'),
@@ -804,7 +804,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Pendulum Gallery',
         desc: 'A long vaulted corridor swept by gleaming brass pendulums keeping strict, deafening time.',
         connectTo: ['The Brass Rotunda', 'The Steam-Weaving Gallery'],
-        fallbackImage: '/images/adventures/clockwork_conservatory/the_brass_rotunda.webp',
+        fallbackImage: '/images/adventures/clockwork_conservatory/pendulum_gallery.webp',
         choices: [
           c('Time your sprints cleanly between the sweeping razor-edged brass pendulums', 'acrobatics', 'travel', 'professional'),
           c('Wedge a bronze gear-pin into the gallery escapement to halt the nearest pendulum', 'crafting', 'utility', 'professional'),
@@ -815,7 +815,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Gear-Foundry Alcove',
         desc: 'An oily side-workshop littered with brass cogs, lathe shavings, and spare regulator springs.',
         connectTo: ['The Steam-Weaving Gallery', 'The Alchemical Lab'],
-        fallbackImage: '/images/adventures/clockwork_conservatory/the_alchemical_lab.webp',
+        fallbackImage: '/images/adventures/clockwork_conservatory/gear_foundry_alcove.webp',
         choices: [
           c('Fabricate a replacement brass wrench or tension key from the spare lathe blanks', 'smithing', 'utility', 'professional'),
           c('Search the greasy parts bins for Baron von Rictor stamped gear-keys', 'perception', 'investigate', 'novice'),
@@ -826,7 +826,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Glasshouse Catwalk',
         desc: 'A wrought-iron walkway suspended high above the brass flora and clicking mantis sentries below.',
         connectTo: ['The Clockwork Arboretum', 'Pendulum Gallery'],
-        fallbackImage: '/images/adventures/clockwork_conservatory/the_clockwork_arboretum.webp',
+        fallbackImage: '/images/adventures/clockwork_conservatory/glasshouse_catwalk.webp',
         choices: [
           c('Cross the swaying iron catwalk quietly without vibrating the copper alarm wires', 'stealth', 'stealth', 'professional'),
           c('Observe the mantis sentry patrol pattern from above to time a clean drop', 'perception', 'investigate', 'novice'),
@@ -837,7 +837,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Automaton Menagerie',
         desc: 'Brass cages holding wind-up hounds, glass-winged owls, and clicking mechanical songbirds.',
         connectTo: ['The Clockwork Arboretum', 'The Alchemical Lab'],
-        fallbackImage: '/images/adventures/clockwork_conservatory/the_clockwork_arboretum.webp',
+        fallbackImage: '/images/adventures/clockwork_conservatory/automaton_menagerie.webp',
         choices: [
           c('Soothe or wind down the agitated brass hounds before their barking summons Unit-7', 'animal_rapport', 'social', 'professional'),
           c('Pick the delicate brass latch on a songbird cage to inspect its chime cylinder', 'lockpicking', 'utility', 'novice'),
@@ -848,7 +848,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Baron's Study",
         desc: 'A mahogany-paneled office cluttered with celestial blueprints, velvet armchairs, and a stopped grandfather clock.',
         connectTo: ['The Brass Rotunda', 'The Chronos Vault'],
-        fallbackImage: '/images/adventures/clockwork_conservatory/the_chronos_vault.webp',
+        fallbackImage: '/images/adventures/clockwork_conservatory/barons_study.webp',
         choices: [
           c('Decode Baron von Rictor final blueprints explaining Unit-7 maternal override', 'lore', 'investigate', 'professional'),
           c('Examine the stopped grandfather clock hands for a concealed vault release', 'perception', 'investigate', 'professional'),
@@ -859,7 +859,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Mainspring Shaft',
         desc: 'A vertical brass-lined service shaft vibrating with steam pressure descending toward the Boiler Core.',
         connectTo: ['The Steam-Weaving Gallery', 'The Boiler Core Basement'],
-        fallbackImage: '/images/adventures/clockwork_conservatory/the_boiler_core_basement.webp',
+        fallbackImage: '/images/adventures/clockwork_conservatory/mainspring_shaft.webp',
         choices: [
           c('Rappel carefully down the vibrating brass ladder while dodging scalding steam vents', 'athletics', 'travel', 'professional'),
           c('Release the auxiliary pressure damper to cool the descent into the basement', 'crafting', 'utility', 'professional'),
@@ -875,7 +875,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'A haywire prototype brass sentinel firing spring-loaded darts across the narrow vault.',
         treasure: 'Clockwork Mainspring, Rare Scroll, and 5 gp in artificer gold.',
         desc: 'A concealed brass-lined vault housing the Baron finest prototype instruments—and a twitching unfinished brass guardian.',
-        fallbackImage: '/images/adventures/clockwork_conservatory/the_chronos_vault.webp',
+        fallbackImage: '/images/adventures/clockwork_conservatory/barons_prototype_vault.webp',
         choices: [
           c('Disable the prototype sentinel exposed flywheel before it looses another dart volley', 'crafting', 'combat', 'veteran'),
           c('Smash the haywire brass guardian chassis with a crushing blow', 'heavy_weapons', 'combat', 'veteran'),
