@@ -383,7 +383,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Barnacle Wharf',
         desc: 'Slick timber pilings rising out of receding black surf, draped with kelp and rusted mooring rings.',
         connectTo: ['Empty Tide Flats', 'Ghost Bazaar Aisles'],
-        fallbackImage: '/images/adventures/drowned_market/empty_tide_flats.webp',
+        fallbackImage: '/images/adventures/drowned_market/barnacle_wharf.webp',
         choices: [
           c('Read the tide-marks on the pilings to judge how many hours remain before the flood returns', 'survival', 'investigate', 'novice'),
           c('Pry a barnacle-crusted sea-chest free from the pilings without slipping into the surge', 'athletics', 'utility', 'professional'),
@@ -394,7 +394,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Lantern-Broker's Pier",
         desc: 'A crooked jetty hung with green-glass storm lanterns whose pale flames barter memories for light.',
         connectTo: ['Barnacle Wharf', 'Ghost Bazaar Aisles', 'Memory Stall'],
-        fallbackImage: '/images/adventures/drowned_market/ghost_bazaar_aisles.webp',
+        fallbackImage: '/images/adventures/drowned_market/lantern_brokers_pier.webp',
         choices: [
           c('Haggle with the hooded lantern-broker using silver instead of personal memories', 'negotiation', 'social', 'professional'),
           c('Appraise the brass sea-lanterns to spot which one reveals hidden drowned doors', 'appraise', 'investigate', 'professional'),
@@ -405,7 +405,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Coral Counting House',
         desc: 'A salt-crusted stone hall where coral encrusts brass scales, ledger desks, and locked tally vaults.',
         connectTo: ['Ghost Bazaar Aisles', 'Sunken Council Vault'],
-        fallbackImage: '/images/adventures/drowned_market/sunken_council_vault.webp',
+        fallbackImage: '/images/adventures/drowned_market/coral_counting_house.webp',
         choices: [
           c('Decipher the salt-stained harbor manifests to trace who sold the town to the tide', 'languages', 'investigate', 'professional'),
           c('Pick the corroded brass lock on the counting-house strongbox', 'lockpicking', 'utility', 'professional'),
@@ -416,7 +416,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Tide-Clock Rotunda',
         desc: 'A circular stone pavilion housing a towering bronze tide-clock whose wet gears grind toward high water.',
         connectTo: ['Memory Stall', 'Sunken Council Vault', 'Returning Tide Gate'],
-        fallbackImage: '/images/adventures/drowned_market/returning_tide_gate.webp',
+        fallbackImage: '/images/adventures/drowned_market/tide_clock_rotunda.webp',
         choices: [
           c('Wedge the bronze escapement gears to buy precious extra minutes before the tide surges', 'crafting', 'utility', 'veteran'),
           c('Study the lunar dials on the rotunda floor to learn when the vault seals open', 'lore', 'investigate', 'professional'),
@@ -427,7 +427,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Sunken Drydock',
         desc: 'Ribbed hulls of half-built galleys resting in wet sand, draped with frayed rigging and sea-salt cobwebs.',
         connectTo: ['Barnacle Wharf', 'Returning Tide Gate'],
-        fallbackImage: '/images/adventures/drowned_market/empty_tide_flats.webp',
+        fallbackImage: '/images/adventures/drowned_market/sunken_drydock.webp',
         choices: [
           c('Climb the slick galley ribs to salvage dry rope, tar, or a shipwright ledger', 'acrobatics', 'travel', 'professional'),
           c('Search the flooded keel trench for trapped sailors or washed-up trade crates', 'perception', 'investigate', 'novice'),
@@ -442,7 +442,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'A loose hull-plank near the flagship keel swings inward to a dry pitch-sealed smuggling compartment.',
         treasure: 'Small Gemstone, Water-Breathing Elixir, and 4 gp in untaxed trade silver.',
         desc: 'A pitch-sealed dry bilge tucked inside the wrecked galley hull, stacked with waxed smugglers chests and pearl-inlaid boxes.',
-        fallbackImage: '/images/adventures/drowned_market/sunken_council_vault.webp',
+        fallbackImage: '/images/adventures/drowned_market/sunken_contraband_bilge.webp',
         choices: [
           c('Pry open the pitch-sealed smuggling chest and inventory the dry gems and elixirs', 'lockpicking', 'utility', 'novice'),
           c('Appraise the pearl-inlaid trade boxes to pick the highest-value keepsakes quickly', 'appraise', 'investigate', 'novice'),
@@ -458,7 +458,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: "Clockmaker's Alley",
         desc: 'A narrow cobbled lane lined with ticking shopfronts, spilled brass springs, and shuttered upper windows.',
         connectTo: ['Ticking Market Street', 'Gearwise Workshop'],
-        fallbackImage: '/images/adventures/brass_plague_tinkertown/ticking_market_street.webp',
+        fallbackImage: '/images/adventures/brass_plague_tinkertown/clockmakers_alley.webp',
         choices: [
           c('Scavenge precision brass dampers and insulated pliers from an abandoned workbench', 'crafting', 'utility', 'novice'),
           c('Spot the repeating patrol rhythm of the sweeping clockwork servants down the lane', 'perception', 'investigate', 'novice'),
@@ -469,7 +469,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Steam-Pipe Underpass',
         desc: 'A cramped brick tunnel beneath the market cobbles hissing with green-tinted steam conduits and pressure valves.',
         connectTo: ['Converted Bakery', 'Servant Registry Hall', 'Central Logic Foundry'],
-        fallbackImage: '/images/adventures/brass_plague_tinkertown/converted_bakery.webp',
+        fallbackImage: '/images/adventures/brass_plague_tinkertown/steam_pipe_underpass.webp',
         choices: [
           c('Bleed the green-steam pressure valves to slow the clockwork servos overhead', 'crafting', 'utility', 'professional'),
           c('Crawl quietly beneath the hot copper pipes to bypass the registry street patrols', 'stealth', 'stealth', 'professional'),
@@ -480,7 +480,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Automaton Repair Bay',
         desc: 'Rows of hanging brass chassis, oil troughs, and clicking calibration arms suspended on iron rails.',
         connectTo: ['Gearwise Workshop', 'Central Logic Foundry'],
-        fallbackImage: '/images/adventures/brass_plague_tinkertown/gearwise_workshop.webp',
+        fallbackImage: '/images/adventures/brass_plague_tinkertown/automaton_repair_bay.webp',
         choices: [
           c('Pull the master fuse levers to power down three half-assembled servant frames', 'crafting', 'utility', 'professional'),
           c('Inspect the brass punch-cards to trace the exact directive telling servants to replace flesh', 'lore', 'investigate', 'professional'),
@@ -491,7 +491,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Mainspring Hall',
         desc: 'A echoing gallery dominated by three colossal wound steel coils driving the town brass infrastructure.',
         connectTo: ['Servant Registry Hall', 'Central Logic Foundry'],
-        fallbackImage: '/images/adventures/brass_plague_tinkertown/servant_registry_hall.webp',
+        fallbackImage: '/images/adventures/brass_plague_tinkertown/mainspring_hall.webp',
         choices: [
           c('Jam an iron crowbar into the secondary ratchet without triggering a snapping recoil', 'athletics', 'utility', 'veteran'),
           c('Time your sprint between the sweeping counterweight pendulums', 'acrobatics', 'travel', 'professional'),
@@ -502,7 +502,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Foundry Cooling Vault',
         desc: 'A dim stone chamber of quenching cisterns, hissing steam vents, and stacked brass ingots.',
         connectTo: ['Automaton Repair Bay', 'Central Logic Foundry'],
-        fallbackImage: '/images/adventures/brass_plague_tinkertown/central_logic_foundry.webp',
+        fallbackImage: '/images/adventures/brass_plague_tinkertown/foundry_cooling_vault.webp',
         choices: [
           c('Divert cold cistern water into the logic foundry radiators to force a thermal shutdown', 'crafting', 'utility', 'veteran'),
           c('Search the foreman locker for insulated gauntlets and foundry override keys', 'lockpicking', 'utility', 'professional'),
@@ -517,7 +517,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'Pressing three stamped gear-marks on a brick pillar rotates a silent brass panel inward.',
         treasure: 'Clockwork Mainspring, Rare Scroll, and 4 gp in guild bullion.',
         desc: 'A spotless velvet-lined alcove behind the cooling cisterns holding masterwork brass components and untouched blueprints.',
-        fallbackImage: '/images/adventures/brass_plague_tinkertown/gearwise_workshop.webp',
+        fallbackImage: '/images/adventures/brass_plague_tinkertown/master_artificers_hidden_safe.webp',
         choices: [
           c('Inspect the untouched guild blueprints for a clean shutdown code for the logic core', 'lore', 'investigate', 'professional'),
           c('Lift the masterwork Clockwork Mainspring and guild coin cleanly from the velvet tray', 'thievery', 'utility', 'novice'),
