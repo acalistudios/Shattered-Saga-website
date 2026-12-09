@@ -276,7 +276,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Gilded Balcony',
         desc: 'An elevated stone balustrade overlooking the swirling ballroom floor, draped with crimson banners.',
         connectTo: ['Glass Orchard Ballroom', 'Servant Passage'],
-        fallbackImage: '/images/adventures/glass_orchard_masquerade/glass_orchard_ballroom.webp',
+        fallbackImage: '/images/adventures/glass_orchard_masquerade/gilded_balcony.webp',
         choices: [
           c('Track the key conspirators across the ballroom floor from the high balustrade', 'insight', 'investigate', 'professional'),
           c('Vault along the gilded ledge to reach a locked box overlooking the musicians', 'acrobatics', 'travel', 'professional'),
@@ -291,7 +291,7 @@ export const ADVENTURE_EXPANSIONS = {
         clue: 'Tilting a dust-free vintage bottle on the north rack clicks open a velvet-lined hidden door.',
         treasure: 'Rare Scroll, Silver Ring, and 4 gp in covert hush-money.',
         desc: 'A plush secret parlor hidden behind the cellar racks, strewn with coded letters, disguise kits, and velvet jewel boxes.',
-        fallbackImage: '/images/adventures/glass_orchard_masquerade/servant_passage.webp',
+        fallbackImage: '/images/adventures/glass_orchard_masquerade/masked_spymasters_boudoir.webp',
         choices: [
           c('Decode the spymaster ledger on the writing desk to expose every court blackmailer', 'languages', 'investigate', 'professional'),
           c('Open the velvet jewel box cleanly and pocket the unguarded silver and scrolls', 'lockpicking', 'utility', 'novice'),
@@ -307,7 +307,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Quarantine Courtyard',
         desc: 'A mist-shrouded cobblestone yard of blue-cloth tents, steaming herb cauldrons, and chalked quarantine lines.',
         connectTo: ['Chained Abbey Gate', 'Infirmary Cloister'],
-        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/chained_abbey_gate.webp',
+        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/quarantine_courtyard.webp',
         choices: [
           c('Inspect the steaming herb cauldrons and triage symptoms among the fevered novices', 'healing', 'utility', 'professional'),
           c('Calm frightened villagers gathered outside the iron grille before panic spreads', 'leadership', 'social', 'professional'),
@@ -318,7 +318,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Herbarium Crypt',
         desc: 'Cool stone shelves packed with dried feverfew, glass alembics, and pressed botanical folios under low arches.',
         connectTo: ['Infirmary Cloister', 'Reliquary Library'],
-        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/infirmary_cloister.webp',
+        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/herbarium_crypt.webp',
         choices: [
           c('Compound a strong fever-breaking tincture from the abbey dried stores', 'herbalism', 'utility', 'professional'),
           c('Check the apothecary ledger for missing belladonna or corrupted incense', 'alchemy', 'investigate', 'professional'),
@@ -329,7 +329,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Scriptorium Loft',
         desc: 'Slanted oak desks strewn with illuminated psalters, spilled ink, and cramped marginalia on the bell ritual.',
         connectTo: ['Reliquary Library', 'Bell Tower'],
-        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/reliquary_library.webp',
+        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/scriptorium_loft.webp',
         choices: [
           c('Translate the dead abbot final margin notes explaining how the bells bind grief', 'languages', 'investigate', 'professional'),
           c('Search the parchment drawers for an uncorrupted liturgy of release', 'lore', 'investigate', 'professional'),
@@ -340,7 +340,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Subterranean Ossuary',
         desc: 'Quiet candlelit niches stacked with pale bones and faded prayer ribbons beneath the abbey choir.',
         connectTo: ['Herbarium Crypt', 'Reliquary Library'],
-        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/infirmary_cloister.webp',
+        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/subterranean_ossuary.webp',
         choices: [
           c('Offer a solemn liturgy to ease the lingering sorrow clinging to the bone niches', 'divine_communion', 'magic', 'professional'),
           c('Read the carved dates on the plague memorials to see when the tolling first began', 'lore', 'investigate', 'novice'),
@@ -351,7 +351,7 @@ export const ADVENTURE_EXPANSIONS = {
         name: 'Belfry Landing',
         desc: 'A narrow timber stair-landing beneath the great bronze bells where frayed ropes tremble in the cold draft.',
         connectTo: ['Scriptorium Loft', 'Bell Tower'],
-        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/bell_tower.webp',
+        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/belfry_landing.webp',
         choices: [
           c('Muffle the iron clappers with waxed linen strips before the night toll strikes', 'crafting', 'utility', 'professional'),
           c('Test the rotted belfry floorboards and frayed bell-ropes before ascending', 'acrobatics', 'travel', 'professional'),
@@ -367,7 +367,7 @@ export const ADVENTURE_EXPANSIONS = {
         danger: 'Concentrated plague-miasma vapor that lashes the lungs if unsealed carelessly.',
         treasure: 'Consecrated Healing Draught, Holy Water, and 3 gp in abbey alms.',
         desc: 'A bricked-off plague apothecary vault holding sealed glass draughts behind a shimmer of stale fever-mist.',
-        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/reliquary_library.webp',
+        fallbackImage: '/images/adventures/merrin_abbey_plague_bells/sealed_apothecary_vault.webp',
         choices: [
           c('Neutralize the lingering plague miasma with cleansing smoke and herbs before entering', 'alchemy', 'utility', 'veteran'),
           c('Invoke a purifying blessing to scatter the foul vapor and safeguard the draughts', 'divine_communion', 'magic', 'veteran'),
