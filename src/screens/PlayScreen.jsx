@@ -37,6 +37,7 @@ import { getPlayRecovery } from '../utils/playRecovery';
 import { canTakeBowstring, isStarfallBowstring, strungBowName } from '../utils/bowstring';
 import { isThrowOnly } from '../utils/itemUses';
 import { UNDEATH_CURE_ITEM } from '../data/resurrection';
+import { isUndead } from '../utils/resurrectionEngine';
 
 
 
@@ -787,6 +788,23 @@ export default function PlayScreen({
               {character.stats.day !== undefined && character.stats.hour !== undefined && (
                 <div className="mt-2 py-1 px-2 rounded bg-slate-900 border border-slate-800 text-3xs font-extrabold tracking-wide text-amber-400 flex items-center gap-1.5 justify-center shadow-sm">
                   <span>📅 {formatTime(character.stats.day, character.stats.hour)}</span>
+                </div>
+              )}
+              {isUndead(character) && (
+                <div
+                  className="mt-2 p-1.5 rounded border border-purple-500/40 bg-purple-950/30 text-4xs text-purple-300 font-extrabold uppercase flex justify-between items-center shadow-sm"
+                  title="Risen undead: -1 to Deception, Leadership, Negotiation, and Performance (Intimidation unaffected). Curable via Rite of Living Return."
+                >
+                  <span>💀 Risen</span>
+                  <span>-1 Social</span>
+                </div>
+              )}
+              {character.progression?.pendingGearRecovery?.location && (
+                <div
+                  className="mt-1.5 p-1.5 rounded border border-amber-500/35 bg-amber-950/25 text-4xs text-amber-300 font-bold flex items-center justify-between gap-1 shadow-sm"
+                  title={`Lost gear trail: ${character.progression.pendingGearRecovery.location}`}
+                >
+                  <span className="truncate">🎒 Gear: {character.progression.pendingGearRecovery.location}</span>
                 </div>
               )}
               {character.daysWithoutFood > 0 && (

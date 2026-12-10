@@ -4650,8 +4650,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     }
 
     const preAdvChar = storage.get(`slot_${activeSlotIndex}_pre_adventure_character`);
-    if (preAdvChar) {
+    const preservePostDeathState = isUndead(character) || Boolean(character?.progression?.pendingGearRecovery);
+    if (preAdvChar && !preservePostDeathState) {
       setCharacter(preAdvChar);
+    }
+    if (preAdvChar) {
       storage.remove(`slot_${activeSlotIndex}_pre_adventure_character`);
     }
     setActiveAdventureId(null);
@@ -4669,6 +4672,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       stats: {
         ...(prev.stats || {}),
         bleeding: null,
+        bleedingTier: 0,
         statuses: (prev.stats?.statuses || []).filter(s => !/bleed/i.test(s?.name || '')),
       },
     }));
