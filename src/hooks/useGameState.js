@@ -22,7 +22,6 @@ import {
   addActiveItemEffectToCharacter,
   removeActiveItemEffectsFromCharacter,
   clearSceneItemEffectsFromCharacter,
-  addTemporarySkillPenaltyToCharacter,
   applyRewardRestRecovery,
   characterHasAffinity,
   getPassiveRewardSkillBonus,
@@ -43,7 +42,7 @@ import {
 } from '../utils/resurrectionEngine';
 import { getDivineInterventionItem, getCompletionGifts, UNDEATH_CURE_ITEM } from '../data/resurrection';
 import { resolveGearRecovery } from '../data/gearRecovery';
-import { getGameHourStamp, getAdventureStartClock } from '../utils/rewardEngine';
+import { getGameHourStamp, getAdventureStartClock, executePearlMemoryReroll } from '../utils/rewardEngine';
 import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../utils/bowstring';
 import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
@@ -2210,12 +2209,23 @@ export default function useGameState() {
           }));
         }
 
-        // Save last check details
+        // Save last check details (full roll context enables true immediate rerolls like Pearl Memory Scale)
         setLastCheck({
           skillId: finalSkillFocusId,
+          skillName: skill.name,
+          primaryAttr: skill.primary,
+          primaryScore,
+          secondaryAttr: skill.secondary,
+          secondaryScore,
+          skillRanks: skillRanks + companionExtraDice,
+          difficulty: finalDifficulty,
+          roleplayModifier: totalRoleplayModifier,
+          resistanceModifier,
+          potencyModifier,
           success: rollDetails.success,
           playerRoll: rollDetails.playerTotal,
-          resistanceRoll: rollDetails.resistanceTotal
+          resistanceRoll: rollDetails.resistanceTotal,
+          rerolled: false,
         });
 
         // Mechanical healing payoff when a player casts a healing prayer or field-healing check
@@ -6116,27 +6126,39 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }
 
       if (nameLower.includes('pearl memory scale')) {
-        const rerollSkills = ['lore', 'insight', 'perception', 'negotiation', 'deception'];
-        if (!requireReady('memory_reroll')) return;
-        if (!lastCheck || lastCheck.success || !rerollSkills.includes(lastCheck.skillId)) {
-          setApiError('Pearl Memory Scale can only be used after a failed Lore, Insight, Perception, Negotiation, or Deception check.');
+        const outcome = executePearlMemoryReroll(character, lastCheck, itemName, executeOpposedCheck);
+        if (!outcome.ok) {
+          setApiError(outcome.error);
           return;
         }
-        updateCharacterStats(prev => {
-          let next = addActiveItemEffectToCharacter(prev, {
-            id: 'pearl_memory_focus',
-            source: itemName,
-            skillId: lastCheck.skillId,
-            bonus: 4,
-            expires: 'next_matching_check'
-          });
-          if (!characterHasAffinity(prev, 'aether')) {
-            next = addTemporarySkillPenaltyToCharacter(next, lastCheck.skillId, 1);
-          }
-          return setItemCooldownOnCharacter(next, itemName, 'memory_reroll', 'rest');
+        updateCharacterStats(() => outcome.nextCharacter);
+        setLastCheck(outcome.nextLastCheck);
+        if (outcome.rerollResult.success) {
+          setSceneFailStreak({ room: currentLocation || '', count: 0 });
+        }
+        recordDiceRoll({
+          type: 'skill_check',
+          title: `${outcome.meta.skillName} Reroll (Pearl Memory Scale +2)`,
+          subtitle: `vs ${outcome.meta.difficulty.charAt(0).toUpperCase() + outcome.meta.difficulty.slice(1)} Challenge`,
+          skillId: outcome.meta.skillId,
+          difficulty: outcome.meta.difficulty,
+          primaryAttr: outcome.meta.primaryAttr,
+          primaryScore: outcome.meta.primaryScore,
+          primaryRoll: outcome.rerollResult.primaryRoll,
+          secondaryAttr: outcome.meta.secondaryAttr,
+          secondaryScore: outcome.meta.secondaryScore,
+          secondaryRoll: outcome.rerollResult.secondaryRoll,
+          skillRanks: outcome.meta.skillRanks,
+          skillRoll: outcome.rerollResult.skillRoll,
+          roleplayModifier: outcome.meta.roleplayModifier,
+          playerTotal: outcome.rerollResult.playerTotal,
+          resistanceBase: outcome.rerollResult.resistanceBase,
+          resistanceTotal: outcome.rerollResult.resistanceTotal,
+          margin: outcome.rerollResult.margin,
+          success: outcome.rerollResult.success,
+          text: outcome.rerollResult.text,
         });
-        const costText = characterHasAffinity(character, 'aether') ? 'Aether affinity prevents the memory-cost penalty.' : `A -1 ${lastCheck.skillId} penalty applies until the next successful rest.`;
-        addEngineLog(`[Reward Item Used: ${itemName}. Engine effect active: +4 to the next ${lastCheck.skillId} check. ${costText} Cooldown: once per rest.]`);
+        addEngineLog(outcome.logText);
         return;
       }
 

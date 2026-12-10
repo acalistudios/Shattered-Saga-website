@@ -110,7 +110,7 @@ export const ITEMS_DATABASE = {
   'Freezing Venom Vial': { weight: 0.5, volume: 0.5, desc: 'Coat a weapon before striking to add frost-venom damage on your next hit. Consumed on use.' },
   'Alchemical Acid Flask': { weight: 1.0, volume: 1.0, desc: 'Throw in combat for 2d4 corrosive damage that ignores armour.' },
   'Chronicle Hourglass': { weight: 1.0, volume: 1.0, desc: 'A magical hourglass that allows you to replay a completed quest. Consumed on use.' },
-  'Pearl Memory Scale': { weight: 0.5, volume: 0.5, properties: 'Once per rest, reroll a failed Lore, Insight, Perception, Negotiation, or Deception check. Cost: -1 to that skill until rest or surrender one journal memory scene. Aether affinity can reject the reroll with no cost.' },
+  'Pearl Memory Scale': { weight: 0.5, volume: 0.5, properties: 'Once per rest, immediately reroll a failed Lore, Insight, Perception, Negotiation, or Deception check with a +2 bonus. Cost: -1 to that skill until rest (waived for Aether affinity).' },
   'Masterwork Tool Kit +2': { weight: 5.0, volume: 4.0, slot: 'backpack', properties: '+2 Crafting and +2 Smithing checks when equipped or unpacked. Air affinity completes one field repair in half time once per rest.' },
   'Boiling Sea Charter': { weight: 0.1, volume: 0.1, desc: 'A maritime chart containing navigation offsets to sail safely through the Boiling Sea planar storms. Consumed on use.' },
   'Everwarm Elixir': { weight: 0.5, volume: 0.5, desc: 'An alchemical elixir that raises body temperature, shielding the drinker from absolute-zero freezing winds. Consumed on use.' },

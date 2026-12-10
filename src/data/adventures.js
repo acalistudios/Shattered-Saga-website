@@ -1808,7 +1808,7 @@ const BASE_ADVENTURES_LIST = [
     ],
     items: ['Pearl Memory Scale', 'Drowned Coin', 'Evacuation Bell Contract', 'Blue-Lantern Charm'],
     itemsDetail: [
-      { name: 'Pearl Memory Scale', desc: 'A tiny balance scale that weighs recollections as pale pearls.', properties: 'Aether-aspected relic. Once per rest, reroll a failed Lore, Insight, Perception, Negotiation, or Deception check. Cost: -1 to that same skill until next rest or surrender one journal memory scene. Aether-affinity PCs may reject the reroll after seeing it and pay no cost.' },
+      { name: 'Pearl Memory Scale', desc: 'A tiny balance scale that weighs recollections as pale pearls.', properties: 'Aether-aspected relic. Once per rest, immediately reroll a failed Lore, Insight, Perception, Negotiation, or Deception check with a +2 bonus. Cost: -1 to that same skill until next rest (waived for Aether-affinity PCs).' },
       { name: 'Drowned Coin', desc: 'A cold silver coin minted with a wave over a closed eye.', properties: 'Can pay one ghost toll or restore 1 Divine SP once when honoring the dead.' },
       { name: 'Evacuation Bell Contract', desc: 'A salt-stained contract proving the council sold the warning bells.', properties: 'Evidence item. Enables curse-breaking and public justice endings.' },
       { name: 'Blue-Lantern Charm', desc: 'A little lantern that burns underwater with a blue flame.', properties: 'Once per adventure, grants +1 to Lore, Divine Communion, or Survival checks involving ghosts, tides, or drowned places.' }

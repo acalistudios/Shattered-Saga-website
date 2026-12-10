@@ -186,8 +186,8 @@ export const ATTAINABLE_REWARD_ITEMS = {
     affinity: 'aether',
     reset: 'rest',
     charges: 1,
-    baseEffect: 'Once per rest, reroll a failed Lore, Insight, Perception, Negotiation, or Deception check. Cost: -1 to that same skill until next rest or surrender one journal memory scene.',
-    affinityEffect: 'Aether affinity: after seeing the reroll, choose whether to keep it and pay the cost or reject it with no cost.',
+    baseEffect: 'Once per rest, immediately reroll a failed Lore, Insight, Perception, Negotiation, or Deception check with a +2 bonus. Cost: -1 to that same skill until next rest.',
+    affinityEffect: 'Aether affinity: waives the -1 memory-cost penalty.',
     allowedAdventureIds: ['drowned_market'],
   }),
   basalt_warhammer_plus_2: item({

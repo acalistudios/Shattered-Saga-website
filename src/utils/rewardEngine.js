@@ -363,3 +363,90 @@ export function getRewardWeaponProfile(rawWeaponName, character, enemy = null, a
 
   return { ...base, dice, skill, attackBonus, damageBonus, effects };
 }
+
+export const PEARL_MEMORY_REROLL_SKILLS = ['lore', 'insight', 'perception', 'negotiation', 'deception'];
+export const PEARL_MEMORY_REROLL_BONUS = 2;
+
+/**
+ * Executes an immediate +2 reroll of the last failed mental/social check using Pearl Memory Scale.
+ * Pure & testable: accepts an injected opposed-check runner (executeOpposedCheck in production).
+ */
+export function executePearlMemoryReroll(character, lastCheck, itemName, checkRunner) {
+  if (!lastCheck || lastCheck.success || lastCheck.rerolled || !PEARL_MEMORY_REROLL_SKILLS.includes(lastCheck.skillId)) {
+    return {
+      ok: false,
+      error: 'Pearl Memory Scale can only be used immediately after a failed Lore, Insight, Perception, Negotiation, or Deception check.',
+    };
+  }
+  if (!getCooldownReady(character, itemName, 'memory_reroll')) {
+    return { ok: false, error: `${itemName} is on cooldown until your next rest.` };
+  }
+
+  const skillName = lastCheck.skillName || lastCheck.skillId;
+  const primaryAttrRaw = lastCheck.primaryAttr || 'intellect';
+  const secondaryAttrRaw = lastCheck.secondaryAttr || 'empathy';
+  const primaryAttr = primaryAttrRaw.charAt(0).toUpperCase() + primaryAttrRaw.slice(1);
+  const secondaryAttr = secondaryAttrRaw.charAt(0).toUpperCase() + secondaryAttrRaw.slice(1);
+  const primaryScore = Number(lastCheck.primaryScore ?? character?.attributes?.[primaryAttrRaw] ?? 2);
+  const secondaryScore = Number(lastCheck.secondaryScore ?? character?.attributes?.[secondaryAttrRaw] ?? 2);
+  const skillRanks = Number(lastCheck.skillRanks ?? character?.skills?.[lastCheck.skillId] ?? 0);
+  const difficulty = lastCheck.difficulty || 'professional';
+  const roleplayModifier = Number(lastCheck.roleplayModifier || 0) + PEARL_MEMORY_REROLL_BONUS;
+  const resistanceModifier = Number(lastCheck.resistanceModifier || 0);
+  const potencyModifier = Number(lastCheck.potencyModifier || 0);
+
+  const rerollResult = checkRunner({
+    skillName,
+    primaryAttr,
+    primaryScore,
+    secondaryAttr,
+    secondaryScore,
+    skillRanks,
+    difficulty,
+    roleplayModifier,
+    resistanceModifier,
+    potencyModifier,
+  });
+
+  const isAether = characterHasAffinity(character, 'aether');
+  let nextCharacter = setItemCooldownOnCharacter(character, itemName, 'memory_reroll', 'rest');
+  if (!isAether) {
+    nextCharacter = addTemporarySkillPenaltyToCharacter(nextCharacter, lastCheck.skillId, 1);
+  }
+
+  const nextLastCheck = {
+    ...lastCheck,
+    success: Boolean(rerollResult.success),
+    playerRoll: rerollResult.playerTotal,
+    resistanceRoll: rerollResult.resistanceTotal,
+    rerolled: true,
+  };
+
+  const outcomeLabel = rerollResult.success
+    ? `SUCCESS (margin +${rerollResult.margin})`
+    : `FAILURE (margin ${rerollResult.margin})`;
+  const costText = isAether
+    ? 'Aether affinity waives the memory-cost penalty.'
+    : `Memory cost: -1 to ${skillName} until your next rest.`;
+  const logText = `[Reward Item Used: ${itemName}. Immediate +${PEARL_MEMORY_REROLL_BONUS} Reroll on ${skillName} (${difficulty}): Rolled ${rerollResult.playerTotal} vs ${rerollResult.resistanceTotal} — ${outcomeLabel}. ${costText} Cooldown: once per rest.]`;
+
+  return {
+    ok: true,
+    nextCharacter,
+    rerollResult,
+    nextLastCheck,
+    costText,
+    logText,
+    meta: {
+      skillId: lastCheck.skillId,
+      skillName,
+      primaryAttr: primaryAttrRaw,
+      primaryScore,
+      secondaryAttr: secondaryAttrRaw,
+      secondaryScore,
+      skillRanks,
+      difficulty,
+      roleplayModifier,
+    },
+  };
+}

@@ -13,6 +13,8 @@ import {
   characterHasAffinity,
   getPassiveRewardSkillBonus,
   getRewardWeaponProfile,
+  executePearlMemoryReroll,
+  PEARL_MEMORY_REROLL_BONUS,
 } from './rewardEngine';
 import { getRewardItemByName } from '../data/rewardItems';
 import { resolveGearRecovery, ADVENTURE_GEAR_RECOVERY } from '../data/gearRecovery';
@@ -299,5 +301,74 @@ describe('gear recovery after death', () => {
 
   it('returns null for an unknown adventure', () => {
     expect(resolveGearRecovery('not_an_adventure', 'x')).toBeNull();
+  });
+});
+
+describe('Pearl Memory Scale (+2 immediate reroll)', () => {
+  const failedLoreCheck = {
+    skillId: 'lore',
+    skillName: 'Lore',
+    primaryAttr: 'intellect',
+    primaryScore: 3,
+    secondaryAttr: 'empathy',
+    secondaryScore: 2,
+    skillRanks: 1,
+    difficulty: 'professional',
+    roleplayModifier: 1,
+    resistanceModifier: 0,
+    potencyModifier: 0,
+    success: false,
+    playerRoll: 7,
+    resistanceRoll: 10,
+    rerolled: false,
+  };
+
+  const stubRunner = (succeeds = true) => (args) => ({
+    success: succeeds,
+    playerTotal: succeeds ? 13 : 8,
+    resistanceTotal: 10,
+    margin: succeeds ? 3 : -2,
+    primaryRoll: 5,
+    secondaryRoll: 3,
+    skillRoll: 2,
+    resistanceBase: 10,
+    text: `stub(${args.roleplayModifier})`,
+    receivedArgs: args,
+  });
+
+  it('immediately rerolls a failed mental/social check with +2 bonus and applies -1 penalty for non-Aether PCs', () => {
+    const c = character({ element: 'fire' });
+    const res = executePearlMemoryReroll(c, failedLoreCheck, 'Pearl Memory Scale', stubRunner(true));
+    expect(res.ok).toBe(true);
+    expect(res.rerollResult.receivedArgs.roleplayModifier).toBe(1 + PEARL_MEMORY_REROLL_BONUS);
+    expect(res.nextLastCheck.success).toBe(true);
+    expect(res.nextLastCheck.rerolled).toBe(true);
+    expect(res.nextCharacter.progression.temporarySkillPenalties.lore).toBe(1);
+    expect(getCooldownReady(res.nextCharacter, 'Pearl Memory Scale', 'memory_reroll')).toBe(false);
+    expect(res.logText).toContain('Immediate +2 Reroll');
+  });
+
+  it('waives the -1 memory-cost penalty for Aether-affinity characters', () => {
+    const c = character({ element: 'aether' });
+    const res = executePearlMemoryReroll(c, failedLoreCheck, 'Pearl Memory Scale', stubRunner(true));
+    expect(res.ok).toBe(true);
+    expect(res.nextCharacter.progression.temporarySkillPenalties.lore).toBeUndefined();
+    expect(res.costText).toContain('waives');
+  });
+
+  it('blocks rerolling a succeeded check, an already-rerolled check, or an ineligible skill', () => {
+    const c = character();
+    expect(executePearlMemoryReroll(c, { ...failedLoreCheck, success: true }, 'Pearl Memory Scale', stubRunner()).ok).toBe(false);
+    expect(executePearlMemoryReroll(c, { ...failedLoreCheck, rerolled: true }, 'Pearl Memory Scale', stubRunner()).ok).toBe(false);
+    expect(executePearlMemoryReroll(c, { ...failedLoreCheck, skillId: 'athletics' }, 'Pearl Memory Scale', stubRunner()).ok).toBe(false);
+  });
+
+  it('enforces the once-per-rest cooldown', () => {
+    const c = character();
+    const first = executePearlMemoryReroll(c, failedLoreCheck, 'Pearl Memory Scale', stubRunner(false));
+    expect(first.ok).toBe(true);
+    const second = executePearlMemoryReroll(first.nextCharacter, failedLoreCheck, 'Pearl Memory Scale', stubRunner(true));
+    expect(second.ok).toBe(false);
+    expect(second.error).toContain('cooldown');
   });
 });
