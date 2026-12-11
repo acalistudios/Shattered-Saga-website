@@ -34,10 +34,10 @@ export const MAP_NODES = {
   ashveil_keep: { region: 'region1', x: 36, y: 22, labelOffset: 'top' },
   saltblood_mines: { region: 'region1', x: 20, y: 48, labelOffset: 'bottom' },
   clockwork_conservatory: { region: 'region1', x: 79, y: 23, labelOffset: 'top' },
-  sunken_spire: { region: 'region1', x: 17, y: 74, labelOffset: 'bottom' },
+  sunken_spire: { region: 'region1', x: 16, y: 79, labelOffset: 'bottom' },
   greywash_bandit_crown: { region: 'region1', x: 54, y: 36, labelOffset: 'top' },
   thorn_treaty: { region: 'region1', x: 75, y: 49, labelOffset: 'bottom' },
-  harvest_hill_hunger: { region: 'region1', x: 42, y: 74, labelOffset: 'bottom' },
+  harvest_hill_hunger: { region: 'region1', x: 46, y: 71, labelOffset: 'bottom' },
   mirror_war_saint_orra: { region: 'region1', x: 68, y: 84, labelOffset: 'bottom' },
 
   obsidian_vault: { region: 'region2', x: 24, y: 32, labelOffset: 'bottom' },

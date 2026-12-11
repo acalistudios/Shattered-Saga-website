@@ -65,7 +65,7 @@ function renderMessageContent(content, destinations = null) {
   // stay in stored history for the AI/audio/dice engine, but are not shown raw to the reader.
   content = content
     .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start|combat_end)\s*\]/gi, '')
-    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat)\s*:[^\]]*\]/gi, '')
+    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status)\s*:[^\]]*\]/gi, '')
     .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '')
     .replace(/\s+('s\b)/g, '$1');
   const trimmed = content.trim();
@@ -4273,7 +4273,7 @@ export default function PlayScreen({
                       <span className="font-bold text-amber-300">
                         {entry.playerTotal}
                         <span className="font-normal text-slate-500 ml-1 capitalize">
-                          ({entry.primaryAttr} {entry.primaryRoll} + {entry.secondaryAttr} {entry.secondaryRoll} + Skill {entry.skillRoll}{entry.roleplayModifier ? ` + Mod ${entry.roleplayModifier > 0 ? '+' : ''}${entry.roleplayModifier}` : ''})
+                          ({String(entry.primaryAttr || '').replace(/^\w/, c => c.toUpperCase())} {entry.primaryRoll} + {String(entry.secondaryAttr || '').replace(/^\w/, c => c.toUpperCase())} {entry.secondaryRoll} + Skill {entry.skillRoll}{entry.roleplayModifier ? ` + Mod ${entry.roleplayModifier > 0 ? '+' : ''}${entry.roleplayModifier}` : ''})
                         </span>
                       </span>
                     </div>
