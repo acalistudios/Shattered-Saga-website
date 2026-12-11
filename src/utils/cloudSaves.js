@@ -9,7 +9,7 @@
 // Guests / sandbox players have no account, so isBackendConfigured + an active
 // session are required for any of this to run; otherwise everything stays local.
 import storage from './storage';
-import { API_URL, isBackendConfigured, getToken } from './authApi';
+import { API_URL, isBackendConfigured, getToken, notifySessionExpired } from './authApi';
 
 // The per-slot storage keys that make up a save. Mirrors useGameState.
 export const SLOT_KEYS = [
@@ -157,6 +157,10 @@ export async function pushSlot(slotIndex, { force = false } = {}) {
       const d = await res.json().catch(() => ({}));
       storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt || Date.now());
       return true;
+    }
+    if (res.status === 401) {
+      notifySessionExpired('saves');
+      return false;
     }
     // 409 Conflict means another device pushed a newer save: leave cloud_synced_at
     // untouched so the next reconciliation prompts instead of clobbering it.

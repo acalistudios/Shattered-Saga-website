@@ -15,6 +15,18 @@ export const getToken = () => storage.get(TOKEN_KEY) || null;
 export const setToken = (t) => (t ? storage.set(TOKEN_KEY, t) : storage.remove(TOKEN_KEY));
 export const clearToken = () => storage.remove(TOKEN_KEY);
 
+export const SESSION_EXPIRED_EVENT = 'ss:auth-expired';
+export const SESSION_EXPIRED_MESSAGE = 'Your session expired. Sign back in to continue right where you left off — your progress is safely saved locally.';
+
+export function notifySessionExpired(source = 'api') {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+  try {
+    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { source } }));
+  } catch {
+    /* non-browser or restricted test env */
+  }
+}
+
 function currentAppUrl(params = {}) {
   const url = new URL(window.location.href);
   url.search = '';
@@ -26,18 +38,32 @@ function currentAppUrl(params = {}) {
 
 async function post(path, body, useAuth = false) {
   const headers = { 'Content-Type': 'application/json' };
-  if (useAuth) {
-    const t = getToken();
-    if (t) headers['Authorization'] = `Bearer ${t}`;
+  const t = useAuth ? getToken() : null;
+  if (useAuth && t) {
+    headers['Authorization'] = `Bearer ${t}`;
   }
-  const res = await fetch(`${API_URL}${path}`, {
+  let res = await fetch(`${API_URL}${path}`, {
     method: 'POST',
     headers,
     credentials: 'include',
     body: JSON.stringify(body || {}),
   });
+  // A stale bearer token must not hide a valid OAuth cookie session.
+  if (useAuth && res.status === 401 && t) {
+    res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body || {}),
+    });
+    if (res.ok) clearToken();
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (useAuth && res.status === 401) {
+      notifySessionExpired(path);
+      throw new Error(SESSION_EXPIRED_MESSAGE);
+    }
     throw new Error(data.message || data.error || `Request failed (${res.status})`);
   }
   return data;
@@ -194,7 +220,10 @@ export async function fetchMe() {
     res = await fetch(`${API_URL}/api/me`, { credentials: 'include', headers: {} });
     if (res.ok) clearToken();
   }
-  if (res.status === 401) return null;
+  if (res.status === 401) {
+    notifySessionExpired('me');
+    return null;
+  }
   if (!res.ok) throw new Error('Unable to verify your account right now. Please retry.');
   return res.json();
 }

@@ -25,6 +25,7 @@ import {
   socialLoginRedirect,
   fetchMe,
   getToken,
+  SESSION_EXPIRED_EVENT,
 } from './utils/authApi';
 import { buyWithLocalGems } from './data/gemStore';
 
@@ -178,6 +179,7 @@ function App() {
   const [isDowntimeMarketOpen, setIsDowntimeMarketOpen] = useState(false);
   const [username, setUsername] = useState(() => storage.get('shattered_username') || '');
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!storage.get('shattered_username'));
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [gems, setGems] = useState(0);
 
   const setActiveSlotIndex = (slotIndex) => {
@@ -332,9 +334,65 @@ function App() {
 
     setAccountNotice(`${authSuccess} sign-in completed.`);
     // A successful real sign-in must not inherit a previous guest's offline mode.
+    setSessionExpired(false);
     setSandboxMode(false);
     fetchUserProfile();
+    if (['play', 'adventure_selection'].includes(returnScreen)) {
+      setScreen(returnScreen);
+    }
   }, [fetchUserProfile, setSandboxMode]);
+
+  // Listen for global 401 session-expired events without wiping local progress.
+  // Only show the expiry banner if the player was previously signed in.
+  useEffect(() => {
+    if (!isBackendConfigured) return;
+    const handleExpired = () => {
+      if (isLoggedIn || userProfile?.id || storage.get('shattered_email')) {
+        setSessionExpired(true);
+      }
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+  }, [isLoggedIn, userProfile?.id]);
+
+  // Auto-refresh session when the player switches back to this tab or wakes
+  // their device (throttled to at most once every 15s). If they signed in on
+  // another tab, adopt the live session, clear any expired banner, and sync.
+  const lastFocusCheckRef = useRef(0);
+  useEffect(() => {
+    if (!isBackendConfigured) return;
+    const checkSessionOnFocus = async () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastFocusCheckRef.current < 15000) return;
+      lastFocusCheckRef.current = now;
+      try {
+        const me = await fetchMe();
+        if (!me?.email) return;
+        prepareLocalSlotsForAccount(me.id || me.email);
+        const nextUsername = me.email.split('@')[0];
+        storage.set('shattered_email', me.email);
+        storage.set('shattered_username', nextUsername);
+        setUsername(nextUsername);
+        setIsLoggedIn(true);
+        setSessionExpired(false);
+        fetchUserProfile();
+        const currentSlot = Number(storage.get('active_slot_index', 1)) || 1;
+        queueImmediateSync(currentSlot);
+      } catch {
+        /* ignore transient network hiccups on tab focus */
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkSessionOnFocus();
+    };
+    window.addEventListener('focus', checkSessionOnFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', checkSessionOnFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [fetchUserProfile]);
 
   // After a social sign-in the Worker redirects back here with a session cookie
   // scoped to .shatteredsaga.com — but nothing is in local storage yet, so the
@@ -848,9 +906,15 @@ function App() {
       storage.set('shattered_username', usernameVal);
       setUsername(usernameVal);
       setIsLoggedIn(true);
+      const wasExpired = sessionExpired;
+      setSessionExpired(false);
       setSandboxMode(false);
       await fetchUserProfile();
+      queueImmediateSync(Number(storage.get('active_slot_index', 1)) || 1);
       window.dispatchEvent(new Event('shattered_auth_update'));
+      if (wasExpired && ['play', 'adventure_selection'].includes(prevScreen)) {
+        setScreen(prevScreen);
+      }
       return { success: true };
     }
 
@@ -1035,6 +1099,35 @@ function App() {
   const renderContent = () => {
     return (
       <>
+        {sessionExpired && !settings.sandboxMode && (screen === 'play' || screen === 'adventure_selection') && (
+          <div className="sticky top-0 z-50 w-full bg-amber-950/95 border-b border-amber-500/50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-amber-100 shadow-lg">
+            <div className="text-xs leading-snug">
+              <strong className="text-amber-300 uppercase tracking-wider mr-1.5">Session Expired</strong>
+              Your progress is safely saved locally. Sign back in to resume right where you left off.
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleOpenAccount({
+                  section: 'overview',
+                  message: 'Your session expired — sign back in to resume right where you left off. Your local progress is safe.',
+                })}
+                className="px-3 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors"
+              >
+                Sign Back In
+              </button>
+              <button
+                type="button"
+                onClick={() => setSessionExpired(false)}
+                aria-label="Dismiss session expired notice"
+                className="px-2 py-1 text-amber-300/80 hover:text-amber-100 text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Global Sound Toggle Button */}
         {screen !== 'play' && (
           <button

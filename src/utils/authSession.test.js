@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import storage from './storage';
-import { fetchMe } from './authApi';
+import { fetchMe, generateViaBackend, SESSION_EXPIRED_EVENT, SESSION_EXPIRED_MESSAGE } from './authApi';
 vi.mock('./storage', () => ({ default: { get: vi.fn(), remove: vi.fn() } }));
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 it('recovers a valid cookie session after a stale bearer token is rejected', async () => {
@@ -22,4 +22,17 @@ it('reports an unauthenticated cookie-only request without clearing working toke
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status: 401, ok: false }));
   expect(await fetchMe()).toBeNull();
   expect(storage.remove).not.toHaveBeenCalled();
+});
+it('dispatches ss:auth-expired and returns a friendly message when /api/complete hits 401', async () => {
+  storage.get.mockReturnValue(null);
+  const events = [];
+  vi.stubGlobal('window', { dispatchEvent: (evt) => events.push(evt) });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    status: 401,
+    ok: false,
+    json: async () => ({ error: 'unauthorized' }),
+  }));
+  const res = await generateViaBackend({ systemPrompt: 's', history: [] });
+  expect(res.error).toBe(SESSION_EXPIRED_MESSAGE);
+  expect(events.some(e => e.type === SESSION_EXPIRED_EVENT)).toBe(true);
 });
