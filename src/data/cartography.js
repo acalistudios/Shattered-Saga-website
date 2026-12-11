@@ -37,8 +37,8 @@ export const MAP_NODES = {
   sunken_spire: { region: 'region1', x: 17, y: 74, labelOffset: 'bottom' },
   greywash_bandit_crown: { region: 'region1', x: 54, y: 36, labelOffset: 'top' },
   thorn_treaty: { region: 'region1', x: 75, y: 49, labelOffset: 'bottom' },
-  harvest_hill_hunger: { region: 'region1', x: 47, y: 71, labelOffset: 'bottom' },
-  mirror_war_saint_orra: { region: 'region1', x: 68, y: 86, labelOffset: 'top' },
+  harvest_hill_hunger: { region: 'region1', x: 46, y: 67, labelOffset: 'top' },
+  mirror_war_saint_orra: { region: 'region1', x: 68, y: 84, labelOffset: 'bottom' },
 
   obsidian_vault: { region: 'region2', x: 24, y: 32, labelOffset: 'bottom' },
   iron_colosseum: { region: 'region2', x: 49, y: 55, labelOffset: 'top' },

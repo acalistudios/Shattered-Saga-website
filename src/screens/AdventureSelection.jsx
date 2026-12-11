@@ -985,7 +985,7 @@ export default function AdventureSelection({
                         </span>
                       ) : !unlockState.unlocked ? (
                         <div className="px-2 py-1 bg-red-955/40 text-red-300 border border-red-500/20 text-4xs rounded font-medium text-left">
-                          🔒 **Locked**. Requires completion of: <strong className="text-red-200">{unlockState.requirements.join(', ')}</strong>
+                          🔒 <strong>Locked</strong>. Requires completion of: <strong className="text-red-200">{unlockState.requirements.join(', ')}</strong>
                         </div>
                       ) : (
                         <span className="px-2 py-0.5 bg-amber-955/60 text-amber-305 border border-amber-500/20 text-4xs uppercase tracking-wider font-extrabold rounded">
