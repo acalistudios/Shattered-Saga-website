@@ -2022,7 +2022,7 @@ export default function PlayScreen({
                       
                       {renderMessageContent(turn.content, narrationDestinations)}
 
-                      {(turn.momentImages || []).map(moment => (
+                      {(turn.momentImages || []).filter(m => m && m.src).map(moment => (
                         <figure key={moment.key} className="mt-4 rounded-lg overflow-hidden border border-amber-900/40 bg-slate-950 shadow-md">
                           <img
                             src={moment.src}
@@ -2548,12 +2548,14 @@ export default function PlayScreen({
               <div className="grid grid-cols-2 gap-2 mb-1">
                 {vendorsHere.map((v) => (
                   <figure key={v.name} className="rounded border border-slate-850 bg-slate-900/35 overflow-hidden">
-                    <img
-                      src={v.src}
-                      alt={v.name}
-                      className="w-full aspect-[16/9] object-cover object-top"
-                      onError={(event) => { event.currentTarget.style.display = 'none'; }}
-                    />
+                    {v.src && (
+                      <img
+                        src={v.src}
+                        alt={v.name}
+                        className="w-full aspect-[16/9] object-cover object-top"
+                        onError={(event) => { event.currentTarget.style.display = 'none'; }}
+                      />
+                    )}
                     <figcaption className="px-2 py-1 text-3xs text-slate-300">
                       <span className="font-bold text-amber-300">{v.name}</span>
                       {v.role && <span className="text-slate-500"> · {v.role}</span>}

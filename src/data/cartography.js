@@ -30,15 +30,15 @@ export const WORLD_REGIONS = [
 ];
 
 export const MAP_NODES = {
-  elemental_crucible: { region: 'region1', x: 51, y: 52, labelOffset: 'bottom' },
-  ashveil_keep: { region: 'region1', x: 36, y: 25, labelOffset: 'bottom' },
-  saltblood_mines: { region: 'region1', x: 24, y: 51, labelOffset: 'right' },
-  clockwork_conservatory: { region: 'region1', x: 78, y: 25, labelOffset: 'bottom' },
-  sunken_spire: { region: 'region1', x: 17, y: 74, labelOffset: 'right' },
-  greywash_bandit_crown: { region: 'region1', x: 50, y: 43, labelOffset: 'bottom' },
-  thorn_treaty: { region: 'region1', x: 69, y: 47, labelOffset: 'right' },
-  harvest_hill_hunger: { region: 'region1', x: 48, y: 68, labelOffset: 'bottom' },
-  mirror_war_saint_orra: { region: 'region1', x: 55, y: 88, labelOffset: 'top' },
+  elemental_crucible: { region: 'region1', x: 50, y: 53, labelOffset: 'bottom' },
+  ashveil_keep: { region: 'region1', x: 36, y: 22, labelOffset: 'top' },
+  saltblood_mines: { region: 'region1', x: 20, y: 48, labelOffset: 'bottom' },
+  clockwork_conservatory: { region: 'region1', x: 79, y: 23, labelOffset: 'top' },
+  sunken_spire: { region: 'region1', x: 17, y: 74, labelOffset: 'bottom' },
+  greywash_bandit_crown: { region: 'region1', x: 54, y: 36, labelOffset: 'top' },
+  thorn_treaty: { region: 'region1', x: 75, y: 49, labelOffset: 'bottom' },
+  harvest_hill_hunger: { region: 'region1', x: 47, y: 71, labelOffset: 'bottom' },
+  mirror_war_saint_orra: { region: 'region1', x: 68, y: 86, labelOffset: 'top' },
 
   obsidian_vault: { region: 'region2', x: 24, y: 32, labelOffset: 'bottom' },
   iron_colosseum: { region: 'region2', x: 49, y: 55, labelOffset: 'top' },

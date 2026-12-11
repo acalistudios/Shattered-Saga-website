@@ -163,11 +163,10 @@ const BASE_ADVENTURES_LIST = [
     startingHour: 13.0, // 1:00 PM
     startingPrompt: 'You stand in the quiet, dusty square of Ashveil Village in early afternoon. The looming grey stone walls of Ashveil Keep dominate the hill above, silhouetted against a pale sky. Shutters are drawn tight across most cottages, and villagers peer out from behind latched doors. Behind the shuttered window of a small provisions shop, you hear muffled weeping. Across the square, the slow, distracted rhythm of a hammer rings from an open forge. Beyond the last cottages, a muddy hill road winds upward toward a yew-screened graveyard and the keep above. Where do you go first?',
     objectives: [
-      'Find and rescue Tam, Lira, and Oswin before the keep fully claims them.',
-      'Gain entry to the keep through the locked gate, the graveyard passage, or a Voss crest mechanism.',
-      'If the player refuses or delays the rescue for two full days, apply morality loss and have them awaken trapped inside the keep by Malachar\'s pull.',
-      'Learn the truth of Aldric Voss, the bound priest, the cult seal, and Malachar\'s imprisonment.',
-      'Resolve Malachar by re-binding, banishing, destroying, bargaining with, or fleeing from the demon.'
+      'Investigate the trouble in Ashveil Village and learn who has gone missing.',
+      'Find a way past the sealed gates or old graveyard passages into Ashveil Keep.',
+      'Uncover the hidden history of the keep, its former lord, and the warded seal below.',
+      'Free the trapped villagers and resolve the presence stirring beneath the keep.'
     ],
     questSteps: [
       { id: 'ashveil_investigate_village', title: 'Investigate the Village Trouble', summary: 'Speak with Ashveil villagers to learn what happened and prepare for the hill.' },
