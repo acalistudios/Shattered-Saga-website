@@ -2258,6 +2258,8 @@ export default function useGameState() {
           skillRanks,
           skillRoll: rollDetails.skillRoll,
           roleplayModifier: totalRoleplayModifier,
+          potencyModifier,
+          resistanceModifier,
           playerTotal: rollDetails.playerTotal,
           resistanceBase: rollDetails.resistanceBase,
           resistanceTotal: rollDetails.resistanceTotal,

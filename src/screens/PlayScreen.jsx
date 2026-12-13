@@ -2119,20 +2119,23 @@ export default function PlayScreen({
             </div>
           )}
 
-          {/* Suggested Actions rendered at the bottom of the scrollable story feed (hidden during active combat) */}
-          {!isLoading && !activeEnemy && !arenaOver && !patrolOver && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && (activeRoomImage || activeRoomChoices.length > 0) && (
+          {/* Current Room Illustration (shown even when combat triggers on entry, unless already embedded in history) */}
+          {!isLoading && !arenaOver && !patrolOver && character.stats.hp > -5 && activeRoomImage && !history.some((m) => m.imageUrl === activeRoomImage) && (
             <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mt-2">
-              {activeRoomImage && !history.some((m) => m.imageUrl || m.art?.length) && (
-                <img
-                  src={activeRoomImage}
-                  alt={activeRoom || 'Current adventure location'}
-                  className="w-full max-h-44 object-cover border-b border-slate-850"
-                  onError={(event) => {
-                    event.currentTarget.style.display = 'none';
-                  }}
-                />
-              )}
+              <img
+                src={activeRoomImage}
+                alt={activeRoom || 'Current adventure location'}
+                className="w-full max-h-44 object-cover"
+                onError={(event) => {
+                  event.currentTarget.style.display = 'none';
+                }}
+              />
+            </div>
+          )}
 
+          {/* Suggested Actions rendered at the bottom of the scrollable story feed (hidden during active combat) */}
+          {!isLoading && !activeEnemy && !arenaOver && !patrolOver && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && activeRoomChoices.length > 0 && (
+            <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mt-2">
               {activeRoomChoices.length > 0 && (
                 <div className="p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4272,8 +4275,8 @@ export default function PlayScreen({
                       <span>Player Roll:</span>
                       <span className="font-bold text-amber-300">
                         {entry.playerTotal}
-                        <span className="font-normal text-slate-500 ml-1 capitalize">
-                          ({String(entry.primaryAttr || '').replace(/^\w/, c => c.toUpperCase())} {entry.primaryRoll} + {String(entry.secondaryAttr || '').replace(/^\w/, c => c.toUpperCase())} {entry.secondaryRoll} + Skill {entry.skillRoll}{entry.roleplayModifier ? ` + Mod ${entry.roleplayModifier > 0 ? '+' : ''}${entry.roleplayModifier}` : ''})
+                        <span className="font-normal text-slate-500 ml-1">
+                          ({String(entry.primaryAttr || '').replace(/^\w/, c => c.toUpperCase())} {entry.primaryRoll} + {String(entry.secondaryAttr || '').replace(/^\w/, c => c.toUpperCase())} {entry.secondaryRoll} + Skill {entry.skillRoll}{entry.roleplayModifier ? ` + Mod ${entry.roleplayModifier > 0 ? '+' : ''}${entry.roleplayModifier}` : ''}{entry.potencyModifier ? ` + Potency +${entry.potencyModifier}` : ''})
                         </span>
                       </span>
                     </div>
@@ -4283,7 +4286,7 @@ export default function PlayScreen({
                         {entry.resistanceTotal}
                         {entry.resistanceBase && (
                           <span className="font-normal text-slate-500 ml-1">
-                            (Base {entry.resistanceBase})
+                            (Base {entry.resistanceBase}{entry.resistanceModifier ? ` ${entry.resistanceModifier > 0 ? '+' : '-'} ${entry.potencyModifier ? 'Spell' : 'Mod'} ${Math.abs(entry.resistanceModifier)}` : ''})
                           </span>
                         )}
                       </span>
