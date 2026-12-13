@@ -821,7 +821,7 @@ function App() {
     if (!adv) return;
     let startingPrompt = adv.startingPrompt;
     if (isFreeRoam) {
-      startingPrompt = `You travel back to the lands of ${adv.name}. The storm has passed and the direct threats are gone. Ethereal calm fills the air, and the locals welcome you back as their savior. You are here to rest, recover, converse with characters like ${adv.npcs.map(n => n.name).join(', ')}, or manage your resources. Tell the player what they see as they arrive back.`;
+      startingPrompt = `You return to the quieter roads of ${adv.name}. With the crisis behind you, the air has cleared and grateful locals nod as you pass. You may rest, trade, speak with familiar faces, or return to the Region Map whenever you are ready.`;
     }
     startAdventure(adventureId, 'narrator', startingPrompt, isFreeRoam);
     setScreen('play');

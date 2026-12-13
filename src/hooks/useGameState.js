@@ -4652,8 +4652,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     }
 
     const preAdvChar = storage.get(`slot_${activeSlotIndex}_pre_adventure_character`);
-    const preservePostDeathState = isUndead(character) || Boolean(character?.progression?.pendingGearRecovery);
-    if (preAdvChar && !preservePostDeathState) {
+    const preserveCurrentChar = character?.is_free_roaming || isUndead(character) || Boolean(character?.progression?.pendingGearRecovery);
+    if (preAdvChar && !preserveCurrentChar) {
       setCharacter(preAdvChar);
     }
     if (preAdvChar) {
@@ -4661,6 +4661,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     }
     setActiveAdventureId(null);
     setCurrentLocation('');
+    setActiveEnemy(null);
+    setCombatStance(null);
+    setCounterOpportunities(null);
+    setEnemyAttacksQueue([]);
     setHistory([]);
     setJournal({ storySoFar: '', recentTurns: [] });
     setHandoffState(null);
@@ -4849,6 +4853,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const rewardModel = getAdventureRewardModel(adventureId);
     const startLocation = adventure?.settings?.[0] || '';
     setCurrentLocation(startLocation);
+    // Clear any leftover combat state from a prior patrol or forfeited adventure.
+    setActiveEnemy(null);
+    setCombatStance(null);
+    setCounterOpportunities(null);
+    setEnemyAttacksQueue([]);
     if (!isFreeRoam) {
       setDiceRollLog([]);
       storage.remove(`slot_${activeSlotIndex}_dice_roll_log`);

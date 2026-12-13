@@ -65,7 +65,7 @@ function renderMessageContent(content, destinations = null) {
   // stay in stored history for the AI/audio/dice engine, but are not shown raw to the reader.
   content = content
     .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start|combat_end)\s*\]/gi, '')
-    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status)\s*:[^\]]*\]/gi, '')
+    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status|Item Added|Item Removed|Objective Recorded|Ending Recorded|Elemental Ability Used)\s*:[^\]]*\]/gi, '')
     .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '')
     .replace(/\s+('s\b)/g, '$1');
   const trimmed = content.trim();
@@ -496,6 +496,10 @@ export default function PlayScreen({
   };
 
   const handleQuitAdventure = () => {
+    if (character.is_free_roaming) {
+      onQuitAdventure();
+      return;
+    }
     if (isArena) {
       if (window.confirm(
         character.progression?.activeArena
@@ -1784,7 +1788,7 @@ export default function PlayScreen({
                 onClick={handleQuitAdventure}
                 className="w-full py-1.5 px-2.5 rounded text-3xs uppercase tracking-wider font-bold border border-amber-900/40 text-amber-400 bg-amber-950/15 hover:bg-amber-950/35 hover:border-amber-600 cursor-pointer text-center transition-all"
               >
-                {isArena ? 'Yield Bout (Loss)' : isPatrol ? 'Flee Patrol (No Spoils)' : 'Forfeit Adventure'}
+                {isArena ? 'Yield Bout (Loss)' : isPatrol ? 'Flee Patrol (No Spoils)' : character.is_free_roaming ? '🗺️ Return to Region Map' : 'Forfeit Adventure'}
               </button>
               <button
                 type="button"
@@ -2133,8 +2137,22 @@ export default function PlayScreen({
             </div>
           )}
 
-          {/* Suggested Actions rendered at the bottom of the scrollable story feed (hidden during active combat) */}
-          {!isLoading && !activeEnemy && !arenaOver && !patrolOver && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && activeRoomChoices.length > 0 && (
+          {/* Free-roam return banner so visiting a completed area always has a 1-click map exit */}
+          {character.is_free_roaming && !isLoading && (
+            <div className="p-2.5 rounded border border-emerald-500/30 bg-emerald-950/20 flex items-center justify-between gap-2 text-xs text-emerald-200 mt-2">
+              <span>Visiting completed area (rest, trade, or converse freely).</span>
+              <button
+                type="button"
+                onClick={handleQuitAdventure}
+                className="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-extrabold text-3xs uppercase tracking-wider cursor-pointer shrink-0 transition-colors"
+              >
+                🗺️ Return to Region Map
+              </button>
+            </div>
+          )}
+
+          {/* Suggested Actions rendered at the bottom of the scrollable story feed (hidden during active combat, free roam, or after conclusion) */}
+          {!isLoading && !activeEnemy && !arenaOver && !patrolOver && !isUpgradeScreenVisible && !character.is_free_roaming && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && activeRoomChoices.length > 0 && (
             <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mt-2">
               {activeRoomChoices.length > 0 && (
                 <div className="p-3 space-y-2">
@@ -3276,9 +3294,18 @@ export default function PlayScreen({
             <h2 className="text-2xl font-extrabold text-emerald-400 mb-1 font-serif tracking-wide text-center uppercase">
               Chronicle Milestone Achieved!
             </h2>
-            <p className="text-slate-350 text-xs font-semibold text-center mb-6">
+            <p className="text-amber-300 text-xs font-extrabold uppercase tracking-widest text-center mb-1">
+              ⭐ Level Up! Level {character.stats.level} → Level {(character.stats.level || 1) + 1}
+            </p>
+            <p className="text-slate-350 text-xs font-semibold text-center mb-5">
               You completed the adventure. Your growth is now awarded as engine-tracked points and rewards.
             </p>
+            {(character.progression?.pendingRewardChoices || []).length > 0 && (
+              <div className="mb-4 p-3 rounded bg-amber-950/35 border border-amber-500/40 text-xs text-amber-200 text-center">
+                <strong className="text-amber-300 uppercase tracking-wider">Special Story Reward Unlocked:</strong>{' '}
+                You have {character.progression.pendingRewardChoices.length} signature reward choice{character.progression.pendingRewardChoices.length > 1 ? 's' : ''} ready to claim on your Hero sheet!
+              </div>
+            )}
 
             <div className="space-y-4">
               {/* Milestone Rewards */}
