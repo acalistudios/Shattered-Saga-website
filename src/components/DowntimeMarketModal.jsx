@@ -1393,9 +1393,9 @@ export default function DowntimeMarketModal({
                                   const isMaxTrainerRank = rank >= 3;
 
                                   // Cost calculation
-                                  let baseCostCp = 1000;
-                                  if (targetRank === 2) baseCostCp = 2500;
-                                  else if (targetRank === 3) baseCostCp = 5000;
+                                  let baseCostCp = 500;
+                                  if (targetRank === 2) baseCostCp = 2000;
+                                  else if (targetRank === 3) baseCostCp = 4500;
 
                                   const absRel = Math.abs(currentRelation);
                                   let discountPercent = 0;

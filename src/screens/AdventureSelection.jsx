@@ -437,10 +437,15 @@ export default function AdventureSelection({
             </div>
             
             {(character.availableTrainings ?? character.trainingSlots ?? 0) > 0 && (
-              <div className="px-2.5 py-2 rounded bg-amber-955/40 border border-amber-800/40 text-[10px] font-extrabold text-amber-300 flex items-center gap-1.5 shadow-sm" title="Banked Downtime Training Sessions">
+              <button
+                type="button"
+                onClick={onOpenDowntimeMarket}
+                className="px-2.5 py-2 rounded bg-amber-955/50 border border-amber-500/60 hover:bg-amber-900/50 text-[10px] font-extrabold text-amber-300 flex items-center gap-1.5 shadow-sm cursor-pointer transition-all animate-pulse"
+                title="Click to Visit Town → Skill Training and spend your Banked Training Session"
+              >
                 <span>🎓</span>
                 <span>Trainings: {character.availableTrainings ?? character.trainingSlots}</span>
-              </div>
+              </button>
             )}
 
             {(character.skillPoints || 0) > 0 && (
@@ -484,10 +489,10 @@ export default function AdventureSelection({
               type="button"
               onClick={onOpenDowntimeMarket}
               className="px-3 py-2 rounded bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-xs font-bold text-slate-355 hover:text-amber-400 cursor-pointer transition-all flex items-center gap-1.5 shadow-sm"
-              title="Visit Downtime Marketplace"
+              title="Visit Town: Market, Skill Training, Tavern, Housing & Stables"
             >
-              <span>🛒</span>
-              <span>Market</span>
+              <span>🏘️</span>
+              <span>Visit Town</span>
             </button>
 
             <div className="campaign-patrol-control">

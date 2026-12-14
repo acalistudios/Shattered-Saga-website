@@ -4334,7 +4334,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const nextTrainingSlots = currentBanked + (isFirstCompletion ? slotsAwarded : 0);
 
       const nextEvents = [...(prev.storyEvents || [])];
-      const completionEvent = `Completed Quest: ${activeAdventureId || 'Unknown'}`;
+      const completionEvent = `Completed Quest: ${getAdventureById(activeAdventureId)?.name || activeAdventureId || 'Unknown'}`;
       if (isFirstCompletion && !nextEvents.includes(completionEvent)) {
         nextEvents.push(completionEvent);
       }
@@ -4853,11 +4853,12 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const rewardModel = getAdventureRewardModel(adventureId);
     const startLocation = adventure?.settings?.[0] || '';
     setCurrentLocation(startLocation);
-    // Clear any leftover combat state from a prior patrol or forfeited adventure.
+    // Clear any leftover combat state or patrol toast from a prior patrol or forfeited adventure.
     setActiveEnemy(null);
     setCombatStance(null);
     setCounterOpportunities(null);
     setEnemyAttacksQueue([]);
+    setLastRoleplayEvent(null);
     if (!isFreeRoam) {
       setDiceRollLog([]);
       storage.remove(`slot_${activeSlotIndex}_dice_roll_log`);
@@ -5435,9 +5436,28 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     });
   };
 
+  // Combat invariant: if activeEnemy is dead (<= 0 HP) or missing, never leave
+  // a 0-HP combat banner or orphaned incoming-attack defense lock on screen.
+  useEffect(() => {
+    if (activeEnemy && typeof activeEnemy.hp === 'number' && activeEnemy.hp <= 0) {
+      setActiveEnemy(null);
+      setCombatStance(null);
+      setCounterOpportunities(null);
+      setEnemyAttacksQueue([]);
+    } else if (!activeEnemy && (enemyAttacksQueue.length > 0 || counterOpportunities)) {
+      setEnemyAttacksQueue([]);
+      setCounterOpportunities(null);
+    }
+  }, [activeEnemy, enemyAttacksQueue.length, counterOpportunities]);
+
   const resolveEnemyAttack = (defenseSkillId, attackIndex) => {
     const enemyAttack = enemyAttacksQueue[attackIndex];
     if (!enemyAttack) return;
+    if (!activeEnemy || (typeof activeEnemy.hp === 'number' && activeEnemy.hp <= 0)) {
+      setEnemyAttacksQueue([]);
+      setCounterOpportunities(null);
+      return;
+    }
 
     // Caught in the Gladiator Net (utils/conditions.js): the foe can only
     // struggle free, so its attack never comes.
@@ -5451,7 +5471,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       return;
     }
 
-    if (activeEnemy.statuses?.poisoned) {
+    if (activeEnemy?.statuses?.poisoned) {
       const poisonMissed = Math.random() < 0.25;
       const nextQueue = enemyAttacksQueue.filter((_, idx) => idx !== attackIndex);
       setEnemyAttacksQueue(nextQueue);
@@ -6923,9 +6943,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
       // Base costs: Rank 1 = 1,000 CP (10 GP), Rank 2 = 2,500 CP (25 GP), Rank 3 = 5,000 CP (50 GP)
       const targetRank = currentRank + 1;
-      let baseCostCp = 1000;
-      if (targetRank === 2) baseCostCp = 2500;
-      else if (targetRank === 3) baseCostCp = 5000;
+      let baseCostCp = 500;
+      if (targetRank === 2) baseCostCp = 2000;
+      else if (targetRank === 3) baseCostCp = 4500;
 
       // Reputation discount: 5% (>= 11 or <= -11 if evil), 15% (>= 50 or <= -50 if evil), 25% (>= 80 or <= -80 if evil)
       const absRel = Math.abs(currentRelation);
@@ -7392,7 +7412,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       });
       setNextRollModifier(0);
 
-      actionDesc = `I strike the ${activeEnemy.name} with my ${names.join(' and ')}!`;
+      const weaponLabel = names.filter(Boolean).length ? names.filter(Boolean).join(' and ') : 'bare hands';
+      actionDesc = `I strike the ${activeEnemy.name} with my ${weaponLabel}!`;
       systemNotice = notices.join(' ') + (enemyHp === 0 ? ' [combat_end]' : '');
       // Count down the coating; it is gone after its last hit.
       if (bladeCoating && coatingLeft !== bladeCoating.hits) {

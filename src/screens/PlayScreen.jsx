@@ -2492,7 +2492,7 @@ export default function PlayScreen({
                           title={`${comp.name} · +1 all checks · +1d2 ${comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}`}
                           className="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
                         >
-                          🤝 Ask {comp.name.split(' ')[0]}
+                          🤝 Ask {comp.name.split(' ')[0]} (1 Turn)
                         </button>
                       );
                     })}
