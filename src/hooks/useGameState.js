@@ -3337,6 +3337,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const secretDangerRegex = /\[secret_danger_cleared:\s*([^\]]+)\]/gi;
       const secretDangerMatches = [...cleanedText.matchAll(secretDangerRegex)].map(m => m[1].trim());
       cleanedText = cleanedText.replace(secretDangerRegex, '').trim();
+      if (secretDangerMatches.length > 0) {
+        // Peaceful/non-lethal resolution of a Secret Room danger ends combat cleanly.
+        setActiveEnemy(null);
+        setCombatStance(null);
+        setCounterOpportunities(null);
+        setEnemyAttacksQueue([]);
+      }
 
       const endingRegex = /\[ending_selected:\s*([a-z0-9_-]+)\]/gi;
       const endingMatches = [...cleanedText.matchAll(endingRegex)]
@@ -4519,11 +4526,23 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         nextEvents.push(`Left behind in the supply depot; the quartermaster holds it for a fee: ${settled.held.join(', ')}.`);
       }
 
-      // Synchronize Quest Log: move completed adventure to completed_quests
+      // Synchronize Quest Log: mark all main quest steps complete and move completed adventure out of active_quests
       const finishedAdv = getAdventureById(activeAdventureId);
       const finishedAdvName = finishedAdv?.name || activeAdventureId;
+      if (activeAdventureId && Array.isArray(finishedAdv?.questSteps) && finishedAdv.questSteps.length > 0) {
+        nextProgression.completedQuestSteps = {
+          ...(nextProgression.completedQuestSteps || {}),
+          [activeAdventureId]: finishedAdv.questSteps.map(s => s.id),
+        };
+      }
+      const completedNameSet = new Set(
+        nextCompletedAdventures.flatMap(id => {
+          const a = getAdventureById(id);
+          return [id, a?.name].filter(Boolean).map(s => String(s).toLowerCase());
+        })
+      );
       let nextActiveQuests = [...(prev.active_quests || [])].filter(
-        q => q !== finishedAdvName && q !== 'Explore the High Fantasy Realm' && q !== 'Embark on the High Fantasy Adventure'
+        q => q && !completedNameSet.has(String(q).toLowerCase()) && q !== 'Explore the High Fantasy Realm' && q !== 'Embark on the High Fantasy Adventure'
       );
       let nextCompletedQuests = [...(prev.completed_quests || [])];
       if (finishedAdvName && !nextCompletedQuests.includes(finishedAdvName)) {
@@ -7959,7 +7978,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         setActiveEnemy(prev => ({ ...prev, hp: nextHp, statuses: nextEnemyStatuses }));
       } else {
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${weaponProps.attackBonus ? `, Weapon Bonus: +${weaponProps.attackBonus}` : ''}`;
+        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${weaponProps.attackBonus ? `, Weapon Bonus: +${weaponProps.attackBonus}` : ''}${atkPen.text ? `, Penalties: ${atkPen.text}` : ''}`;
         systemNotice = `[Combat Action: Opportunity Counter-Attack! Melee Strike using ${weaponProps.name} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Power: ${attr2Roll}, Skill: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
       }
     } else if (counterType === 'ranged') {

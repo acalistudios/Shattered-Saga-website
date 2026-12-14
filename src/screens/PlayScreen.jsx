@@ -2927,7 +2927,7 @@ export default function PlayScreen({
                     >
                       <span>🔮 Arcane Attack</span>
                       <span className="text-[8px] font-sans font-medium text-violet-500/70">
-                        {character.stats?.arcaneSP || 0} SP | 2d6
+                        1 SP ({character.stats?.arcaneSP || 0} left) | 2d6
                       </span>
                     </button>
 
@@ -2944,7 +2944,7 @@ export default function PlayScreen({
                     >
                       <span>☀️ Divine Attack</span>
                       <span className="text-[8px] font-sans font-medium text-emerald-500/70">
-                        {character.stats?.divineSP || 0} SP | 2d6
+                        1 SP ({character.stats?.divineSP || 0} left) | 2d6
                       </span>
                     </button>
                   </div>

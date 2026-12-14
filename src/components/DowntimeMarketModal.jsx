@@ -1465,7 +1465,7 @@ export default function DowntimeMarketModal({
                                             <button
                                               onClick={() => {
                                                 trainSkillWithMerchant(selectedMerchant.name, skillId);
-                                                setInteractMessage(`Successfully completed ${studyDays} days of ${skill.name} training under ${selectedMerchant.name} (Rank ${targetRank}), followed by ${studyDays} days of downtime integration. Total elapsed time: ${totalDays} days. Cost: ${formatCoins(finalCostCp)}. HP and fatigue fully restored!`);
+                                                setInteractMessage(`Successfully completed ${studyDays} ${studyDays === 1 ? 'day' : 'days'} of ${skill.name} training under ${selectedMerchant.name} (Rank ${targetRank}), followed by ${studyDays} ${studyDays === 1 ? 'day' : 'days'} of downtime integration. Total elapsed time: ${totalDays} days. Cost: ${formatCoins(finalCostCp)}. HP and fatigue fully restored!`);
                                               }}
                                               disabled={!meetsRep || !hasBanked || !canAfford}
                                               className="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 text-3xs font-extrabold cursor-pointer transition-colors disabled:bg-slate-800 disabled:text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
