@@ -36,6 +36,7 @@ const PAINTED = new Set(artManifest);
 export default function DowntimeMarketModal({
   character,
   isOpen,
+  initialTab = 'buy',
   onClose,
   buyItemFromMerchant,
   sellItemToMerchant,
@@ -51,9 +52,15 @@ export default function DowntimeMarketModal({
 }) {
   const [selectedHubId, setSelectedHubId] = useState(null);
   const [selectedMerchant, setSelectedMerchant] = useState(null);
-  const [activeTab, setActiveTab] = useState('buy'); // 'buy' | 'sell' | 'tavern' | 'interact' | 'stash' | 'train'
+  const [activeTab, setActiveTab] = useState(initialTab || 'buy'); // 'buy' | 'sell' | 'tavern' | 'interact' | 'stash' | 'train'
   const [interactMessage, setInteractMessage] = useState('');
   const [giftItemName, setGiftItemName] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(initialTab || 'buy');
+    }
+  }, [isOpen, initialTab]);
 
   const relationships = character.localEconomy?.relationships || {};
   const currentRelation = selectedMerchant ? (relationships[selectedMerchant.name] || 0) : 0;
@@ -1461,7 +1468,7 @@ export default function DowntimeMarketModal({
                                                 setInteractMessage(`Successfully completed ${studyDays} days of ${skill.name} training under ${selectedMerchant.name} (Rank ${targetRank}), followed by ${studyDays} days of downtime integration. Total elapsed time: ${totalDays} days. Cost: ${formatCoins(finalCostCp)}. HP and fatigue fully restored!`);
                                               }}
                                               disabled={!meetsRep || !hasBanked || !canAfford}
-                                              className="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 text-3xs font-extrabold cursor-pointer transition-colors disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed whitespace-nowrap"
+                                              className="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 text-3xs font-extrabold cursor-pointer transition-colors disabled:bg-slate-800 disabled:text-slate-500 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
                                               title={
                                                 !meetsRep ? "Reputation requirement not met." :
                                                 !hasBanked ? "No banked training sessions! Complete adventures to earn sessions." :
@@ -1469,7 +1476,7 @@ export default function DowntimeMarketModal({
                                                 `Train ${skill.name} to Rank ${targetRank}`
                                               }
                                             >
-                                              Train Rank {targetRank}
+                                              {!meetsRep ? '🔒 Locked' : `Train Rank ${targetRank}`}
                                             </button>
                                           </>
                                         )}

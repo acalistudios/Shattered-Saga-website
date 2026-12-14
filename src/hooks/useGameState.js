@@ -5415,7 +5415,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         // Try to auto-equip it to a valid slot
         let slotName;
         if (slot === 'hand') {
-          slotName = !nextEquipment.hand_right ? 'hand_right' : (!nextEquipment.hand_left ? 'hand_left' : 'hand_right');
+          const is2H = Boolean(details.twoHanded || /\b(greatsword|greataxe|halberd|glaive|maul|sledge|warhammer|polearm|quarterstaff|longbow|shortbow|composite bow|crossbow)\b/i.test(itemName));
+          if (is2H) {
+            slotName = 'hand_right';
+            nextEquipment.hand_left = null;
+          } else {
+            slotName = !nextEquipment.hand_right ? 'hand_right' : (!nextEquipment.hand_left ? 'hand_left' : 'hand_right');
+          }
         } else if (slot === 'ring') {
           slotName = !nextEquipment.ring_left ? 'ring_left' : (!nextEquipment.ring_right ? 'ring_right' : 'ring_left');
         } else if (slot === 'hip') {

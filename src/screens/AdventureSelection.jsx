@@ -439,9 +439,9 @@ export default function AdventureSelection({
             {(character.availableTrainings ?? character.trainingSlots ?? 0) > 0 && (
               <button
                 type="button"
-                onClick={onOpenDowntimeMarket}
+                onClick={() => onOpenDowntimeMarket('train')}
                 className="px-2.5 py-2 rounded bg-amber-955/50 border border-amber-500/60 hover:bg-amber-900/50 text-[10px] font-extrabold text-amber-300 flex items-center gap-1.5 shadow-sm cursor-pointer transition-all animate-pulse"
-                title="Click to Visit Town → Skill Training and spend your Banked Training Session"
+                title="Click to open Skill Training and spend your Banked Training Session"
               >
                 <span>🎓</span>
                 <span>Trainings: {character.availableTrainings ?? character.trainingSlots}</span>
@@ -487,7 +487,7 @@ export default function AdventureSelection({
 
             <button
               type="button"
-              onClick={onOpenDowntimeMarket}
+              onClick={() => onOpenDowntimeMarket('buy')}
               className="px-3 py-2 rounded bg-slate-900 border border-slate-800 hover:border-amber-500/40 text-xs font-bold text-slate-355 hover:text-amber-400 cursor-pointer transition-all flex items-center gap-1.5 shadow-sm"
               title="Visit Town: Market, Skill Training, Tavern, Housing & Stables"
             >

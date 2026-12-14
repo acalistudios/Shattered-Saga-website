@@ -2274,7 +2274,7 @@ export default function PlayScreen({
               return (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-350 leading-relaxed">
-                    The <strong className="text-amber-400 font-serif">{attack.name}</strong> attacks you!
+                    <strong className="text-amber-400 font-serif">{attack.name}</strong> attacks you!
                     <span className="text-slate-450 text-2xs block mt-1 leading-normal font-semibold">
                       Attack check: {attack.diceExpr} | Damage: {attack.damageExpr} ({attack.damageType}) | Primary resistance: {attack.vsSkill || 'acrobatics/blocking'}
                     </span>
@@ -2612,7 +2612,7 @@ export default function PlayScreen({
 
             {/* Unlockable Companion Recruitment option (once encountered in their room) */}
             {(() => {
-              if (!activeAdventureId || !onRecruitCompanion) return null;
+              if (!activeAdventureId || !onRecruitCompanion || character.is_free_roaming) return null;
               const unlockedIds = new Set(character.progression?.unlockedCompanions?.[activeAdventureId] || []);
               const separatedIds = new Set(character.progression?.separatedCompanions || []);
               const recruitedIds = new Set((character.companions || []).map((c) => c?.id || c));

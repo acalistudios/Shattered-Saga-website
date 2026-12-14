@@ -177,6 +177,7 @@ function App() {
   const audio = useAudioPlayer(screen, activeAdventureId, isLoading, history);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDowntimeMarketOpen, setIsDowntimeMarketOpen] = useState(false);
+  const [downtimeInitialTab, setDowntimeInitialTab] = useState('buy');
   const [username, setUsername] = useState(() => storage.get('shattered_username') || '');
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!storage.get('shattered_username'));
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -1191,7 +1192,10 @@ function App() {
             onUpdateStrongholdChest={updateStrongholdChest}
             onUpdateCharacterStats={updateCharacterStats}
             sandboxMode={settings.sandboxMode || false}
-            onOpenDowntimeMarket={() => setIsDowntimeMarketOpen(true)}
+            onOpenDowntimeMarket={(tab = 'buy') => {
+              setDowntimeInitialTab(typeof tab === 'string' ? tab : 'buy');
+              setIsDowntimeMarketOpen(true);
+            }}
             unlockRegion={unlockRegion}
             consumeItem={consumeItem}
             onExportSaveFile={handleExportActiveSaveFile}
@@ -1340,6 +1344,7 @@ function App() {
         <DowntimeMarketModal
           character={character}
           isOpen={isDowntimeMarketOpen}
+          initialTab={downtimeInitialTab}
           onClose={() => setIsDowntimeMarketOpen(false)}
           buyItemFromMerchant={buyItemFromMerchant}
           sellItemToMerchant={sellItemToMerchant}
