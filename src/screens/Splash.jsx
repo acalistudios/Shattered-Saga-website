@@ -625,16 +625,34 @@ export default function Splash({
       const isLocked = safety && safety.lockoutExpiryTimestamp && 
                        new Date(safety.lockoutExpiryTimestamp).getTime() > Date.now();
 
+      const handleSelectSlot = () => {
+        if (isLocked) return;
+        storage.set('active_slot_index', slotIdx);
+        storage.set('shatteredsaga_active_slot_index', slotIdx);
+        setSlotRevision((rev) => rev + 1);
+      };
+
       return (
         <div 
           key={slotIdx}
+          role="button"
+          tabIndex={isLocked ? -1 : 0}
+          aria-pressed={isActive}
+          onClick={handleSelectSlot}
+          onKeyDown={(e) => {
+            if (!isLocked && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              handleSelectSlot();
+            }
+          }}
           className={`flex justify-between items-center p-3 rounded-lg border transition-all text-left ${
             isLocked
-              ? 'border-red-955/45 bg-red-950/5 opacity-80'
+              ? 'border-red-955/45 bg-red-950/5 opacity-80 cursor-not-allowed'
               : isActive 
-                ? 'border-amber-500 bg-amber-500/5 shadow-md shadow-amber-500/5' 
-                : 'border-slate-800 bg-slate-950/20 hover:border-slate-750'
+                ? 'border-amber-500 bg-amber-500/10 shadow-md shadow-amber-500/10 cursor-pointer' 
+                : 'border-slate-800 bg-slate-950/20 hover:border-amber-500/40 cursor-pointer'
           }`}
+          title={isLocked ? 'Slot locked' : isActive ? 'Selected slot — click Play to enter' : 'Click to select this character slot'}
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
             {char.portraitUrl ? (
@@ -650,12 +668,12 @@ export default function Splash({
               <div className="flex items-center gap-2">
                 <span className={`text-xs font-bold truncate font-serif ${isLocked ? 'text-red-400 line-through' : 'text-slate-200'}`}>{char.name}</span>
                 {isActive && !isLocked && (
-                  <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-5xs font-extrabold uppercase tracking-widest leading-normal">
+                  <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-5xs font-extrabold uppercase tracking-widest leading-normal shrink-0">
                     Active
                   </span>
                 )}
                 {isLocked && (
-                  <span className="px-1.5 py-0.2 rounded bg-red-950 border border-red-500/30 text-red-400 text-5xs font-extrabold uppercase tracking-widest leading-normal">
+                  <span className="px-1.5 py-0.2 rounded bg-red-950 border border-red-500/30 text-red-400 text-5xs font-extrabold uppercase tracking-widest leading-normal shrink-0">
                     Locked
                   </span>
                 )}
@@ -669,11 +687,12 @@ export default function Splash({
             </div>
           </div>
           
-          <div className="flex items-center gap-2 ml-4">
+          <div className="flex items-center gap-2 ml-4 shrink-0">
             <button
               type="button"
               disabled={isLocked}
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 onLoadSlot(slotIdx);
               }}
               className={`px-3 py-1.5 rounded text-slate-950 text-4xs font-extrabold uppercase tracking-wider transition-all ${
@@ -682,12 +701,15 @@ export default function Splash({
                   : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:brightness-110 cursor-pointer'
               }`}
             >
-              {isLocked ? 'Locked' : (isActive ? 'Play' : 'Load')}
+              {isLocked ? 'Locked' : 'Play'}
             </button>
             {!isLocked && onExportSaveFile && (
               <button
                 type="button"
-                onClick={() => onExportSaveFile(slotIdx)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onExportSaveFile(slotIdx);
+                }}
                 className="p-1.5 rounded bg-slate-950 border border-slate-900 hover:border-amber-500/50 text-amber-500 hover:text-amber-450 cursor-pointer transition-all flex items-center justify-center"
                 title="Download JSON Save File"
               >

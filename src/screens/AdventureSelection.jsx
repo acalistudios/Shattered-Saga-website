@@ -244,8 +244,22 @@ export default function AdventureSelection({
     setTransitMessage('');
   };
 
+  const enterRegionMap = (regionId) => {
+    setMapLevel(regionId);
+    const regionAdvs = ADVENTURES_LIST.filter(a => MAP_NODES[a.id]?.region === regionId);
+    if (regionAdvs.length > 0 && MAP_NODES[selectedNodeId]?.region !== regionId) {
+      const firstUnlocked = regionAdvs.find(a => !completedAdventures.includes(a.id) && getUnlockStatus(a.id, completedAdventures, character).unlocked);
+      setSelectedNodeId((firstUnlocked || regionAdvs[0]).id);
+    }
+  };
+
   const selectedRegion = WORLD_REGIONS.find(r => r.id === selectedRegionId);
-  const selectedAdventure = ADVENTURES_LIST.find(a => a.id === selectedNodeId);
+  const regionAdventures = mapLevel !== 'world'
+    ? ADVENTURES_LIST.filter(a => MAP_NODES[a.id]?.region === mapLevel)
+    : ADVENTURES_LIST;
+  const selectedAdventure = (mapLevel !== 'world' && MAP_NODES[selectedNodeId]?.region !== mapLevel)
+    ? (regionAdventures[0] || null)
+    : (ADVENTURES_LIST.find(a => a.id === selectedNodeId) || regionAdventures[0] || null);
 
   const [isChestOpen, setIsChestOpen] = useState(false);
 
@@ -564,10 +578,10 @@ export default function AdventureSelection({
 
         {viewMode === 'map' ? (
           /* MAP VIEW WITH SPLIT SIDEBAR */
-          <div className={`flex-1 grid gap-5 ${isDesktopLayout ? 'grid-cols-12' : 'grid-cols-1'}`}>
+          <div className={`flex-1 grid gap-5 ${isDesktopLayout ? 'grid-cols-1 lg:grid-cols-12' : 'grid-cols-1'}`}>
             
             {/* The Visual Cartography Map Box */}
-            <div className={`relative bg-slate-955/40 border border-slate-850 rounded-xl overflow-hidden shadow-2xl flex flex-col justify-between ${isDesktopLayout ? 'col-span-8 h-[520px]' : 'h-[380px]'}`}>
+            <div className={`relative bg-slate-955/40 border border-slate-850 rounded-xl overflow-hidden shadow-2xl flex flex-col justify-between ${isDesktopLayout ? 'lg:col-span-7 xl:col-span-8 h-[420px] lg:h-[520px]' : 'h-[380px]'}`}>
               
               {/* Map Background Aesthetics (Grid, Parchment Image) */}
               <div className="absolute inset-0 bg-grid-pattern opacity-5 pointer-events-none z-0"></div>
@@ -715,7 +729,7 @@ export default function AdventureSelection({
             </div>
 
             {/* Split Sidebar Detail Panel */}
-            <div className={`flex flex-col justify-between bg-slate-900/35 border border-slate-850 rounded-xl p-5 shadow-lg ${isDesktopLayout ? 'col-span-4 h-[520px]' : ''}`}>
+            <div className={`min-w-0 overflow-x-hidden flex flex-col justify-between bg-slate-900/35 border border-slate-850 rounded-xl p-5 shadow-lg ${isDesktopLayout ? 'lg:col-span-5 xl:col-span-4 lg:h-[520px]' : ''}`}>
               {mapLevel === 'world' ? (
                 selectedRegion ? (
                   activeTransitChallengeId ? (() => {
@@ -811,12 +825,12 @@ export default function AdventureSelection({
                           {transitRollResult?.success ? (
                             <button
                               onClick={() => {
-                                setMapLevel(activeTransitChallengeId);
+                                enterRegionMap(activeTransitChallengeId);
                                 setActiveTransitChallengeId(null);
                                 setTransitRollResult(null);
                                 setTransitMessage('');
                               }}
-                              className="flex-1 py-2 bg-gradient-to-r from-emerald-600 to-emerald-550 hover:from-emerald-500 hover:to-emerald-450 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-widest cursor-pointer shadow-lg transition-all text-center"
+                              className="flex-1 py-2 px-3 bg-gradient-to-r from-emerald-600 to-emerald-550 hover:from-emerald-500 hover:to-emerald-450 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-wider cursor-pointer shadow-lg transition-all text-center"
                             >
                               Enter Region Map
                             </button>
@@ -840,21 +854,21 @@ export default function AdventureSelection({
                     const travelUnlocked = isRegionUnlocked(selectedRegion.id, completedAdventures, character);
 
                     return (
-                      <div className="flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar">
-                        <div>
+                      <div className="flex-1 min-w-0 flex flex-col justify-between overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
+                        <div className="min-w-0">
                           {/* Banner Image */}
-                          <div className="h-28 rounded-lg overflow-hidden border border-slate-800 bg-slate-950/60 mb-4 flex items-center justify-center text-slate-500 font-serif text-3xs select-none relative">
+                          <div className="h-28 rounded-lg overflow-hidden border border-slate-800 bg-slate-950/60 mb-4 px-3 flex items-center justify-center text-center text-slate-500 font-serif text-3xs select-none relative">
                             <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-                            <span className="text-amber-500/70 text-base mr-1.5">🗺️</span>
-                            <span className="uppercase tracking-widest font-bold">Region Cartography</span>
+                            <span className="text-amber-500/70 text-base mr-1.5 shrink-0">🗺️</span>
+                            <span className="uppercase tracking-wider font-bold">Region Cartography</span>
                           </div>
 
                           {/* Header */}
-                          <div className="flex justify-between items-start gap-2 mb-2">
-                            <h3 className="text-xl font-extrabold text-amber-205 font-serif leading-tight">
+                          <div className="flex justify-between items-start gap-2 mb-2 min-w-0">
+                            <h3 className="text-xl font-extrabold text-amber-205 font-serif leading-tight min-w-0 break-words">
                               {selectedRegion.name}
                             </h3>
-                            <span className={`px-1.5 py-0.5 text-5xs uppercase tracking-wider rounded font-bold bg-slate-950 border border-slate-800 ${
+                            <span className={`px-1.5 py-0.5 text-5xs uppercase tracking-wider rounded font-bold bg-slate-950 border border-slate-800 shrink-0 whitespace-nowrap ${
                               travelUnlocked ? 'text-emerald-455 border-emerald-500/30' : !storyUnlocked ? 'text-red-400 border-red-500/30' : 'text-orange-400 border-orange-500/30'
                             }`}>
                               {travelUnlocked ? 'Active' : !storyUnlocked ? 'Locked' : 'Blocked'}
@@ -864,15 +878,15 @@ export default function AdventureSelection({
                           {/* Status Badge */}
                           <div className="mb-3">
                             {travelUnlocked ? (
-                              <span className="px-2 py-0.5 bg-emerald-955/60 text-emerald-400 border border-emerald-500/20 text-4xs uppercase tracking-wider font-extrabold rounded">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-955/60 text-emerald-400 border border-emerald-500/20 text-4xs uppercase tracking-wider font-extrabold rounded whitespace-nowrap">
                                 ✦ Exploration Active
                               </span>
                             ) : !storyUnlocked ? (
-                              <span className="px-2 py-0.5 bg-red-955/60 text-red-400 border border-red-500/20 text-4xs uppercase tracking-wider font-extrabold rounded">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-red-955/60 text-red-400 border border-red-500/20 text-4xs uppercase tracking-wider font-extrabold rounded whitespace-nowrap">
                                 🔒 Story Sealed
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 bg-orange-955/60 text-orange-400 border border-orange-500/20 text-4xs uppercase tracking-wider font-extrabold rounded animate-pulse">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-orange-955/60 text-orange-400 border border-orange-500/20 text-4xs uppercase tracking-wider font-extrabold rounded animate-pulse">
                                 ⚠️ Hazard Crossing Required
                               </span>
                             )}
@@ -893,7 +907,7 @@ export default function AdventureSelection({
                               </div>
                               <button
                                 disabled
-                                className="w-full py-2 bg-slate-950 border border-slate-850 text-slate-500 rounded text-3xs font-extrabold uppercase tracking-widest cursor-not-allowed"
+                                className="w-full py-2 px-3 bg-slate-950 border border-slate-850 text-slate-500 rounded text-3xs font-extrabold uppercase tracking-wider cursor-not-allowed"
                               >
                                 Rest Required
                               </button>
@@ -901,8 +915,8 @@ export default function AdventureSelection({
                           ) : storyUnlocked && travelUnlocked ? (
                             <div className="space-y-2">
                               <button
-                                onClick={() => setMapLevel(selectedRegion.id)}
-                                className="w-full py-2.5 bg-gradient-to-r from-amber-600 to-amber-550 hover:from-amber-500 hover:to-amber-450 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-widest cursor-pointer shadow-lg hover:shadow-amber-500/10 transition-all text-center"
+                                onClick={() => enterRegionMap(selectedRegion.id)}
+                                className="w-full py-2.5 px-3 bg-gradient-to-r from-amber-600 to-amber-550 hover:from-amber-500 hover:to-amber-450 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-wider cursor-pointer shadow-lg hover:shadow-amber-500/10 transition-all text-center"
                               >
                                 Enter Region Map
                               </button>
@@ -910,7 +924,7 @@ export default function AdventureSelection({
                                 onClick={handleStartRoadPatrol}
                                 disabled={!canPatrol}
                                 aria-describedby={patrolUnavailableReason ? 'region-patrol-unavailable-reason' : undefined}
-                                className="w-full py-2 bg-slate-900 hover:bg-slate-850 border border-amber-500/30 hover:border-amber-500/60 text-amber-300 rounded text-3xs font-bold uppercase tracking-wider cursor-pointer transition-all text-center flex items-center justify-center gap-1.5"
+                                className="w-full py-2 px-3 bg-slate-900 hover:bg-slate-850 border border-amber-500/30 hover:border-amber-500/60 text-amber-300 rounded text-3xs font-bold uppercase tracking-wider cursor-pointer transition-all text-center flex items-center justify-center gap-1.5"
                                 title="Engage in road travel encounters within this region"
                                 style={!canPatrol ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                               >
@@ -948,8 +962,8 @@ export default function AdventureSelection({
                   </div>
                 )
               ) : selectedAdventure ? (
-                <div className="flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar">
-                  <div>
+                <div className="flex-1 min-w-0 flex flex-col justify-between overflow-y-auto overflow-x-hidden custom-scrollbar pr-0.5">
+                  <div className="min-w-0">
                     {/* Banner Image */}
                     {selectedAdventure.artwork && (
                       <div className="rounded-lg overflow-hidden border border-slate-800 bg-slate-950 mb-4">
@@ -958,11 +972,11 @@ export default function AdventureSelection({
                     )}
 
                     {/* Header */}
-                    <div className="flex justify-between items-start gap-2 mb-2">
-                      <h3 className="text-xl font-extrabold text-amber-205 font-serif leading-tight">
+                    <div className="flex justify-between items-start gap-2 mb-2 min-w-0">
+                      <h3 className="text-xl font-extrabold text-amber-205 font-serif leading-tight min-w-0 break-words">
                         {selectedAdventure.name}
                       </h3>
-                      <span className={`px-1.5 py-0.5 text-5xs uppercase tracking-wider rounded font-bold bg-slate-950 border border-slate-800 ${
+                      <span className={`px-1.5 py-0.5 text-5xs uppercase tracking-wider rounded font-bold bg-slate-950 border border-slate-800 shrink-0 whitespace-nowrap ${
                         selectedAdventure.element === 'fire' ? 'text-red-400' :
                         selectedAdventure.element === 'water' ? 'text-blue-400' :
                         selectedAdventure.element === 'air' ? 'text-indigo-400' : 'text-amber-505'

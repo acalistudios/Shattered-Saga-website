@@ -359,7 +359,7 @@ export default function AccountScreen({
   };
 
   const sectionButtonClass = (section) => (
-    `px-3 py-2 rounded border text-4xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
+    `flex-1 min-w-fit px-3.5 py-2 rounded border text-4xs font-extrabold uppercase tracking-wider whitespace-nowrap text-center transition-colors cursor-pointer ${
       activeSection === section
         ? 'bg-amber-500 text-slate-950 border-amber-400'
         : 'bg-slate-950 text-slate-400 border-slate-850 hover:text-slate-200 hover:border-amber-500/30'
@@ -470,7 +470,7 @@ export default function AccountScreen({
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-2 md:grid-cols-5 gap-2">
+      <div className="mb-6 flex flex-wrap gap-2">
         <button type="button" onClick={() => switchSection('overview')} className={sectionButtonClass('overview')}>
           Overview
         </button>
@@ -478,7 +478,7 @@ export default function AccountScreen({
           Store
         </button>
         <button type="button" onClick={() => switchSection('subscriptions')} className={sectionButtonClass('subscriptions')}>
-          Subscriptions
+          Subscription
         </button>
         <button type="button" onClick={() => switchSection('byok')} className={sectionButtonClass('byok')}>
           BYOK
