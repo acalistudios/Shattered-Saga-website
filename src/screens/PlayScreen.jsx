@@ -835,8 +835,8 @@ export default function PlayScreen({
                 <button
                   type="button"
                   onClick={() => setIsCampfireOpen(true)}
-                  disabled={isLoading || Boolean(activeEnemy) || (character.stats?.hp ?? 0) <= 0}
-                  title={activeEnemy ? 'Cannot rest during combat' : (character.stats?.hp ?? 0) <= 0 ? 'Stabilize or heal before resting' : 'Rest for 8 hours'}
+                  disabled={isLoading || Boolean(activeEnemy) || patrolOver || arenaOver || (character.stats?.hp ?? 0) <= 0}
+                  title={activeEnemy ? 'Cannot rest during combat' : (patrolOver || arenaOver) ? 'Return to the map to rest' : (character.stats?.hp ?? 0) <= 0 ? 'Stabilize or heal before resting' : 'Rest for 8 hours'}
                   className="w-full py-1.5 px-3 rounded text-3xs uppercase tracking-wider font-bold border border-emerald-500/20 text-emerald-400 bg-emerald-950/15 hover:bg-emerald-950/30 hover:border-emerald-500/50 cursor-pointer text-center block transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Rest (8 Hours)

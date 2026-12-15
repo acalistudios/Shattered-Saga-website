@@ -610,7 +610,7 @@ const BASE_ADVENTURE_SETTING_METADATA = {
       "Boundary Stone Field": [
         { text: "Heave fallen boundary monoliths back upright to mark the ancient ancestral line", skill: "athletics", intent: "utility" },
         { text: "Translate the weathered moss-engraved treaty script on the border stones", skill: "languages", intent: "investigate" },
-        { text: "Mediate between armed human woodcutters and enraged dryads before blood is shed", skill: "negotiation", intent: "social" }
+        { text: "Mediate between armed human woodcutters and the unseen presence in the tree line before blood is shed", skill: "negotiation", intent: "social" }
       ],
       "Milltown Hall": [
         { text: "Slam your fist onto the council table to silence the bickering timber magnates", skill: "intimidation", intent: "social" },

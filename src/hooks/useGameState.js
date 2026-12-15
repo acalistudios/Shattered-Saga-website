@@ -1555,6 +1555,8 @@ export default function useGameState() {
 
     setLastActionParams(null);
 
+    try {
+
     // Safety Interceptor Check
     if (checkSafetyViolation(actionText)) {
       setIsLoading(false);
@@ -2013,9 +2015,9 @@ export default function useGameState() {
       cost = { ...cost, time: Math.min(cost.time, 0.0028) }; // Combat rounds take 10 seconds, not 10 minutes
     }
     if (isHealingAction) {
-      const nameLower = inventoryItemUsed.toLowerCase();
-      if (nameLower.includes('bandage')) {
-        cost = { fatigue: 0.1, time: 0.0028 }; // 10 seconds in combat
+      const nameLower = (inventoryItemUsed || '').toLowerCase();
+      if (elementalPower === 'tide_mend' || nameLower.includes('bandage') || activeEnemy) {
+        cost = { fatigue: 0.1, time: 0.0028 }; // 10 seconds in combat / instant power
       } else {
         cost = { fatigue: 0.1, time: 0.1667 }; // 10 minutes for treatment
       }
@@ -4263,6 +4265,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     }
     });
     await completePreparedAction();
+    } catch (unexpectedErr) {
+      setIsLoading(false);
+      setApiError(unexpectedErr?.message || "An unexpected error occurred.");
+      console.error('[sendPlayerAction] unexpected error:', unexpectedErr);
+    }
   };
 
   // Perform voluntary manual GM Swapping
@@ -4902,12 +4909,20 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         hip_left_sheathed: null, hip_right_sheathed: null
       };
 
-      // Synchronize Quest Log with active adventure name
+      // Synchronize Quest Log with active adventure name (strip completed quests and skip re-adding in free-roam)
       const adventureName = adventure?.name || adventureId;
-      const prevActiveQuests = (prev.active_quests || []).filter(
-        q => q !== 'Explore the High Fantasy Realm' && q !== 'Embark on the High Fantasy Adventure'
-      );
-      const nextActiveQuests = prevActiveQuests.includes(adventureName)
+      const completedKeys = new Set();
+      (prev.completed_adventures || []).forEach(cId => {
+        if (!cId) return;
+        completedKeys.add(String(cId).trim().toLowerCase());
+        const advObj = getAdventureById(cId);
+        if (advObj?.name) completedKeys.add(advObj.name.trim().toLowerCase());
+      });
+      const prevActiveQuests = (prev.active_quests || []).filter(q => {
+        if (!q || q === 'Explore the High Fantasy Realm' || q === 'Embark on the High Fantasy Adventure') return false;
+        return !completedKeys.has(String(q).trim().toLowerCase());
+      });
+      const nextActiveQuests = isFreeRoam || prevActiveQuests.includes(adventureName)
         ? prevActiveQuests
         : [...prevActiveQuests, adventureName];
 

@@ -468,6 +468,7 @@ export default function DowntimeMarketModal({
                       key={hub.id}
                       onClick={() => {
                         setSelectedHubId(hub.id);
+                        setSelectedMerchant(null);
                         setInteractMessage('');
                       }}
                       className={`w-full text-left px-3 py-2 rounded text-3xs font-serif font-bold transition-all border cursor-pointer ${
@@ -701,7 +702,7 @@ export default function DowntimeMarketModal({
                                       <div className="flex gap-2 text-[9px] text-slate-500 font-mono">
                                         <span>Standing: {standing > 0 ? '-' : standing < 0 ? '+' : ''}{Math.round(Math.abs(standing) * 0.2)}%</span>
                                         {cost > baseCost && <span className="text-red-400/80">Penalty: +{Math.round(((cost / baseCost) - 1) * 100)}%</span>}
-                                        {cost < baseCost && <span className="text-emerald-400/80">Discount: -{Math.round((1 - (cost / baseCost)) * 100)}%</span>}
+                                        {cost < baseCost && <span className="text-emerald-400/80">Discount: {Math.round((1 - (cost / baseCost)) * 100)}%</span>}
                                       </div>
                                     </div>
                                   </div>
