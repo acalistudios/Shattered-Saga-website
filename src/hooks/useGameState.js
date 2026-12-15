@@ -7308,7 +7308,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       ? `[Conditions: ${tick.notes.join('; ')}.${tick.damage ? ` Enemy HP is now ${tick.enemy.hp}/${activeEnemy.maxHp}.` : ''}] `
       : '';
     if (tick.damage > 0 && tick.enemy.hp <= 0) {
-      await sendPlayerAction(`${tickNotice}[combat_end] The flames finish the ${activeEnemy.name} before I can strike.`, apiKey, sandbox);
+      await sendPlayerAction(`${tickNotice}[combat_end] The flames finish ${activeEnemy.name} before I can strike.`, apiKey, sandbox);
       return;
     }
     await runCombatManeuver(maneuverType, apiKey, sandbox, tick.enemy, tickNotice, itemName);
@@ -7453,7 +7453,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       setNextRollModifier(0);
 
       const weaponLabel = names.filter(Boolean).length ? names.filter(Boolean).join(' and ') : 'bare hands';
-      actionDesc = `I strike the ${activeEnemy.name} with my ${weaponLabel}!`;
+      actionDesc = `I strike ${activeEnemy.name} with my ${weaponLabel}!`;
       systemNotice = notices.join(' ') + (enemyHp === 0 ? ' [combat_end]' : '');
       // Count down the coating; it is gone after its last hit.
       if (bladeCoating && coatingLeft !== bladeCoating.hits) {
@@ -7552,8 +7552,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         }
 
         actionDesc = shots > 1
-          ? `I loose a quick pair of arrows at the ${activeEnemy.name} with my ${bowName}!`
-          : `I shoot a projectile at the ${activeEnemy.name} with my ${bowName}!`;
+          ? `I loose a quick pair of arrows at ${activeEnemy.name} with my ${bowName}!`
+          : `I shoot a projectile at ${activeEnemy.name} with my ${bowName}!`;
         systemNotice = notices.join(' ') + (bowType?.reload ? ' [Notice: the crossbow is now unloaded; the next ranged action reloads it.]' : '') + (enemyHp === 0 ? ' [combat_end]' : '');
         if (enemyHp !== activeEnemy.hp) setActiveEnemy(prev => ({ ...prev, hp: enemyHp }));
         if (bowType?.reload) setCharacter(prev => ({ ...prev, stats: { ...prev.stats, weaponUnloaded: true } }));
@@ -7573,7 +7573,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const isHit = totalRoll >= enemyDefenseRoll;
       setNextRollModifier(0);
 
-      actionDesc = `I project raw magical energy at the ${activeEnemy.name}!`;
+      actionDesc = `I project raw magical energy at ${activeEnemy.name}!`;
       consumesArcaneSp = true;
       if (isFumble(totalRoll, enemyDefenseRoll)) fumbled = true;
 
@@ -7610,7 +7610,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const isHit = totalRoll >= enemyDefenseRoll;
       setNextRollModifier(0);
 
-      actionDesc = `I channel holy light to smite the ${activeEnemy.name}!`;
+      actionDesc = `I channel holy light to smite ${activeEnemy.name}!`;
       consumesDivineSp = true;
       if (isFumble(totalRoll, enemyDefenseRoll)) fumbled = true;
 
@@ -7701,9 +7701,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         if (p.effect === 'smoke' && !isIncorporeal(activeEnemy)) conditions = addCondition(conditions, 'choking', SMOKE_ROUNDS, { fresh: true });
         return { ...prev, hp: enemyHp, conditions, ...(weakens ? { weakened: true } : {}) };
       });
-      actionDesc = p.effect === 'smoke' ? `I hurl a smoke bomb at the ${activeEnemy.name}!`
-        : p.effect === 'entangle' ? `I cast my net over the ${activeEnemy.name}!`
-          : `I hurl my ${choice.name} at the ${activeEnemy.name}!`;
+      actionDesc = p.effect === 'smoke' ? `I hurl a smoke bomb at ${activeEnemy.name}!`
+        : p.effect === 'entangle' ? `I cast my net over ${activeEnemy.name}!`
+          : `I hurl my ${choice.name} at ${activeEnemy.name}!`;
       thrownItem = { name: choice.name, count: p.effect === 'smoke' ? 1 : hits.length, hits, consumed: Boolean(p.consumed), smokeChokesPlayer };
     } else if (maneuverType === 'block') {
       setCombatStance('block');
@@ -7751,7 +7751,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         ? ` ${activeEnemy.name} is a creature of fire: the flames do it no harm.`
         : fire.affinity === 'vulnerable' ? ` ${activeEnemy.name} is a creature of ice: fire deals half again as much.` : '';
       const penStr = atkPen.text ? `, Penalties: ${atkPen.text}` : '';
-      actionDesc = `I unleash Cinderbreath, a roaring cone of flame, at the ${activeEnemy.name}!`;
+      actionDesc = `I unleash Cinderbreath, a roaring cone of flame, at ${activeEnemy.name}!`;
       const contestStr = canBlock
         ? `Casting Roll: ${totalRoll} (Attunement: ${attr1Roll}, Power: ${attr2Roll}, Arcane Shaping: ${skillRoll}${penStr}) vs Shield Block: ${enemyDef.roll}. ${blocked ? `Caught on the shield! Shield: 1d${enemyDef.blockDie} (${shieldBlock}); the flames do not take hold.` : 'The flames roar past the shield. Hit!'}`
         : 'A cone of flame cannot be dodged and the foe has no shield. Hit!';
@@ -7960,7 +7960,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const immunity = mundaneDamageFactor(activeEnemy, { magical: weaponProps.attackBonus > 0 });
       const counterTrait = traitDamageMods(weaponProps.type, activeEnemy.armorSoak);
 
-      actionDesc = `*Reacting instantly, I launch a Melee Counter-Strike at the ${activeEnemy.name} with my ${weaponProps.name}!*`;
+      actionDesc = `*Reacting instantly, I launch a Melee Counter-Strike at ${activeEnemy.name} with my ${weaponProps.name}!*`;
 
       if (isHit) {
         const rawDmg = rollDiceExpression(weaponProps.dice) + dmgBonus + weaponProps.damageBonus + keystoneAtkDmg + counterTrait.damage;
@@ -8023,7 +8023,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const isHit = totalRoll >= enemyDefenseRoll;
       const immunity = mundaneDamageFactor(activeEnemy, { magical: bowProfile.attackBonus > 0 });
 
-      actionDesc = `*Seizing the opening, I launch a Ranged Counter-Strike at the ${activeEnemy.name} with my ${bowName}!*`;
+      actionDesc = `*Seizing the opening, I launch a Ranged Counter-Strike at ${activeEnemy.name} with my ${bowName}!*`;
 
       if (isHit) {
         const rawDmg = rollDiceExpression(bowDice) + dmgBonus + bowProfile.damageBonus + keystoneAtkDmg + traitMods.damage;
@@ -8068,7 +8068,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + getAttackPenalty(character).total;
       const isHit = totalRoll >= enemyDefenseRoll;
 
-      actionDesc = `*In a flash of light, I unleash an Arcane Counter-Strike at the ${activeEnemy.name}!*`;
+      actionDesc = `*In a flash of light, I unleash an Arcane Counter-Strike at ${activeEnemy.name}!*`;
 
       if (isHit) {
         const rawDmg = rollDiceExpression("2d6") + dmgBonus + keystoneAtkDmg + keystoneSpellPwr;
@@ -8101,7 +8101,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + getAttackPenalty(character).total;
       const isHit = totalRoll >= enemyDefenseRoll;
 
-      actionDesc = `*With holy wrath, I strike back with a Divine Counter-Strike at the ${activeEnemy.name}!*`;
+      actionDesc = `*With holy wrath, I strike back with a Divine Counter-Strike at ${activeEnemy.name}!*`;
 
       if (isHit) {
         const rawDmg = rollDiceExpression("2d6") + dmgBonus + keystoneAtkDmg + keystoneSpellPwr;

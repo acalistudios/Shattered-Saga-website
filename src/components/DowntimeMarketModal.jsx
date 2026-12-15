@@ -136,17 +136,26 @@ export default function DowntimeMarketModal({
     merchantsList = [...hubEconomy.merchants];
   }
 
-  // Inject tavern keeper as a merchant if defined
+  // Inject tavern keeper as a merchant if defined (merge tavern services if keeper is already a merchant in this hub)
   const tavernDef = activeHub ? TAVERNS[activeHub.id] : null;
   if (tavernDef) {
-    merchantsList.push({
-      name: tavernDef.keeper,
-      role: 'Tavern Keeper',
-      location: tavernDef.location,
-      isTavern: true,
-      portrait: tavernDef.portrait,
-      notes: `Proprietor of ${tavernDef.name}.`
-    });
+    const existingIdx = merchantsList.findIndex(m => m.name === tavernDef.keeper);
+    if (existingIdx >= 0) {
+      merchantsList[existingIdx] = {
+        ...merchantsList[existingIdx],
+        hasTavern: true,
+      };
+    } else {
+      merchantsList.push({
+        name: tavernDef.keeper,
+        role: 'Tavern Keeper',
+        location: tavernDef.location,
+        isTavern: true,
+        hasTavern: true,
+        portrait: tavernDef.portrait,
+        notes: `Proprietor of ${tavernDef.name}.`
+      });
+    }
   }
 
   // Set default merchant if none selected
@@ -489,9 +498,9 @@ export default function DowntimeMarketModal({
               <div>
                 <label className="text-6xs text-slate-500 font-bold uppercase tracking-wider block mb-2">Local Merchants</label>
                 <div className="flex flex-col gap-1">
-                  {merchantsList.map(m => (
+                  {merchantsList.map((m, idx) => (
                     <button
-                      key={m.name}
+                      key={`${activeHub.id}-${m.name}-${m.isTavern ? 'tavern' : 'merchant'}-${idx}`}
                       onClick={() => {
                         setSelectedMerchant(m);
                         setInteractMessage('');
@@ -595,7 +604,7 @@ export default function DowntimeMarketModal({
                       </button>
                     </>
                   )}
-                  {selectedMerchant.isTavern && (
+                  {(selectedMerchant.isTavern || selectedMerchant.hasTavern) && (
                     <button
                       onClick={() => setActiveTab('tavern')}
                       className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${

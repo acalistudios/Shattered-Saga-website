@@ -65,7 +65,7 @@ function renderMessageContent(content, destinations = null) {
   // stay in stored history for the AI/audio/dice engine, but are not shown raw to the reader.
   content = content
     .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start|combat_end)\s*\]/gi, '')
-    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status|Item Added|Item Removed|Objective Recorded|Ending Recorded|Elemental Ability Used)\s*:[^\]]*\]/gi, '')
+    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status|Item Added|Item Removed|Item Used|Power Used|Status Expired|Spell roll notes|Condition|Tidal Surge & Mend|Reward Item Effect|Ammunition Recovery|Objective Recorded|Ending Recorded|Elemental Ability Used)\s*:[^\]]*\]/gi, '')
     .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '')
     .replace(/\s+('s\b)/g, '$1');
   const trimmed = content.trim();
@@ -995,16 +995,19 @@ export default function PlayScreen({
 
               return (
                 <div className="border-t border-slate-900/60 pt-3">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-3xs uppercase tracking-widest text-slate-400 font-bold flex items-center gap-1">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="text-3xs uppercase tracking-widest text-slate-400 font-bold flex items-center gap-1 min-w-0">
                       <span>{ability.icon}</span> Signature Elemental Ability
                     </span>
-                    <span className={`text-4xs px-1.5 py-0.5 rounded font-extrabold uppercase border ${
-                      isUsed 
-                        ? 'bg-slate-900 text-slate-500 border-slate-800' 
-                        : 'bg-emerald-950/40 text-emerald-400 border-emerald-500/40 animate-pulse'
-                    }`}>
-                      {isUsed ? 'Expended (Rest to Recharge)' : 'Ready'}
+                    <span
+                      title={isUsed ? 'Rest for 8 hours to recharge' : 'Ready to use'}
+                      className={`text-4xs px-1.5 py-0.5 rounded font-extrabold uppercase border whitespace-nowrap shrink-0 ${
+                        isUsed 
+                          ? 'bg-slate-900 text-slate-500 border-slate-800' 
+                          : 'bg-emerald-950/40 text-emerald-400 border-emerald-500/40 animate-pulse'
+                      }`}
+                    >
+                      {isUsed ? 'Expended' : 'Ready'}
                     </span>
                   </div>
                   <div className="p-2 rounded bg-slate-950/80 border border-slate-850">
@@ -2337,8 +2340,8 @@ export default function PlayScreen({
             {activeEnemy && (
               <div className="bg-rose-950/20 border border-rose-900/40 rounded-lg p-3 mb-1.5 flex justify-between items-center animate-fadeIn">
                 <div className="flex-1 mr-4">
-                  <div className="flex justify-between items-center mb-1 text-2xs">
-                    <span className="font-serif font-black text-rose-400 uppercase tracking-widest">
+                  <div className="flex justify-between items-center gap-3 mb-1 text-2xs">
+                    <span className="font-serif font-black text-rose-400 uppercase tracking-widest min-w-0">
                       ⚔️ Combat: {activeEnemy.name}
                       {activeEnemy.style && activeEnemy.style !== 'none' && FIGHTING_STYLES[activeEnemy.style] && (
                         <span className="ml-2 normal-case tracking-normal font-sans font-semibold text-amber-300/90" title="Fighting style: see Rules, Weapons & Fighting Styles">
@@ -2347,7 +2350,7 @@ export default function PlayScreen({
                       )}
                       <ConditionChips list={activeEnemy.conditions} className="ml-2 align-middle" />
                     </span>
-                    <span className="font-mono font-bold text-rose-400">{activeEnemy.hp} / {activeEnemy.maxHp} HP</span>
+                    <span className="font-mono font-bold text-rose-400 whitespace-nowrap shrink-0">{activeEnemy.hp} / {activeEnemy.maxHp} HP</span>
                   </div>
                   <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
                     <div 
@@ -2891,8 +2894,11 @@ export default function PlayScreen({
                       className="py-2 rounded bg-rose-955/20 hover:bg-rose-950/40 border border-rose-900/30 text-rose-400 hover:text-rose-300 text-2xs font-extrabold uppercase tracking-wider transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5"
                     >
                       <span>⚔️ Melee Strike</span>
-                      <span className="text-[8px] font-sans font-medium text-rose-500/70 capitalize">
-                        {character.equipment?.hand_right ? character.equipment.hand_right.substring(0, 15) : "Unarmed"}
+                      <span
+                        title={character.equipment?.hand_right || "Unarmed"}
+                        className="text-[8px] font-sans font-medium text-rose-500/70 capitalize truncate max-w-full px-1.5"
+                      >
+                        {character.equipment?.hand_right || "Unarmed"}
                       </span>
                     </button>
 
