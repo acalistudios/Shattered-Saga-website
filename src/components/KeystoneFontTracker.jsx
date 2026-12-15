@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { getKeystoneStatus, getKeystoneCount, isTier4Unlocked } from '../data/keystoneShards';
+import { getKeystoneStatus, getKeystoneCount, isTier4Unlocked, getCataclysmProgress } from '../data/keystoneShards';
 
 export default function KeystoneFontTracker({ character, sandboxMode = false }) {
   const shards = getKeystoneStatus(character);
   const count = getKeystoneCount(character);
   const tier4Unlocked = isTier4Unlocked(character, sandboxMode);
+  const cataclysm = getCataclysmProgress(character);
   const [selectedShard, setSelectedShard] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -17,20 +18,37 @@ export default function KeystoneFontTracker({ character, sandboxMode = false }) 
             🏛️
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-serif font-bold text-amber-200 text-sm tracking-wide">
                 The Fivefold Font
               </h3>
               <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                count >= 3 
-                  ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300' 
-                  : 'bg-slate-900 border-amber-500/30 text-amber-400'
+                count >= 5
+                  ? 'bg-amber-950/60 border-amber-400/60 text-amber-200'
+                  : count >= 3 
+                    ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300' 
+                    : 'bg-slate-900 border-amber-500/30 text-amber-400'
               }`}>
-                {count} / 5 Shards Restored
+                Act I: {count} / 5 Shards
               </span>
+              {(tier4Unlocked || cataclysm.sealedCount > 0) && (
+                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                  cataclysm.isCampaignComplete
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-200 font-bold'
+                    : 'bg-purple-950/60 border-purple-500/50 text-purple-200'
+                }`}>
+                  {cataclysm.isCampaignComplete
+                    ? '👑 Saga Complete'
+                    : `Act II: ${cataclysm.sealedCount} / ${cataclysm.totalCount} Cataclysms`}
+                </span>
+              )}
             </div>
             <p className="text-[11px] text-slate-400">
-              Restore the fractured elemental keystones to heal the planar convergence.
+              {cataclysm.isCampaignComplete
+                ? 'All five shards restored and every Mythic Cataclysm sealed—Aethelgard endures.'
+                : count >= 5
+                  ? 'The Fivefold Font burns whole! Now seal the three Mythic Cataclysm rifts across the realm.'
+                  : 'Recover the five elemental shards across all four regions to heal the planar convergence.'}
             </p>
           </div>
         </div>
@@ -188,7 +206,7 @@ export default function KeystoneFontTracker({ character, sandboxMode = false }) 
             </p>
           </div>
 
-          <div className={`p-2.5 rounded border flex items-center justify-between text-xs ${
+          <div className={`p-2.5 rounded border flex flex-wrap items-center justify-between gap-2 text-xs ${
             tier4Unlocked
               ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200'
               : 'bg-rose-950/40 border-rose-500/40 text-rose-200'
@@ -196,13 +214,37 @@ export default function KeystoneFontTracker({ character, sandboxMode = false }) 
             <div className="flex items-center gap-2">
               <span className="text-base">{tier4Unlocked ? '🔓' : '🔒'}</span>
               <div>
-                <span className="font-bold">Tier 4 Mythic Cataclysms: </span>
-                <span>{tier4Unlocked ? 'Available to embark' : 'Sealed by Planar Static'}</span>
+                <span className="font-bold">Act II — Mythic Cataclysm Rifts ({cataclysm.sealedCount}/{cataclysm.totalCount} Sealed): </span>
+                <span>{tier4Unlocked ? 'Unlocked across the realm' : 'Sealed by Planar Static'}</span>
               </div>
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/40">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-black/40 whitespace-nowrap">
               {count} / 3 Shards Required
             </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {cataclysm.rifts.map(rift => (
+              <div
+                key={rift.id}
+                className={`p-2.5 rounded border text-[11px] ${
+                  rift.isSealed
+                    ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                    : tier4Unlocked
+                      ? 'bg-purple-950/25 border-purple-500/35 text-slate-200'
+                      : 'bg-slate-950/50 border-slate-800 text-slate-500'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1 font-bold mb-1">
+                  <span className="truncate">{rift.icon} {rift.name}</span>
+                  <span className="text-[9px] font-mono uppercase shrink-0">
+                    {rift.isSealed ? '✓ Sealed' : tier4Unlocked ? 'Open' : 'Locked'}
+                  </span>
+                </div>
+                <div className="text-[10px] text-amber-400/80 mb-0.5">{rift.region}</div>
+                <p className="text-[10px] opacity-85 leading-snug">{rift.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       )}

@@ -12,9 +12,9 @@ export const KEYSTONE_SHARDS = [
     glowClass: 'shadow-[0_0_15px_rgba(239,68,68,0.5)]',
     particleColor: 'text-amber-400',
     icon: '🔥',
-    sourceAdventureIds: ['obsidian_vault', 'elemental_crucible'],
-    sourceAdventuresText: 'The Obsidian Vault or The Elemental Crucible',
-    region: 'Ignis Ridge / Aethelgard',
+    sourceAdventureIds: ['obsidian_vault', 'iron_colosseum'],
+    sourceAdventuresText: 'The Obsidian Vault or The Iron Colosseum',
+    region: 'Region 2: Ignis Ridge',
     lore: 'Forged within the volcanic vents of Ignis Ridge, this ember keystone burns with primordial heat, reigniting courage and burning away spiritual blight.',
     resonance: {
       perkName: 'Cinder Might',
@@ -38,7 +38,7 @@ export const KEYSTONE_SHARDS = [
     icon: '⛰️',
     sourceAdventureIds: ['saltblood_mines', 'ashveil_keep'],
     sourceAdventuresText: 'Saltblood Mines or Ashveil Keep',
-    region: 'Aethelgard Deep',
+    region: 'Region 1: Aethelgard',
     lore: 'Carved from the deepest strata beneath the realm, this dense granite keystone anchors physical fortitude and stabilizes subterranean fractures.',
     resonance: {
       perkName: 'Granite Bastion',
@@ -60,9 +60,9 @@ export const KEYSTONE_SHARDS = [
     glowClass: 'shadow-[0_0_15px_rgba(6,182,212,0.5)]',
     particleColor: 'text-cyan-300',
     icon: '🌊',
-    sourceAdventureIds: ['sunken_spire', 'drowned_market'],
-    sourceAdventuresText: 'The Sunken Spire or The Drowned Market',
-    region: 'The Sapphire Deep',
+    sourceAdventureIds: ['drowned_market', 'glass_orchard_masquerade'],
+    sourceAdventuresText: 'The Drowned Market or Glass Orchard Masquerade',
+    region: 'Region 4: The Sapphire Deep',
     lore: 'Pulled from the drowned sanctuaries of the abyssal shelf, this fluid crystalline shard preserves ancient memory and revitalizes the healing tides.',
     resonance: {
       perkName: 'Tidal Surge & Mend',
@@ -87,9 +87,9 @@ export const KEYSTONE_SHARDS = [
     glowClass: 'shadow-[0_0_15px_rgba(160,185,129,0.5)]',
     particleColor: 'text-emerald-300',
     icon: '🌪️',
-    sourceAdventureIds: ['blackroot_hollow', 'greywash_bandit_crown'],
-    sourceAdventuresText: 'Blackroot Hollow or Greywash Bandit Crown',
-    region: 'Aethelgard Canopy & Peaks',
+    sourceAdventureIds: ['blackroot_hollow', 'merrin_abbey_plague_bells'],
+    sourceAdventuresText: 'Blackroot Hollow or Plague Bells of Merrin Abbey',
+    region: 'Region 3: Frostfire Glacier',
     lore: 'Humming with the swift drafts of the mountain passes, this aerodynamic shard sharpens perception and empowers swift unerring flight.',
     resonance: {
       perkName: 'Zephyr Stride',
@@ -114,7 +114,7 @@ export const KEYSTONE_SHARDS = [
     icon: '✨',
     sourceAdventureIds: ['clockwork_conservatory', 'mirror_war_saint_orra'],
     sourceAdventuresText: 'Clockwork Conservatory or Mirror War of Saint Orra',
-    region: 'Astral Reach / Great Archives',
+    region: 'Region 1: Aethelgard (Tier 3)',
     lore: 'Pulsing with iridescent metaphysical threads, this resonant spindle mends planar tears and prevents reality from fraying under planar static.',
     resonance: {
       perkName: 'Void Weave',
@@ -232,4 +232,51 @@ export function getKeystoneStatModifiers(character = {}) {
 export function isTier4Unlocked(character = {}, sandboxMode = false) {
   if (sandboxMode) return true;
   return getKeystoneCount(character) >= 3;
+}
+
+/**
+ * Act II Campaign Arc: The 3 Tier 4 Mythic Cataclysms unlocked once the
+ * Fivefold Font holds at least 3 restored Keystone Shards.
+ */
+export const CATACLYSM_RIFTS = [
+  {
+    id: 'astral_sky',
+    name: 'Citadel of the Astral Sky',
+    region: 'Region 4: The Sapphire Deep',
+    icon: '🌌',
+    desc: 'Stabilize the fractured sky-citadel before planar gravity collapses into the sea.',
+  },
+  {
+    id: 'frostfire_crypt',
+    name: 'The Frostfire Crypt',
+    region: 'Region 3: Frostfire Glacier',
+    icon: '❄️',
+    desc: 'Break the glacial undead convergence smoldering beneath the frozen shelf.',
+  },
+  {
+    id: 'harvest_hill_hunger',
+    name: 'The Hunger Under Harvest Hill',
+    region: 'Region 1: Aethelgard',
+    icon: '🌾',
+    desc: 'End the ancient famine pact feeding beneath Aethelgard’s heartland.',
+  },
+];
+
+/**
+ * Returns Act II Cataclysm sealing progress for a character.
+ */
+export function getCataclysmProgress(character = {}) {
+  const completed = character?.completed_adventures || [];
+  const rifts = CATACLYSM_RIFTS.map(rift => ({
+    ...rift,
+    isSealed: completed.includes(rift.id),
+  }));
+  const sealedCount = rifts.filter(r => r.isSealed).length;
+  const allShardsRestored = getKeystoneCount(character) >= KEYSTONE_SHARDS.length;
+  return {
+    rifts,
+    sealedCount,
+    totalCount: rifts.length,
+    isCampaignComplete: allShardsRestored && sealedCount === rifts.length,
+  };
 }

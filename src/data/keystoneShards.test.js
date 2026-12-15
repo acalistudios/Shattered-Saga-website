@@ -42,7 +42,7 @@ describe('Keystone Shards Data Model', () => {
 
   it('unlocks Tier 4 when 3 or more shards are restored', () => {
     const character = {
-      completed_adventures: ['ashveil_keep', 'obsidian_vault', 'sunken_spire'],
+      completed_adventures: ['ashveil_keep', 'obsidian_vault', 'drowned_market'],
       inventory: [],
     };
     expect(getKeystoneCount(character)).toBe(3);
@@ -90,7 +90,7 @@ describe('Keystone Shards Data Model', () => {
   });
 
   it('correctly calculates Water Shard (Tidal Surge & Mend) stat modifiers', () => {
-    const character = { completed_adventures: ['sunken_spire'], inventory: [] };
+    const character = { completed_adventures: ['drowned_market'], inventory: [] };
     const resonances = getActiveKeystoneResonances(character);
     expect(resonances).toHaveLength(1);
     expect(resonances[0].id).toBe('water');
@@ -150,11 +150,11 @@ describe('Keystone Shards Data Model', () => {
   it('aggregates multi-shard resonance modifiers when all 5 are awakened', () => {
     const character = {
       completed_adventures: [
-        'obsidian_vault',        // fire
-        'saltblood_mines',       // earth
-        'sunken_spire',          // water
-        'blackroot_hollow',      // air
-        'clockwork_conservatory' // aether
+        'obsidian_vault',        // fire (Region 2)
+        'saltblood_mines',       // earth (Region 1)
+        'drowned_market',        // water (Region 4)
+        'blackroot_hollow',      // air (Region 3)
+        'clockwork_conservatory' // aether (Region 1 Tier 3)
       ],
       inventory: []
     };

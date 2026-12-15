@@ -989,8 +989,9 @@ export default function AccountScreen({
                     A monthly bundle of turns for The Loremaster, plus ad-free play with The Chronicler.
                   </p>
                   <ul className="text-5xs text-slate-400 space-y-1 mb-4">
-                    <li>• <strong>{billingCycle === 'monthly' ? '1,600' : '19,200'} turns</strong> ({billingCycle === 'monthly' ? '200' : '2,400'} Loremaster actions at 8 turns each)</li>
-                    <li>• Up to 1,000 Chronicler actions a month without using your balance (fair use)</li>
+                    <li>• <strong>{billingCycle === 'monthly' ? 'Up to 2,600 Chronicler turns/mo' : '19,200 rollover turns + 1,000/mo Chronicler'}</strong></li>
+                    <li>• <strong>{billingCycle === 'monthly' ? '1,600' : '19,200'} rollover turns</strong> added to your balance ({billingCycle === 'monthly' ? '200' : '2,400'} Loremaster actions at 8 turns each — never expire)</li>
+                    <li>• Plus up to <strong>1,000 bonus Chronicler turns/mo</strong> used first before touching your balance (fair use, resets monthly)</li>
                     <li>• No ads</li>
                   </ul>
                 </div>
@@ -1026,8 +1027,9 @@ export default function AccountScreen({
                     The biggest monthly bundle, for players who want The Loremaster most of the time.
                   </p>
                   <ul className="text-5xs text-slate-400 space-y-1 mb-4">
-                    <li>• <strong>{billingCycle === 'monthly' ? '5,200' : '62,400'} turns</strong> ({billingCycle === 'monthly' ? '650' : '7,800'} Loremaster actions at 8 turns each)</li>
-                    <li>• Up to 3,000 Chronicler actions a month without using your balance (fair use)</li>
+                    <li>• <strong>{billingCycle === 'monthly' ? 'Up to 8,200 Chronicler turns/mo' : '62,400 rollover turns + 3,000/mo Chronicler'}</strong></li>
+                    <li>• <strong>{billingCycle === 'monthly' ? '5,200' : '62,400'} rollover turns</strong> added to your balance ({billingCycle === 'monthly' ? '650' : '7,800'} Loremaster actions at 8 turns each — never expire)</li>
+                    <li>• Plus up to <strong>3,000 bonus Chronicler turns/mo</strong> used first before touching your balance (fair use, resets monthly)</li>
                     <li>• No ads</li>
                   </ul>
                 </div>
