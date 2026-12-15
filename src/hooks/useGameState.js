@@ -1837,7 +1837,7 @@ export default function useGameState() {
       localHp = mend.hp;
       bleedingTier = mend.bleedingTier;
       statuses = mend.statuses;
-      healingDetailsMsg += `\n\n[Power Used: Tide Mend (Water elemental power, once between rests). Healing: ${mend.dice} (${mend.healed}). HP is now ${localHp}/${character.stats.maxHp || 10}.${mend.staunched ? ` Bleeding eased by ${mend.staunched} tier${mend.staunched === 1 ? '' : 's'}, now Tier ${bleedingTier}.` : ''}${mend.cleansed.length ? ` Washed away: ${mend.cleansed.join(', ')}.` : ''} The engine has applied this and marked the power spent; narrate the water, do not output [heal:] or [elemental_ability_used].]`;
+      healingDetailsMsg += `\n\n[Power Used: Tide Mend (Water elemental power, once between rests). Healing: ${mend.dice} (${mend.healed}). HP is now ${localHp}/${character.stats.maxHp || 10}.${mend.staunched ? ` Bleeding eased by ${mend.staunched} tier${mend.staunched === 1 ? '' : 's'}, now Tier ${bleedingTier}.` : ''}${mend.cleansed.length ? ` Washed away: ${mend.cleansed.join(', ')}.` : ''} The engine has applied this and marked the power spent; narrate the water, do not output heal or elemental_ability_used tags.]`;
     }
 
     // Reset defenseCount since the player is taking an active turn action
@@ -7453,7 +7453,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       setNextRollModifier(0);
 
       const weaponLabel = names.filter(Boolean).length ? names.filter(Boolean).join(' and ') : 'bare hands';
-      actionDesc = `I strike ${activeEnemy.name} with my ${weaponLabel}!`;
+      actionDesc = `I strike ${activeEnemy.name} with ${/'s\b/i.test(weaponLabel) ? '' : 'my '}${weaponLabel}!`;
       systemNotice = notices.join(' ') + (enemyHp === 0 ? ' [combat_end]' : '');
       // Count down the coating; it is gone after its last hit.
       if (bladeCoating && coatingLeft !== bladeCoating.hits) {
@@ -7764,7 +7764,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const rounds = stoneMantleRounds(character.stats?.level || 1);
       stoneMantle = rounds;
       actionDesc = 'I call on Stone Mantle, and my skin hardens into living stone!';
-      systemNotice = `[Combat Action: Stone Mantle (Earth elemental power, once between rests). For ${rounds} rounds the player has +1d6 soak against physical blows, stacking with armour (not against curses or terror). The engine has applied it and marked the power spent; narrate it, do not output [status:] or [elemental_ability_used]. ${activeEnemy.name} acts as normal.]`;
+      systemNotice = `[Combat Action: Stone Mantle (Earth elemental power, once between rests). For ${rounds} rounds the player has +1d6 soak against physical blows, stacking with armour (not against curses or terror). The engine has applied it and marked the power spent; narrate it, do not output status or elemental_ability_used tags. ${activeEnemy.name} acts as normal.]`;
       recordDiceRoll({ type: 'combat_stance', title: 'Stone Mantle', subtitle: `+1d6 soak for ${rounds} rounds`, maneuverType, detailsText: systemNotice });
     } else if (maneuverType === 'tide_mend') {
       // The Water power: resolved in sendPlayerAction with the healing items.
@@ -7778,7 +7778,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       setActiveEnemy(prev => (prev ? { ...prev, conditions: addCondition(prev.conditions, 'blinded', 2, { fresh: true }) } : prev));
       setCharacter(prev => ({ ...prev, stats: { ...prev.stats, elementalAbilityUsed: true } }));
       actionDesc = `I unleash Gale Flash, blasting ${activeEnemy.name} with blinding wind and dust!`;
-      systemNotice = `[Combat Action: Gale Flash (Air elemental power, once between rests). ${activeEnemy.name} is Blinded (-3 to hit, -2 to defend) for 2 rounds. The engine has resolved the power and marked it spent; narrate the sudden flash of wind and do not output [elemental_ability_used].]`;
+      systemNotice = `[Combat Action: Gale Flash (Air elemental power, once between rests). ${activeEnemy.name} is Blinded (-3 to hit, -2 to defend) for 2 rounds. The engine has resolved the power and marked it spent; narrate the sudden flash of wind and do not output elemental_ability_used tags.]`;
       recordDiceRoll({ type: 'combat_stance', title: 'Gale Flash', subtitle: `Blinded ${activeEnemy.name} for 2 rounds`, maneuverType, detailsText: systemNotice });
     } else if (maneuverType === 'threadstep') {
       // The Aether power: blink-step out of restraints/prone and gain +3 on next check/defense.
@@ -7793,7 +7793,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }));
       setNextRollModifier(m => (m || 0) + 3);
       actionDesc = `I invoke Threadstep, folding space in a violet flicker to slip clear of ${activeEnemy.name}'s reach!`;
-      systemNotice = `[Combat Action: Threadstep (Aether elemental power, once between rests). The player blinks clear of restraints/prone and gains +3 to their next roll. The engine has resolved the power and marked it spent; narrate the planar blink and do not output [elemental_ability_used].]`;
+      systemNotice = `[Combat Action: Threadstep (Aether elemental power, once between rests). The player blinks clear of restraints/prone and gains +3 to their next roll. The engine has resolved the power and marked it spent; narrate the planar blink and do not output elemental_ability_used tags.]`;
       recordDiceRoll({ type: 'combat_stance', title: 'Threadstep', subtitle: 'Cleared restraints & +3 next roll', maneuverType, detailsText: systemNotice });
     }
 
@@ -7960,7 +7960,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const immunity = mundaneDamageFactor(activeEnemy, { magical: weaponProps.attackBonus > 0 });
       const counterTrait = traitDamageMods(weaponProps.type, activeEnemy.armorSoak);
 
-      actionDesc = `*Reacting instantly, I launch a Melee Counter-Strike at ${activeEnemy.name} with my ${weaponProps.name}!*`;
+      actionDesc = `*Reacting instantly, I launch a Melee Counter-Strike at ${activeEnemy.name} with ${/'s\b/i.test(weaponProps.name) ? '' : 'my '}${weaponProps.name}!*`;
 
       if (isHit) {
         const rawDmg = rollDiceExpression(weaponProps.dice) + dmgBonus + weaponProps.damageBonus + keystoneAtkDmg + counterTrait.damage;
