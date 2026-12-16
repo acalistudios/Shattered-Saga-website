@@ -908,10 +908,11 @@ export default function useGameState() {
       const vigor = character.attributes?.vigor || 1;
       const drawingRank = character.skills?.arcane_drawing || 0;
       const communionRank = character.skills?.divine_communion || 0;
+      const keystoneMods = getKeystoneStatModifiers(character);
 
-      const expectedMaxFatigue = 12.5 + 2.5 * vigor;
-      const expectedMaxArcane = drawingRank * 3;
-      const expectedMaxDivine = communionRank * 3;
+      const expectedMaxFatigue = 12.5 + 2.5 * vigor + (keystoneMods.maxFatigueBonus || 0);
+      const expectedMaxArcane = drawingRank * 3 + (keystoneMods.maxArcaneSpBonus || 0);
+      const expectedMaxDivine = communionRank * 3 + (keystoneMods.maxDivineSpBonus || 0);
 
       let needsUpdate = false;
       const stats = { ...character.stats };
@@ -930,12 +931,18 @@ export default function useGameState() {
       if (stats.arcaneSP === undefined) {
         stats.arcaneSP = expectedMaxArcane;
         needsUpdate = true;
+      } else if (stats.arcaneSP > expectedMaxArcane) {
+        stats.arcaneSP = expectedMaxArcane;
+        needsUpdate = true;
       }
       if (stats.maxArcaneSP === undefined || stats.maxArcaneSP !== expectedMaxArcane) {
         stats.maxArcaneSP = expectedMaxArcane;
         needsUpdate = true;
       }
       if (stats.divineSP === undefined) {
+        stats.divineSP = expectedMaxDivine;
+        needsUpdate = true;
+      } else if (stats.divineSP > expectedMaxDivine) {
         stats.divineSP = expectedMaxDivine;
         needsUpdate = true;
       }
