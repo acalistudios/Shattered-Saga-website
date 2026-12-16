@@ -2540,9 +2540,11 @@ export default function useGameState() {
 
     // Skill/combat outcomes stand even if the narrator fails; plain conversation
     // costs wait for a usable response. Retries below reuse this prepared action.
+    const inventoryChanged = finalInventory.length !== character.inventory.length
+      || finalInventory.some((item, idx) => item !== character.inventory[idx]);
     const commitActionCosts = () => setCharacter(prev => ({
       ...prev,
-      inventory: finalInventory,
+      inventory: inventoryChanged ? finalInventory : prev.inventory,
       daysWithoutFood: finalDaysWithoutFood,
       // Only the water-regen stamp changes here. Writing back the whole turn-start
       // progression erased anything set earlier this turn (found-coin records,
@@ -5397,11 +5399,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     if (surprised) {
       sendPlayerAction(
         'You quickly shrug off your heavy pack onto the ground to fight unburdened.',
+        apiKey,
+        sandboxMode,
         null,
         'novice',
-        0,
-        apiKey,
-        sandboxMode
+        0
       );
     }
     return true;

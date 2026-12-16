@@ -2465,7 +2465,7 @@ export default function PlayScreen({
                   </div>
                   
                   {groundItems.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 text-slate-400 mt-1 sm:mt-0 font-medium">
+                    <div className="flex flex-wrap items-center gap-1.5 text-slate-400 mt-1 sm:mt-0 font-medium max-h-20 overflow-y-auto custom-scrollbar pr-1">
                       <span className="text-amber-500 font-serif">📦 Ground:</span>
                       {groundItems.map((item, idx) => (
                         <button
