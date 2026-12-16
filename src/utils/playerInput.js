@@ -36,7 +36,7 @@ const MUSIC_CUE_TAG_RE = /\[\s*(?:tension|hazard|stealth_start)\s*\]/gi;
 
 // Engine-appended mechanical roll/clock/assist/coin/bleeding/combat notes attached to
 // turns in history should not leak into Recent Chronicles, Journal summaries, or printed logs.
-const JOURNAL_META_TAG_RE = /\[\s*(?:Check|Notice|Coin Found|Persistence|Bleeding Tick|Bleeding check|Combat Action|Combat|Supply Depot|Defense Check|Healing Applied|Item Added|Item Removed|Item Used|Power Used|Status Expired|Spell roll notes|Condition|Tidal Surge & Mend|Reward Item Effect|Ammunition Recovery|Objective Recorded|Ending Recorded|Elemental Ability Used|Reward Item Bonus)\s*:[^\]]*\]|\[[^\]]+\bassist\s*:[^\]]*\]/gi;
+const JOURNAL_META_TAG_RE = /\[\s*(?:Check|Notice|Coin Found|Persistence|Bleeding Tick|Bleeding check|Combat Action|Combat|Supply Depot|Defense Check|Healing Applied|Item Added|Item Removed|Item Used|Power Used|Status Expired|Spell roll notes|Condition|Tidal Surge & Mend|Reward Item Effect|Ammunition Recovery|Objective Recorded|Ending Recorded|Elemental Ability Used|Reward Item Bonus|Suggestions?)\s*:[^\]]*\]|\[[^\]]+\bassist\s*:[^\]]*\]/gi;
 
 // GM-only directives embedded inside adventure objectives or NPC notes must never
 // be shown raw in player-facing UI (Hero Quest Log / Region Map).
@@ -62,7 +62,10 @@ export function stripJournalTags(text) {
   if (typeof text !== 'string') return text;
   return stripEngineTags(
     text.replace(MUSIC_CUE_TAG_RE, '').replace(JOURNAL_META_TAG_RE, '')
-  );
+  )
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .trim();
 }
 
 /**
@@ -93,5 +96,6 @@ export function sanitizePlayerNpcDesc(text) {
       .replace(/\s*\([^)]*(?:never alongside|appears ONLY|ambush|pacing|emit \[)[^)]*\)/gi, '')
       .replace(/[^.]*\bappears ONLY in\b[^.]*\.?/gi, '')
       .replace(/(?:^|\s)(?:Liberate|Free|Recruit|Win over)\s+(?:him|her|them)\s+with\s*\.?/gi, '')
+      .replace(/\s+with\s+(?=to\b)/gi, ' ')
   ).replace(/\s+([.,;:])/g, '$1').replace(/\.{2,}$/g, '.').trim();
 }

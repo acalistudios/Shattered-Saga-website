@@ -2716,6 +2716,12 @@ Items lying on the ground in this room: ${(droppedItems[activeAdventureId]?.[cur
       }
     }
 
+    const defeatedHere = character.progression?.defeatedEnemiesByAdventure?.[activeAdventureId] || [];
+    if (defeatedHere.length > 0 && !character.is_free_roaming) {
+      systemPrompt += `\n\n[ALREADY DEFEATED IN THIS ADVENTURE — DO NOT RESPAWN]
+The following enemies have ALREADY been defeated in this adventure: ${defeatedHere.join(', ')}. Never respawn them, restart their combat, or replay their first-entry ambush script when the player revisits a cleared room.\n`;
+    }
+
     if (character.is_free_roaming) {
       systemPrompt += `\n\n[MODE: FREE ROAM / REST & RECOVER]
 The player has already completed the main quest of this adventure.
@@ -3058,7 +3064,26 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         setActiveEnemy(null);
         setCombatStance(null);
         setCounterOpportunities(null);
-        if (defeatedName) tryRecoverGear({ defeatedEnemyName: defeatedName });
+        if (defeatedName) {
+          tryRecoverGear({ defeatedEnemyName: defeatedName });
+          if (activeAdventureId && !onPatrol && !onArena) {
+            setCharacter(prev => {
+              const existingMap = prev.progression?.defeatedEnemiesByAdventure || {};
+              const existingList = existingMap[activeAdventureId] || [];
+              if (existingList.some(n => n.toLowerCase() === defeatedName.toLowerCase())) return prev;
+              return {
+                ...prev,
+                progression: {
+                  ...(prev.progression || {}),
+                  defeatedEnemiesByAdventure: {
+                    ...existingMap,
+                    [activeAdventureId]: [...existingList, defeatedName],
+                  },
+                },
+              };
+            });
+          }
+        }
       }
 
       // Scene boundary: expires scene-scoped reward item effects. Narration-only

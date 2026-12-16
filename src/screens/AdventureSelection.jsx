@@ -830,7 +830,7 @@ export default function AdventureSelection({
                                 setTransitRollResult(null);
                                 setTransitMessage('');
                               }}
-                              className="flex-1 py-2 px-3 bg-gradient-to-r from-emerald-600 to-emerald-550 hover:from-emerald-500 hover:to-emerald-450 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-wider cursor-pointer shadow-lg transition-all text-center"
+                              className="flex-1 py-2 px-3 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-wider cursor-pointer shadow-lg transition-all text-center"
                             >
                               Enter Region Map
                             </button>
@@ -916,7 +916,7 @@ export default function AdventureSelection({
                             <div className="space-y-2">
                               <button
                                 onClick={() => enterRegionMap(selectedRegion.id)}
-                                className="w-full py-2.5 px-3 bg-gradient-to-r from-amber-600 to-amber-550 hover:from-amber-500 hover:to-amber-450 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-wider cursor-pointer shadow-lg hover:shadow-amber-500/10 transition-all text-center"
+                                className="w-full py-2.5 px-3 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-wider cursor-pointer shadow-lg hover:shadow-amber-500/10 transition-all text-center"
                               >
                                 Enter Region Map
                               </button>
@@ -1152,7 +1152,7 @@ export default function AdventureSelection({
                     ) : (
                       <button
                         onClick={() => handleEmbarkWithWarning(selectedAdventure.id, false)}
-                        className="w-full py-2.5 bg-gradient-to-r from-amber-600 to-amber-550 hover:from-amber-500 hover:to-amber-450 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-widest cursor-pointer shadow-lg hover:shadow-amber-500/10 transition-all text-center"
+                        className="w-full py-2.5 bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 rounded text-3xs font-extrabold uppercase tracking-widest cursor-pointer shadow-lg hover:shadow-amber-500/10 transition-all text-center"
                       >
                         Embark on Quest
                       </button>

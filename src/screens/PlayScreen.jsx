@@ -65,7 +65,7 @@ function renderMessageContent(content, destinations = null) {
   // stay in stored history for the AI/audio/dice engine, but are not shown raw to the reader.
   content = content
     .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start|combat_end)\s*\]/gi, '')
-    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status|Item Added|Item Removed|Item Used|Power Used|Status Expired|Spell roll notes|Condition|Tidal Surge & Mend|Reward Item Effect|Ammunition Recovery|Objective Recorded|Ending Recorded|Elemental Ability Used)\s*:[^\]]*\]/gi, '')
+    .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status|Item Added|Item Removed|Item Used|Power Used|Status Expired|Spell roll notes|Condition|Tidal Surge & Mend|Reward Item Effect|Ammunition Recovery|Objective Recorded|Ending Recorded|Elemental Ability Used|Suggestions?)\s*:[^\]]*\]/gi, '')
     .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '')
     .replace(/\s+('s\b)/g, '$1');
   const trimmed = content.trim();
@@ -786,7 +786,7 @@ export default function PlayScreen({
                   Lvl {character.stats.level}
                 </span>
               </div>
-              <p className="text-3xs text-slate-450 uppercase font-semibold tracking-wider whitespace-nowrap truncate" title={`${character.gender} • ${character.age} • ${character.element.toUpperCase()}-KIN`}>
+              <p className="text-3xs text-slate-450 uppercase font-semibold tracking-wider leading-snug break-words" title={`${character.gender} • ${character.age} • ${character.element.toUpperCase()}-KIN`}>
                 {character.gender} • {character.age} • {character.element.toUpperCase()}-KIN
               </p>
               {character.stats.day !== undefined && character.stats.hour !== undefined && (
@@ -977,12 +977,15 @@ export default function PlayScreen({
             <div className="border-t border-slate-900/60 pt-3">
               <h4 ref={statsDetailsRef} tabIndex={-1} className="text-3xs uppercase tracking-widest text-slate-500 font-bold mb-2">Core Stats</h4>
               <div className="grid grid-cols-2 gap-2 text-2xs">
-                {ATTRIBUTE_LIST.map((attr) => (
-                  <div key={attr.id} className="flex justify-between bg-slate-950/50 p-1.5 rounded border border-slate-900">
-                    <span className="text-slate-400 capitalize">{attr.id.substring(0, 4)}.</span>
-                    <strong className="text-amber-450">{character.attributes[attr.id] || 1}</strong>
-                  </div>
-                ))}
+                {ATTRIBUTE_LIST.map((attr) => {
+                  const abbr = { power: 'PWR', coordination: 'CRD', vigor: 'VIG', willpower: 'WIL', intellect: 'INT', charisma: 'CHA', attunement: 'ATT', empathy: 'EMP' }[attr.id] || attr.id.slice(0, 3).toUpperCase();
+                  return (
+                    <div key={attr.id} title={attr.name} className="flex justify-between items-center gap-1 bg-slate-950/50 px-2 py-1.5 rounded border border-slate-900">
+                      <span className="text-slate-400 font-mono text-[10px] tracking-wider">{abbr}</span>
+                      <strong className="text-amber-450">{character.attributes[attr.id] || 1}</strong>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
@@ -995,9 +998,9 @@ export default function PlayScreen({
 
               return (
                 <div className="border-t border-slate-900/60 pt-3">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="text-3xs uppercase tracking-widest text-slate-400 font-bold flex items-center gap-1 min-w-0">
-                      <span>{ability.icon}</span> Signature Elemental Ability
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                    <span className="text-3xs uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1 min-w-0">
+                      <span>{ability.icon}</span> Elemental Ability
                     </span>
                     <span
                       title={isUsed ? 'Rest for 8 hours to recharge' : 'Ready to use'}
