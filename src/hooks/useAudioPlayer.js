@@ -25,21 +25,41 @@ export default function useAudioPlayer(screen, activeAdventureId, isLoading, his
   const [manualOverride, setManualOverride] = useState(false);
 
   const audioRef = useRef(null);
+  const nextAudioRef = useRef(null);
   const fadeIntervalRef = useRef(null);
   const userVolumeRef = useRef(volume);
+  const isMutedRef = useRef(isMuted);
 
-  // Initialize Audio
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
+  // Initialize dual audio decks for seamless crossfades
   useEffect(() => {
     const audio = new Audio();
     audio.loop = true;
     audio.volume = isMuted ? 0 : volume;
     audioRef.current = audio;
 
-    audio.onplay = () => setIsPlaying(true);
-    audio.onpause = () => setIsPlaying(false);
+    const deckB = new Audio();
+    deckB.loop = true;
+    deckB.volume = 0;
+    nextAudioRef.current = deckB;
+
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => {
+      if (audioRef.current?.paused && nextAudioRef.current?.paused) {
+        setIsPlaying(false);
+      }
+    };
+    audio.onplay = handlePlay;
+    audio.onpause = handlePause;
+    deckB.onplay = handlePlay;
+    deckB.onpause = handlePause;
 
     return () => {
       audio.pause();
+      deckB.pause();
       if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
     };
   }, []);
@@ -104,7 +124,7 @@ export default function useAudioPlayer(screen, activeAdventureId, isLoading, his
     }
   };
 
-  // Track changer with a smooth cross-fade
+  // Track changer with a true dual-deck 1.2s smooth crossfade (no dead-air pause)
   const changeTrack = (index, fileSrc) => {
     if (!audioRef.current) return;
 
@@ -118,55 +138,49 @@ export default function useAudioPlayer(screen, activeAdventureId, isLoading, his
       fadeIntervalRef.current = null;
     }
 
-    const isCurrentlyPlaying = !audioRef.current.paused;
+    const oldDeck = audioRef.current;
+    const newDeck = nextAudioRef.current;
+    const isCurrentlyPlaying = !oldDeck.paused;
 
-    if (isCurrentlyPlaying) {
-      const startVolume = audioRef.current.volume;
-      let steps = 10;
-      const fadeStep = startVolume / steps;
+    if (isCurrentlyPlaying && newDeck) {
+      newDeck.pause();
+      newDeck.src = fileSrc;
+      newDeck.load();
+      newDeck.volume = 0;
 
-      fadeIntervalRef.current = setInterval(() => {
-        if (steps > 0 && audioRef.current) {
-          audioRef.current.volume = Math.max(0, audioRef.current.volume - fadeStep);
-          steps--;
-        } else {
-          if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
-          fadeIntervalRef.current = null;
+      const startVol = oldDeck.volume;
+      const totalSteps = 24; // 24 * 50ms = 1.2s smooth crossfade
+      let step = 0;
 
-          if (audioRef.current) {
-            audioRef.current.pause();
-            audioRef.current.src = fileSrc;
-            audioRef.current.load();
-            audioRef.current.volume = 0;
-            audioRef.current.play()
-              .then(() => {
-                let inSteps = 10;
-                const targetVolume = isMuted ? 0 : userVolumeRef.current;
-                const fadeInStep = targetVolume / inSteps;
-                
-                if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
+      newDeck.play()
+        .then(() => {
+          // Swap active/standby deck refs immediately so volume/mute controls target the incoming track
+          audioRef.current = newDeck;
+          nextAudioRef.current = oldDeck;
 
-                fadeIntervalRef.current = setInterval(() => {
-                  if (inSteps > 0 && audioRef.current) {
-                    audioRef.current.volume = Math.min(targetVolume, audioRef.current.volume + fadeInStep);
-                    inSteps--;
-                  } else {
-                    if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
-                    fadeIntervalRef.current = null;
-                    if (audioRef.current) audioRef.current.volume = targetVolume;
-                  }
-                }, 30);
-              })
-              .catch((err) => {
-                console.warn('Transition play failed:', err);
-              });
-          }
-        }
-      }, 30);
+          fadeIntervalRef.current = setInterval(() => {
+            step++;
+            const t = Math.min(1, step / totalSteps);
+            const liveTarget = isMutedRef.current ? 0 : userVolumeRef.current;
+            newDeck.volume = Math.min(1, Math.max(0, liveTarget * t));
+            oldDeck.volume = Math.min(1, Math.max(0, startVol * (1 - t)));
+
+            if (step >= totalSteps) {
+              clearInterval(fadeIntervalRef.current);
+              fadeIntervalRef.current = null;
+              oldDeck.pause();
+              oldDeck.volume = 0;
+              newDeck.volume = isMutedRef.current ? 0 : userVolumeRef.current;
+            }
+          }, 50);
+        })
+        .catch((err) => {
+          console.warn('Crossfade play failed:', err);
+        });
     } else {
-      audioRef.current.src = fileSrc;
-      audioRef.current.load();
-      audioRef.current.volume = isMuted ? 0 : volume;
+      oldDeck.src = fileSrc;
+      oldDeck.load();
+      oldDeck.volume = isMutedRef.current ? 0 : userVolumeRef.current;
     }
   };
 
@@ -206,13 +220,12 @@ export default function useAudioPlayer(screen, activeAdventureId, isLoading, his
     }
   }, [history, activeAdventureId]);
 
-  // Determine current active track based on screen & adventureId
+  // Determine current active track based on screen & adventureId.
+  // Never interrupt the active soundtrack just because the AI GM is thinking (`isLoading`).
   useEffect(() => {
     if (manualOverride) return;
 
-    if (isLoading) {
-      changeTrack(2, GLOBAL_THEMES[2].file); // loading theme
-    } else if (screen === 'splash' || screen === 'gm_selection' || screen === 'character_creation') {
+    if (screen === 'splash' || screen === 'gm_selection' || screen === 'character_creation') {
       changeTrack(0, GLOBAL_THEMES[0].file); // main menu theme
     } else if (screen === 'adventure_selection') {
       changeTrack(1, GLOBAL_THEMES[1].file); // map theme
@@ -227,7 +240,7 @@ export default function useAudioPlayer(screen, activeAdventureId, isLoading, his
         changeTrack(0, GLOBAL_THEMES[0].file); // fallback free roam
       }
     }
-  }, [screen, activeAdventureId, isLoading, musicMood, manualOverride]);
+  }, [screen, activeAdventureId, musicMood, manualOverride]);
 
   // Reset override when transitioning screens
   useEffect(() => {

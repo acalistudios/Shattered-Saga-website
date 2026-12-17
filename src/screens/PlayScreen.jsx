@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import AdSlot from '../components/AdSlot';
 import TradeModal from '../components/TradeModal';
 import GmPickerModal from '../components/GmPicker';
@@ -313,6 +313,13 @@ export default function PlayScreen({
   const [isStrongholdsOpen, setIsStrongholdsOpen] = useState(false);
   const [isRelationshipsOpen, setIsRelationshipsOpen] = useState(false);
   const [isScarsOpen, setIsScarsOpen] = useState(false);
+  const [visibleHistoryCount, setVisibleHistoryCount] = useState(40);
+  const transcriptLower = useMemo(
+    () => history.map((m) => String(m.content || '')).join('\n').toLowerCase(),
+    [history]
+  );
+  const hiddenHistoryCount = Math.max(0, history.length - visibleHistoryCount);
+  const visibleHistory = hiddenHistoryCount > 0 ? history.slice(-visibleHistoryCount) : history;
   const [isQuestLogOpen, setIsQuestLogOpen] = useState(false);
   const [isChronicleOpen, setIsChronicleOpen] = useState(true);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -1375,13 +1382,20 @@ export default function PlayScreen({
 
                     {/* Encountered NPCs (hide unmet/secret NPCs so twists are never spoiled) */}
                     {activeAdventure.npcs && activeAdventure.npcs.length > 0 && (() => {
-                      const transcriptLower = history.map((m) => String(m.content || '')).join('\n').toLowerCase();
+                      const GENERIC_FIRST_WORDS = new Set([
+                        'deep', 'dark', 'iron', 'high', 'lord', 'lady', 'king', 'queen', 'unit',
+                        'captain', 'brother', 'sister', 'elder', 'master', 'shadow', 'blood',
+                        'stone', 'fire', 'frost', 'giant', 'brood', 'runaway', 'unfinished',
+                        'coral', 'drowned', 'mother', 'father', 'baron', 'overseer', 'dread',
+                        'ancient', 'lost', 'pale', 'gray', 'grey', 'black', 'white', 'silver',
+                        'golden', 'clockwork', 'brass', 'hollow', 'silent', 'weeping', 'broken',
+                      ]);
                       const metNpcs = activeAdventure.npcs.filter((npc) => {
                         const full = String(npc.name || '').trim().toLowerCase();
                         if (!full) return false;
                         if (transcriptLower.includes(full)) return true;
                         const first = full.split(/\s+/)[0];
-                        return first.length >= 4 && transcriptLower.includes(first);
+                        return first.length >= 5 && !GENERIC_FIRST_WORDS.has(first) && transcriptLower.includes(first);
                       });
                       if (!metNpcs.length) return null;
                       return (
@@ -2001,7 +2015,20 @@ export default function PlayScreen({
             </div>
           )}
 
-          {history.map((turn, idx) => {
+          {hiddenHistoryCount > 0 && (
+            <div className="flex justify-center py-2">
+              <button
+                type="button"
+                onClick={() => setVisibleHistoryCount((c) => c + 40)}
+                className="px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-amber-300 text-3xs font-bold uppercase tracking-wider cursor-pointer transition-colors shadow"
+              >
+                📜 Show Earlier Chronicles ({hiddenHistoryCount} earlier)
+              </button>
+            </div>
+          )}
+
+          {visibleHistory.map((turn, sliceIdx) => {
+            const idx = hiddenHistoryCount + sliceIdx;
             const isUser = turn.role === 'user';
             
             return (
