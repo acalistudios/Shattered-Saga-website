@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { ADVENTURE_MUSIC } from '../data/adventureMusic';
 
 export const GLOBAL_THEMES = [
-  { id: 'main_menu', title: 'Shattered Saga Main Theme', file: '/audio/adventures/ashveil_keep/exploration.mp3', durationSeconds: 60 },
-  { id: 'map_theme', title: 'Continent Map Theme', file: '/audio/adventures/astral_sky/exploration.mp3', durationSeconds: 60 },
-  { id: 'loading_theme', title: 'Through the Veil (Loading)', file: '/audio/adventures/clockwork_conservatory/tension.mp3', durationSeconds: 60 }
+  { id: 'main_menu', title: 'Shattered Saga Main Theme', file: '/audio/soundtrack/main_menu.mp3', durationSeconds: 212 },
+  { id: 'map_theme', title: 'Continent Map Theme', file: '/audio/soundtrack/map_theme.mp3', durationSeconds: 186 },
+  { id: 'loading_theme', title: 'Through the Veil', file: '/audio/soundtrack/r1_tension.mp3', durationSeconds: 199 }
 ];
 
 export default function useAudioPlayer(screen, activeAdventureId, isLoading, history = []) {

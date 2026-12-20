@@ -1,490 +1,80 @@
-// Generated adventure music metadata. Audio files live in public/audio/adventures.
+// Curated regional dark-fantasy orchestral soundtrack (CC BY 4.0 — Kevin MacLeod, incompetech.com).
+// Loudness-normalized (-16 LUFS) MP3s live in public/audio/soundtrack/.
+
+const REGION_SUITES = {
+  region1: {
+    exploration: { src: '/audio/soundtrack/r1_exploration.mp3', durationSeconds: 220 },
+    tension: { src: '/audio/soundtrack/r1_tension.mp3', durationSeconds: 199 },
+    climax: { src: '/audio/soundtrack/r1_climax.mp3', durationSeconds: 376 },
+  },
+  region2: {
+    exploration: { src: '/audio/soundtrack/r2_exploration.mp3', durationSeconds: 208 },
+    tension: { src: '/audio/soundtrack/r2_tension.mp3', durationSeconds: 172 },
+    climax: { src: '/audio/soundtrack/r2_climax.mp3', durationSeconds: 199 },
+  },
+  region3: {
+    exploration: { src: '/audio/soundtrack/r3_exploration.mp3', durationSeconds: 221 },
+    tension: { src: '/audio/soundtrack/r3_tension.mp3', durationSeconds: 239 },
+    climax: { src: '/audio/soundtrack/r3_climax.mp3', durationSeconds: 165 },
+  },
+  region4: {
+    exploration: { src: '/audio/soundtrack/r4_exploration.mp3', durationSeconds: 152 },
+    tension: { src: '/audio/soundtrack/r4_tension.mp3', durationSeconds: 251 },
+    climax: { src: '/audio/soundtrack/r4_climax.mp3', durationSeconds: 156 },
+  },
+};
+
+function makeSuite(name, region, palette) {
+  const suite = REGION_SUITES[region] || REGION_SUITES.region1;
+  return {
+    name,
+    palette,
+    tracks: [
+      {
+        id: 'exploration',
+        title: `${name} - Exploration`,
+        src: suite.exploration.src,
+        usage: 'General room exploration, travel, investigation, and low-danger roleplay.',
+        durationSeconds: suite.exploration.durationSeconds,
+      },
+      {
+        id: 'tension',
+        title: `${name} - Tension`,
+        src: suite.tension.src,
+        usage: 'Stealth, traps, hostile negotiations, hazards, and rising danger.',
+        durationSeconds: suite.tension.durationSeconds,
+      },
+      {
+        id: 'climax',
+        title: `${name} - Climax`,
+        src: suite.climax.src,
+        usage: 'Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.',
+        durationSeconds: suite.climax.durationSeconds,
+      },
+    ],
+  };
+}
 
 export const ADVENTURE_MUSIC = {
-  "elemental_crucible": {
-    name: "The Elemental Crucible",
-    palette: ["fivefold shrine","ritual bells","elemental choir"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Elemental Crucible - Exploration",
-        src: "/audio/adventures/elemental_crucible/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Elemental Crucible - Tension",
-        src: "/audio/adventures/elemental_crucible/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Elemental Crucible - Climax",
-        src: "/audio/adventures/elemental_crucible/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "ashveil_keep": {
-    name: "Ashveil Keep",
-    palette: ["haunted keep","low choir","funeral drum"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "Ashveil Keep - Exploration",
-        src: "/audio/adventures/ashveil_keep/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "Ashveil Keep - Tension",
-        src: "/audio/adventures/ashveil_keep/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "Ashveil Keep - Climax",
-        src: "/audio/adventures/ashveil_keep/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "saltblood_mines": {
-    name: "The Saltblood Mines",
-    palette: ["chains","mine hammers","red-vein dread"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Saltblood Mines - Exploration",
-        src: "/audio/adventures/saltblood_mines/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Saltblood Mines - Tension",
-        src: "/audio/adventures/saltblood_mines/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Saltblood Mines - Climax",
-        src: "/audio/adventures/saltblood_mines/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "obsidian_vault": {
-    name: "The Obsidian Vault",
-    palette: ["basalt","ember drones","molten percussion"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Obsidian Vault - Exploration",
-        src: "/audio/adventures/obsidian_vault/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Obsidian Vault - Tension",
-        src: "/audio/adventures/obsidian_vault/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Obsidian Vault - Climax",
-        src: "/audio/adventures/obsidian_vault/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "sunken_spire": {
-    name: "Whispers of the Sunken Spire",
-    palette: ["water bells","submerged choir","tidal pulse"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "Whispers of the Sunken Spire - Exploration",
-        src: "/audio/adventures/sunken_spire/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "Whispers of the Sunken Spire - Tension",
-        src: "/audio/adventures/sunken_spire/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "Whispers of the Sunken Spire - Climax",
-        src: "/audio/adventures/sunken_spire/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "astral_sky": {
-    name: "Threads of the Astral Sky",
-    palette: ["wind harp","celestial glass","floating rhythm"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "Threads of the Astral Sky - Exploration",
-        src: "/audio/adventures/astral_sky/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "Threads of the Astral Sky - Tension",
-        src: "/audio/adventures/astral_sky/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "Threads of the Astral Sky - Climax",
-        src: "/audio/adventures/astral_sky/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "clockwork_conservatory": {
-    name: "The Clockwork Conservatory",
-    palette: ["clockwork ticks","brass bells","steam pressure"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Clockwork Conservatory - Exploration",
-        src: "/audio/adventures/clockwork_conservatory/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Clockwork Conservatory - Tension",
-        src: "/audio/adventures/clockwork_conservatory/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Clockwork Conservatory - Climax",
-        src: "/audio/adventures/clockwork_conservatory/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "frostfire_crypt": {
-    name: "The Frostfire Crypt",
-    palette: ["ice chimes","ember undertone","crypt choir"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Frostfire Crypt - Exploration",
-        src: "/audio/adventures/frostfire_crypt/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Frostfire Crypt - Tension",
-        src: "/audio/adventures/frostfire_crypt/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Frostfire Crypt - Climax",
-        src: "/audio/adventures/frostfire_crypt/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "iron_colosseum": {
-    name: "Chains of the Iron Colosseum",
-    palette: ["arena drums","iron chains","crowd shadow"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "Chains of the Iron Colosseum - Exploration",
-        src: "/audio/adventures/iron_colosseum/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "Chains of the Iron Colosseum - Tension",
-        src: "/audio/adventures/iron_colosseum/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "Chains of the Iron Colosseum - Climax",
-        src: "/audio/adventures/iron_colosseum/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "blackroot_hollow": {
-    name: "The Webbed Cavern of Blackroot Hollow",
-    palette: ["spider strings","root drones","skitter percussion"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Webbed Cavern of Blackroot Hollow - Exploration",
-        src: "/audio/adventures/blackroot_hollow/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Webbed Cavern of Blackroot Hollow - Tension",
-        src: "/audio/adventures/blackroot_hollow/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Webbed Cavern of Blackroot Hollow - Climax",
-        src: "/audio/adventures/blackroot_hollow/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "greywash_bandit_crown": {
-    name: "The Bandit Crown of Greywash Road",
-    palette: ["road dust","bandit whistle","bowstring pulse"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Bandit Crown of Greywash Road - Exploration",
-        src: "/audio/adventures/greywash_bandit_crown/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Bandit Crown of Greywash Road - Tension",
-        src: "/audio/adventures/greywash_bandit_crown/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Bandit Crown of Greywash Road - Climax",
-        src: "/audio/adventures/greywash_bandit_crown/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "merrin_abbey_plague_bells": {
-    name: "The Plague Bells of Merrin Abbey",
-    palette: ["mourning bells","sickroom hush","abbey organ"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Plague Bells of Merrin Abbey - Exploration",
-        src: "/audio/adventures/merrin_abbey_plague_bells/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Plague Bells of Merrin Abbey - Tension",
-        src: "/audio/adventures/merrin_abbey_plague_bells/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Plague Bells of Merrin Abbey - Climax",
-        src: "/audio/adventures/merrin_abbey_plague_bells/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "glass_orchard_masquerade": {
-    name: "The Glass Orchard Masquerade",
-    palette: ["glass waltz","masked strings","court intrigue"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Glass Orchard Masquerade - Exploration",
-        src: "/audio/adventures/glass_orchard_masquerade/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Glass Orchard Masquerade - Tension",
-        src: "/audio/adventures/glass_orchard_masquerade/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Glass Orchard Masquerade - Climax",
-        src: "/audio/adventures/glass_orchard_masquerade/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "drowned_market": {
-    name: "The Drowned Market of Bellweather Quay",
-    palette: ["ghost market","waterphone bells","memory tide"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Drowned Market of Bellweather Quay - Exploration",
-        src: "/audio/adventures/drowned_market/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Drowned Market of Bellweather Quay - Tension",
-        src: "/audio/adventures/drowned_market/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Drowned Market of Bellweather Quay - Climax",
-        src: "/audio/adventures/drowned_market/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "thorn_treaty": {
-    name: "The Thorn Treaty",
-    palette: ["old woods","oath stones","living thorns"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Thorn Treaty - Exploration",
-        src: "/audio/adventures/thorn_treaty/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Thorn Treaty - Tension",
-        src: "/audio/adventures/thorn_treaty/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Thorn Treaty - Climax",
-        src: "/audio/adventures/thorn_treaty/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "brass_plague_tinkertown": {
-    name: "The Brass Plague of Tinkertown",
-    palette: ["sick machinery","brass ticks","factory pulse"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Brass Plague of Tinkertown - Exploration",
-        src: "/audio/adventures/brass_plague_tinkertown/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Brass Plague of Tinkertown - Tension",
-        src: "/audio/adventures/brass_plague_tinkertown/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Brass Plague of Tinkertown - Climax",
-        src: "/audio/adventures/brass_plague_tinkertown/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "harvest_hill_hunger": {
-    name: "The Hunger Under Harvest Hill",
-    palette: ["dry wheat","buried hunger","ritual drum"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Hunger Under Harvest Hill - Exploration",
-        src: "/audio/adventures/harvest_hill_hunger/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Hunger Under Harvest Hill - Tension",
-        src: "/audio/adventures/harvest_hill_hunger/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Hunger Under Harvest Hill - Climax",
-        src: "/audio/adventures/harvest_hill_hunger/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
-  "mirror_war_saint_orra": {
-    name: "The Mirror War of Saint Orra",
-    palette: ["mirror shimmer","chapel choir","dueling steel"],
-    tracks: [
-      {
-        id: "exploration",
-        title: "The Mirror War of Saint Orra - Exploration",
-        src: "/audio/adventures/mirror_war_saint_orra/exploration.mp3",
-        usage: "General room exploration, travel, investigation, and low-danger roleplay.",
-        durationSeconds: 34,
-      },
-      {
-        id: "tension",
-        title: "The Mirror War of Saint Orra - Tension",
-        src: "/audio/adventures/mirror_war_saint_orra/tension.mp3",
-        usage: "Stealth, traps, hostile negotiations, hazards, and rising danger.",
-        durationSeconds: 30,
-      },
-      {
-        id: "climax",
-        title: "The Mirror War of Saint Orra - Climax",
-        src: "/audio/adventures/mirror_war_saint_orra/climax.mp3",
-        usage: "Boss fights, escape sequences, arena bouts, ritual finales, and decisive encounters.",
-        durationSeconds: 32,
-      },
-    ],
-  },
+  elemental_crucible: makeSuite('The Elemental Crucible', 'region1', ['fivefold shrine', 'ritual bells', 'elemental choir']),
+  ashveil_keep: makeSuite('Ashveil Keep', 'region1', ['haunted keep', 'low choir', 'funeral drum']),
+  saltblood_mines: makeSuite('The Saltblood Mines', 'region1', ['chains', 'mine hammers', 'red-vein dread']),
+  clockwork_conservatory: makeSuite('The Clockwork Conservatory', 'region1', ['ticking brass', 'chamber strings', 'pendulum pulse']),
+  sunken_spire: makeSuite('Whispers of the Sunken Spire', 'region1', ['water bells', 'submerged choir', 'tidal pulse']),
+  greywash_bandit_crown: makeSuite('The Bandit Crown of Greywash Road', 'region1', ['road folk', 'iron drums', 'outlaw tension']),
+  thorn_treaty: makeSuite('The Thorn Treaty', 'region1', ['deep forest', 'woodland strings', 'ancient pact']),
+  harvest_hill_hunger: makeSuite('The Hunger Under Harvest Hill', 'region1', ['autumn dread', 'hollow reeds', 'ritual tension']),
+  mirror_war_saint_orra: makeSuite('The Mirror War of Saint Orra', 'region1', ['cathedral glass', 'echoing choir', 'silver duel']),
+
+  obsidian_vault: makeSuite('The Obsidian Vault', 'region2', ['basalt', 'ember drones', 'molten percussion']),
+  iron_colosseum: makeSuite('The Iron Colosseum', 'region2', ['arena brass', 'war drums', 'crowd roar']),
+  brass_plague_tinkertown: makeSuite('The Brass Plague of Tinkertown', 'region2', ['steam pipes', 'industrial percussion', 'clockwork alarm']),
+
+  frostfire_crypt: makeSuite('The Frostfire Crypt', 'region3', ['glacial wind', 'icy strings', 'undead march']),
+  blackroot_hollow: makeSuite('The Webbed Cavern of Blackroot Hollow', 'region3', ['cavern drip', 'tense strings', 'brood ambush']),
+  merrin_abbey_plague_bells: makeSuite('The Plague Bells of Merrin Abbey', 'region3', ['abbey bells', 'somber choir', 'plague vigil']),
+
+  astral_sky: makeSuite('Citadel of the Astral Sky', 'region4', ['celestial pads', 'wind chimes', 'planar climax']),
+  drowned_market: makeSuite('The Drowned Market of Bellweather Quay', 'region4', ['ghost quay', 'abyssal strings', 'sea bargain']),
+  glass_orchard_masquerade: makeSuite('The Glass Orchard Masquerade', 'region4', ['glass harmonica', 'masked waltz', 'blade intrigue']),
 };
