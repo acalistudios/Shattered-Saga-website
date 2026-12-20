@@ -7,6 +7,7 @@ import { generateCompletion, executeOpposedCheck, rollDie, rollAttributePrimary,
 import { ADVENTURES_LIST } from '../data/adventures';
 import { renameMerchantKeys, renameAdventureTrades } from '../utils/merchantRenames';
 import { stripJournalTags } from '../utils/playerInput';
+import { strikeLeftFoeAlive } from '../utils/strikeOutcome';
 import { getAdventureById } from '../data/adventureLookup';
 import { checkSafetyViolation, getGMStrikeWarning, getGMSternWarning, calculateLockoutExpiry, isGloballyBanned } from '../utils/safety';
 import { generateMerchantStock, TAVERNS, getTrainerConfig } from '../data/downtimeMerchants';
@@ -1481,7 +1482,8 @@ export default function useGameState() {
     spSpend = 0, 
     inventoryItemUsed = null,
     engineTier = 'free',
-    elementalPower = null
+    elementalPower = null,
+    survivingStrike = false
   ) => {
     if (!activeGmId || isLoading) return;
 
@@ -3063,7 +3065,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       cleanedText = cleanedText.replace(arenaEndRegex, '').trim();
 
       const combatEndRegex = /\[(?:combat_end|victory)\]/gi;
-      const combatEndTriggered = combatEndRegex.test(cleanedText);
+      // A tagged victory cannot erase engine-confirmed remaining HP. Free-form
+      // parley, escape and other non-strike resolutions still end a fight.
+      const combatEndTriggered = !survivingStrike && combatEndRegex.test(cleanedText);
       cleanedText = cleanedText.replace(combatEndRegex, '').trim();
 
       if (combatEndTriggered) {
@@ -7872,9 +7876,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     // maneuver's own costs are applied after that call, or they would be
     // overwritten: arrows were never used up and spells cost no SP.
     const finalPayload = `${tickNotice}${systemNotice}${luckNote} ${actionDesc}`;
-    const sending = elementalPower
-      ? sendPlayerAction(finalPayload, apiKey, sandbox, null, 'moderate', 0, null, 'free', elementalPower)
-      : sendPlayerAction(finalPayload, apiKey, sandbox);
+    const sending = sendPlayerAction(finalPayload, apiKey, sandbox, null, 'moderate', 0, null, 'free', elementalPower, strikeLeftFoeAlive(systemNotice));
 
     // The bend is spent on this action's roll (utils/luck.js).
     if (luckUsed) setCharacter(prev => ({ ...prev, progression: spendArmedLuck(prev.progression) }));
@@ -8174,7 +8176,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     // bolt: taken after sendPlayerAction books the turn (see runCombatManeuver)
     // and remembered for the search after the fight.
     const finalPayload = `${systemNotice} ${actionDesc}`;
-    const sending = sendPlayerAction(finalPayload, apiKey, sandbox);
+    const sending = sendPlayerAction(finalPayload, apiKey, sandbox, null, 'moderate', 0, null, 'free', null, strikeLeftFoeAlive(systemNotice));
     // A spell counter costs 1 SP like any combat spell (it used to be free).
     if (counterType === 'arcane' || counterType === 'divine') {
       const pool = counterType === 'arcane' ? 'arcaneSP' : 'divineSP';

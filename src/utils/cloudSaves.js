@@ -136,8 +136,13 @@ export async function listCloudSlots() {
   }
 }
 
+export const SAVE_CONFLICT_EVENT = 'saga:save-conflict';
+const conflicts = new Set();
+export const hasSaveConflict = () => conflicts.size > 0;
+
 /** Push one slot to the cloud. Returns true on success. */
 export async function pushSlot(slotIndex, { force = false } = {}) {
+  if (conflicts.has(slotIndex) && !force) return false;
   if (!canSync()) return false;
   const data = collectSlot(slotIndex);
   if (!data.character?.name) return false; // nothing worth syncing yet
@@ -156,14 +161,19 @@ export async function pushSlot(slotIndex, { force = false } = {}) {
       // recognises the cloud copy as the one this device sent and doesn't ask.
       const d = await res.json().catch(() => ({}));
       storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt || Date.now());
+      conflicts.delete(slotIndex);
       return true;
     }
     if (res.status === 401) {
       notifySessionExpired('saves');
       return false;
     }
-    // 409 Conflict means another device pushed a newer save: leave cloud_synced_at
-    // untouched so the next reconciliation prompts instead of clobbering it.
+    // Never adopt the other writer's revision as permission to overwrite it.
+    if (res.status === 409) {
+      conflicts.add(slotIndex);
+      cancelSlotSync(slotIndex);
+      window.dispatchEvent(new CustomEvent(SAVE_CONFLICT_EVENT, { detail: slotIndex }));
+    }
     return false;
   } catch {
     return false;
@@ -181,6 +191,7 @@ export async function pullSlot(slotIndex) {
     if (!res.ok) return false;
     const d = await res.json();
     const applied = applySlot(slotIndex, d.data);
+    if (applied) conflicts.delete(slotIndex);
     if (applied) storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt || Date.now());
     return applied;
   } catch {
@@ -278,13 +289,19 @@ export function queueSync(slotIndex, delayMs = 15000) {
 
 /** Force any pending upload to happen now (adventure end, exit, logout). */
 export async function flushSync(slotIndex) {
-  clearTimeout(timers.get(slotIndex));
-  timers.delete(slotIndex);
-  return pushSlot(slotIndex);
+  cancelSlotSync(slotIndex);
+  while (forceInFlight.has(slotIndex)) await forceInFlight.get(slotIndex);
+  const upload = pushSlot(slotIndex);
+  forceInFlight.set(slotIndex, upload);
+  try {
+    return await upload;
+  } finally {
+    forceInFlight.delete(slotIndex);
+  }
 }
 
 const forceTimers = new Map();
-const forceInFlight = new Set();
+const forceInFlight = new Map();
 
 /** Cancel any queued debounced or immediate upload for a slot (e.g. on delete). */
 export function cancelSlotSync(slotIndex) {
@@ -308,12 +325,7 @@ export function queueImmediateSync(slotIndex, delayMs = 250) {
       queueImmediateSync(slotIndex, delayMs);
       return;
     }
-    forceInFlight.add(slotIndex);
-    try {
-      await flushSync(slotIndex);
-    } finally {
-      forceInFlight.delete(slotIndex);
-    }
+    await flushSync(slotIndex);
   }, delayMs));
 }
 

@@ -328,6 +328,15 @@ export default function PlayScreen({
   const inputRef = useRef(null);
   const statsDetailsRef = useRef(null);
   const focusedAdventureRef = useRef(null);
+  const maneuversRef = useRef(null);
+  const maneuverTarget = enemyAttacksQueue.length ? null : activeEnemy?.name;
+  useEffect(() => {
+    // Reveal the header when control returns from defense, not on every HP change.
+    const panel = maneuversRef.current;
+    const dock = panel?.closest('form');
+    if (!isDesktopLayout || !dock || !maneuverTarget) return;
+    dock.scrollTop += panel.getBoundingClientRect().top - dock.getBoundingClientRect().top - 8;
+  }, [maneuverTarget, isDesktopLayout]);
 
   // Focus once when ready, never steal focus after each GM turn.
   useEffect(() => {
@@ -2874,7 +2883,7 @@ export default function PlayScreen({
               }
 
               return activeEnemy && enemyAttacksQueue.length === 0 ? (
-                <div className="bg-slate-900/80 border border-slate-800 rounded-lg p-3 mb-2">
+                <div ref={maneuversRef} className="bg-slate-900/80 border border-slate-800 rounded-lg p-3 mb-2">
                   <div className="flex flex-wrap justify-between items-center gap-2 mb-2.5 pb-1 border-b border-slate-800/60">
                     <span className="text-3xs uppercase tracking-widest text-slate-400 font-bold font-serif">⚔️ Tactical Combat Maneuvers</span>
                     <div className="flex flex-wrap items-center gap-1.5">

@@ -147,9 +147,11 @@ function CampfireModalBody({
                         <strong className="text-amber-200 font-serif text-sm block">
                           {selectedCompanion.name}
                         </strong>
-                        <span className="text-[10px] text-slate-400">
-                          Recruited from {selectedCompanion.recruitLocation}
-                        </span>
+                        {selectedCompanion.recruitLocation?.trim() && (
+                          <span className="text-[10px] text-slate-400">
+                            Recruited from {selectedCompanion.recruitLocation}
+                          </span>
+                        )}
                       </div>
                     </div>
 

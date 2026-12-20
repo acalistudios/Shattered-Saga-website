@@ -100,6 +100,7 @@ const getUnlockStatus = (advId, completedAdventures = [], character = {}) => {
 export default function AdventureSelection({
   character,
   userProfile,
+  profileStatus,
   onSelectAdventure,
   onBack,
   gems = 0,
@@ -423,7 +424,9 @@ export default function AdventureSelection({
         </div>
 
         <div className="campaign-account-status">
-          <AccountStatusPills gems={gems} userProfile={userProfile} onOpenAccount={onOpenAccount} compact />
+          {profileStatus === 'checking' && !userProfile
+            ? <span role="status" className="text-sm text-slate-300">Checking balances...</span>
+            : <AccountStatusPills gems={userProfile?.gems ?? gems} userProfile={userProfile} onOpenAccount={onOpenAccount} compact />}
         </div>
         
         {/* Character Summary Badge & Stash Button */}

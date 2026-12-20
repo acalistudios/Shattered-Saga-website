@@ -34,7 +34,8 @@ import {
   spendGems,
   buyStoreItem,
   unlockSlot,
-  queueSync,
+  SAVE_CONFLICT_EVENT,
+  hasSaveConflict,
   queueImmediateSync,
   flushSync,
   reconcileOnLogin,
@@ -182,6 +183,12 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!storage.get('shattered_username'));
   const [sessionExpired, setSessionExpired] = useState(false);
   const [gems, setGems] = useState(0);
+  const [conflictSlot, setConflictSlot] = useState(null);
+  useEffect(() => {
+    const warn = event => setConflictSlot(event.detail);
+    window.addEventListener(SAVE_CONFLICT_EVENT, warn);
+    return () => window.removeEventListener(SAVE_CONFLICT_EVENT, warn);
+  }, []);
 
   const setActiveSlotIndex = (slotIndex) => {
     storage.set('active_slot_index', slotIndex);
@@ -459,14 +466,6 @@ function App() {
     })();
   }, [isLoggedIn, userProfile]);
 
-  // Mirror the active slot to the cloud as play progresses. Debounced inside
-  // cloudSaves, so a burst of turns results in a single upload once play settles.
-  useEffect(() => {
-    if (!isBackendConfigured || !isLoggedIn || !character?.name) return;
-    const slotIndex = parseInt(storage.get('active_slot_index') || storage.get('shatteredsaga_active_slot_index') || '1', 10);
-    queueSync(slotIndex);
-  }, [isLoggedIn, character, history, journal]);
-
   // Account saves are authoritative for logged-in play. Flush shortly after
   // meaningful gameplay state changes so closing the browser cannot usually
   // roll back a bad outcome, while still collapsing the many React state writes
@@ -624,6 +623,7 @@ function App() {
       } catch {
         /* offline or rejected — local copy is still intact */
       }
+      if (hasSaveConflict() && !window.confirm('There is a cloud save conflict. Signing out clears local progress. Sign out anyway?')) return;
       await apiSignOut(); // clears the Better Auth bearer token
       clearLocalSlots();
       prepareLocalSlotsForGuest();
@@ -1174,6 +1174,7 @@ function App() {
 
         {screen === 'adventure_selection' && (
           <AdventureSelection
+            profileStatus={profileStatus}
             character={character}
             userProfile={userProfile}
             onStartPatrol={(encounterId, regionId) => {
@@ -1364,6 +1365,11 @@ function App() {
 
   return (
     <div className="w-full h-full flex flex-col bg-slate-950 text-slate-200 select-none overflow-hidden">
+      {conflictSlot && (
+        <div role="alert" className="shrink-0 bg-amber-950 text-amber-100 p-2 text-sm">
+          Cloud sync paused for slot {conflictSlot}: another session saved first. Stop playing, export your local save, then close other tabs and reload to compare saves.
+        </div>
+      )}
       {/* Dev Viewport Toggle Bar: development only. On the live site it made
           the game look unfinished (AdSense review, 2026-11-26). */}
       {SHOW_DEV_TOOLBAR && (
