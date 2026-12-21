@@ -1,12 +1,57 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { flushSync, saveFailures, pushSlot, SAVE_CONFLICT_EVENT } from './cloudSaves';
+import { flushSync, saveFailures, pushSlot, SAVE_CONFLICT_EVENT, SAVE_STATE_EVENT, queueImmediateSync, flushPendingSync } from './cloudSaves';
 
 vi.mock('./authApi', () => ({ API_URL: 'https://example.test', isBackendConfigured: true, getToken: () => null }));
 vi.mock('./storage', () => ({ default: {
   get: key => key.endsWith('_character') ? { name: 'Fixture' } : 15,
   set: vi.fn(),
 } }));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it('batches a render, saves consecutive actions and does not upload idle tabs', async () => {
+  vi.useFakeTimers();
+  const events = new EventTarget();
+  const states = [];
+  events.addEventListener(SAVE_STATE_EVENT, e => states.push(e.detail.state));
+  vi.stubGlobal('window', events);
+  const request = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ updatedAt: 20 }) });
+  vi.stubGlobal('fetch', request);
+  queueImmediateSync(4);
+  queueImmediateSync(4);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(states.at(-1)).toBe('Saved to cloud');
+  queueImmediateSync(4);
+  await flushPendingSync(4);
+  await flushPendingSync(4);
+  await vi.runAllTimersAsync();
+  expect(request).toHaveBeenCalledTimes(2);
+});
+
+it('does not announce a save while a newer action is pending', async () => {
+  vi.useFakeTimers();
+  const events = new EventTarget();
+  const states = [];
+  events.addEventListener(SAVE_STATE_EVENT, e => states.push(e.detail.state));
+  vi.stubGlobal('window', events);
+  const response = { ok: true, json: async () => ({ updatedAt: 21 }) };
+  let release;
+  const request = vi.fn().mockResolvedValue(response)
+    .mockReturnValueOnce(new Promise(resolve => { release = resolve; }));
+  vi.stubGlobal('fetch', request);
+  const saving = flushSync(5);
+  queueImmediateSync(5);
+  await vi.advanceTimersByTimeAsync(0);
+  release(response);
+  await saving;
+  expect(states).not.toContain('Saved to cloud');
+  await vi.runAllTimersAsync();
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(states.at(-1)).toBe('Saved to cloud');
+});
 
 it('serializes checkpoint writes and pauses only the conflicting slot', async () => {
   const events = new EventTarget();

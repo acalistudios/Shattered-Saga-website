@@ -35,6 +35,8 @@ import {
   buyStoreItem,
   unlockSlot,
   SAVE_CONFLICT_EVENT,
+  SAVE_STATE_EVENT,
+  flushPendingSync,
   saveFailures,
   queueImmediateSync,
   flushSync,
@@ -64,6 +66,13 @@ function App() {
   const {
     updateCharacterStats,
     character,
+    activeSlotIndex,
+    activeGmId,
+    handoffState,
+    lastCheck,
+    npcMemory,
+    regionMemory,
+    adventureSummaries,
     activeGm,
     swapGmVoluntarily,
     gmEnergies,
@@ -184,6 +193,26 @@ function App() {
   const [sessionExpired, setSessionExpired] = useState(false);
   const [gems, setGems] = useState(0);
   const [saveWarnings, setSaveWarnings] = useState(saveFailures);
+  const [saveStatus, setSaveStatus] = useState('');
+  const [syncedAccount, setSyncedAccount] = useState(null);
+  const mountedSlot = Number(activeSlotIndex);
+  const accountId = userProfile?.id || userProfile?.email;
+  const canAutosave = isBackendConfigured && isLoggedIn && !!accountId &&
+    accountId === syncedAccount && profileStatus === 'authenticated' && !sessionExpired;
+  useEffect(() => {
+    const update = ({ detail }) => {
+      if (detail.slot === mountedSlot) setSaveStatus(detail.state);
+    };
+    const drain = () => {
+      if (canAutosave && document.hidden) flushPendingSync(mountedSlot);
+    };
+    window.addEventListener(SAVE_STATE_EVENT, update);
+    document.addEventListener('visibilitychange', drain);
+    return () => {
+      window.removeEventListener(SAVE_STATE_EVENT, update);
+      document.removeEventListener('visibilitychange', drain);
+    };
+  }, [mountedSlot, canAutosave]);
   useEffect(() => {
     const warn = () => setSaveWarnings(saveFailures());
     window.addEventListener(SAVE_CONFLICT_EVENT, warn);
@@ -385,8 +414,6 @@ function App() {
         setIsLoggedIn(true);
         setSessionExpired(false);
         fetchUserProfile();
-        const currentSlot = Number(storage.get('active_slot_index', 1)) || 1;
-        queueImmediateSync(currentSlot);
       } catch {
         /* ignore transient network hiccups on tab focus */
       }
@@ -459,6 +486,8 @@ function App() {
         // reflect what was just written.
         if (res.restored.length || res.relocated.length) {
           window.location.reload();
+        } else {
+          setSyncedAccount(accountKey);
         }
       } catch (err) {
         console.warn('Cloud save reconciliation failed:', err);
@@ -466,15 +495,29 @@ function App() {
     })();
   }, [isLoggedIn, userProfile]);
 
-  // Account saves are authoritative for logged-in play. Flush shortly after
-  // meaningful gameplay state changes so closing the browser cannot usually
-  // roll back a bad outcome, while still collapsing the many React state writes
-  // that make up a single completed turn into one upload.
+  // The hook persists locally first. Compare gameplay references, not auth or
+  // navigation changes, and hold early actions until login sync has finished.
+  const previousGame = useRef(null);
+  const pendingGame = useRef(false);
   useEffect(() => {
-    if (!isBackendConfigured || !isLoggedIn || !character?.name) return;
-    const slotIndex = parseInt(storage.get('active_slot_index') || storage.get('shatteredsaga_active_slot_index') || '1', 10);
-    queueImmediateSync(slotIndex);
+    const game = [character, history, journal, skillTally, activeAdventureId, safetyState,
+      currentLocation, droppedItems, activeEnemy, counterOpportunities, combatStance,
+      enemyAttacksQueue, activeGmId, gmEnergies, handoffState, nextRollModifier,
+      lastCheck, npcMemory, regionMemory, adventureSummaries];
+    const previous = previousGame.current;
+    previousGame.current = game;
+    if (!character?.name || !isLoggedIn) {
+      pendingGame.current = false;
+      return;
+    }
+    if (previous && screen !== 'splash' && game.some((value, i) => value !== previous[i])) pendingGame.current = true;
+    if (canAutosave && pendingGame.current) {
+      pendingGame.current = false;
+      queueImmediateSync(mountedSlot);
+    }
   }, [
+    screen, canAutosave, mountedSlot, activeGmId, gmEnergies, handoffState, nextRollModifier,
+    lastCheck, npcMemory, regionMemory, adventureSummaries,
     isLoggedIn,
     character,
     history,
@@ -617,13 +660,12 @@ function App() {
     if (isBackendConfigured) {
       // Push any pending save BEFORE dropping the token, or the last stretch of
       // play would only exist on this device.
-      const slotIndex = parseInt(storage.get('active_slot_index') || storage.get('shatteredsaga_active_slot_index') || '1', 10);
       try {
-        await flushSync(slotIndex);
+        if (canAutosave && character?.name) await flushPendingSync(mountedSlot);
       } catch {
         /* offline or rejected — local copy is still intact */
       }
-      if (saveFailures().length && !window.confirm('Some progress has not synced. Signing out clears local progress. Sign out anyway?')) return;
+      if ((pendingGame.current || saveFailures().length) && !window.confirm('Some progress has not synced. Signing out clears local progress. Sign out anyway?')) return;
       await apiSignOut(); // clears the Better Auth bearer token
       clearLocalSlots();
       prepareLocalSlotsForGuest();
@@ -911,7 +953,6 @@ function App() {
       setSessionExpired(false);
       setSandboxMode(false);
       await fetchUserProfile();
-      queueImmediateSync(Number(storage.get('active_slot_index', 1)) || 1);
       window.dispatchEvent(new Event('shattered_auth_update'));
       if (wasExpired && ['play', 'adventure_selection'].includes(prevScreen)) {
         setScreen(prevScreen);
@@ -1030,10 +1071,7 @@ function App() {
     setScreen('splash');
     // Exiting is a natural checkpoint — push immediately rather than waiting
     // out the debounce, so the suspended adventure is safe in the cloud.
-    if (isBackendConfigured && isLoggedIn) {
-      const slotIndex = parseInt(storage.get('active_slot_index') || storage.get('shatteredsaga_active_slot_index') || '1', 10);
-      flushSync(slotIndex);
-    }
+    if (canAutosave) flushSync(mountedSlot);
   };
 
   const handleSendAction = (actionText, skillFocusId, difficulty, spSpend, inventoryItemUsed) => {
@@ -1365,6 +1403,11 @@ function App() {
 
   return (
     <div className="w-full h-full flex flex-col bg-slate-950 text-slate-200 select-none overflow-hidden">
+      {canAutosave && saveStatus && !saveWarnings.length && ['play', 'adventure_selection'].includes(screen) && (
+        <div role="status" className="shrink-0 text-right text-xs text-emerald-300 bg-slate-950 px-4 py-1">
+          {saveStatus}
+        </div>
+      )}
       {saveWarnings.map(([slot, reason]) => (
         <div key={slot} role="alert" className="shrink-0 bg-amber-950 text-amber-100 p-2 text-sm">
           Slot {slot} not synced: {reason} Export a local save before reloading or signing out.

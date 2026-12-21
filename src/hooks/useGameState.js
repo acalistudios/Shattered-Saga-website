@@ -8196,6 +8196,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
   return {
     character,
+    activeSlotIndex,
+    handoffState,
     pendingResurrection,
     beginResurrection,
     startPatrol,

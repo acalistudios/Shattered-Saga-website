@@ -137,6 +137,10 @@ export async function listCloudSlots() {
 }
 
 export const SAVE_CONFLICT_EVENT = 'saga:save-conflict';
+export const SAVE_STATE_EVENT = 'saga:save-state';
+function publishState(slot, state) {
+  window.dispatchEvent(new CustomEvent(SAVE_STATE_EVENT, { detail: { slot, state } }));
+}
 const conflicts = new Set();
 const failures = new Map();
 export const saveFailures = () => [...failures.entries()];
@@ -170,6 +174,7 @@ export async function pushSlot(slotIndex) {
       storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt);
       conflicts.delete(slotIndex);
       reportSave(slotIndex, null);
+      if (!forceTimers.has(slotIndex)) publishState(slotIndex, 'Saved to cloud');
       return true;
     }
     if (res.status === 401) {
@@ -332,17 +337,24 @@ export function cancelSlotSync(slotIndex) {
  * change in the same turn, collapse them into one upload; if an upload is
  * already running, schedule one more pass so the latest local state wins.
  */
-export function queueImmediateSync(slotIndex, delayMs = 250) {
-  if (!canSync()) return;
+export function queueImmediateSync(slotIndex, delayMs = 0) {
+  if (!canSync() || conflicts.has(slotIndex)) return;
+  publishState(slotIndex, 'Saving...');
   clearTimeout(forceTimers.get(slotIndex));
   forceTimers.set(slotIndex, setTimeout(async () => {
     forceTimers.delete(slotIndex);
     if (forceInFlight.has(slotIndex)) {
-      queueImmediateSync(slotIndex, delayMs);
+      queueImmediateSync(slotIndex, 100);
       return;
     }
     await flushSync(slotIndex);
   }, delayMs));
+}
+
+// Only drain an existing checkpoint. Backgrounding an idle tab must not write.
+export function flushPendingSync(slotIndex) {
+  if (forceTimers.has(slotIndex)) return flushSync(slotIndex);
+  return forceInFlight.get(slotIndex);
 }
 
 // --- login reconciliation -------------------------------------------------
