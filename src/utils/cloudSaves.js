@@ -138,17 +138,23 @@ export async function listCloudSlots() {
 
 export const SAVE_CONFLICT_EVENT = 'saga:save-conflict';
 const conflicts = new Set();
-export const hasSaveConflict = () => conflicts.size > 0;
+const failures = new Map();
+export const saveFailures = () => [...failures.entries()];
+function reportSave(slot, message) {
+  if (message) failures.set(slot, message);
+  else if (!failures.delete(slot)) return;
+  window.dispatchEvent(new CustomEvent(SAVE_CONFLICT_EVENT, { detail: slot }));
+}
 
 /** Push one slot to the cloud. Returns true on success. */
-export async function pushSlot(slotIndex, { force = false } = {}) {
-  if (conflicts.has(slotIndex) && !force) return false;
+export async function pushSlot(slotIndex) {
+  if (conflicts.has(slotIndex)) return false;
   if (!canSync()) return false;
   const data = collectSlot(slotIndex);
   if (!data.character?.name) return false; // nothing worth syncing yet
   const lastSynced = Number(storage.get(`slot_${slotIndex}_cloud_synced_at`) || 0);
   const payload = { data, charName: data.character.name };
-  if (!force && lastSynced > 0) payload.expectedUpdatedAt = lastSynced;
+  if (lastSynced > 0) payload.expectedUpdatedAt = lastSynced;
   try {
     const res = await fetch(`${API_URL}/api/saves/${slotIndex}`, {
       method: 'PUT',
@@ -160,11 +166,14 @@ export async function pushSlot(slotIndex, { force = false } = {}) {
       // Record the server's timestamp for this upload, so the next sign-in
       // recognises the cloud copy as the one this device sent and doesn't ask.
       const d = await res.json().catch(() => ({}));
-      storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt || Date.now());
+      if (!Number.isSafeInteger(d.updatedAt)) throw new Error('Missing save revision');
+      storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt);
       conflicts.delete(slotIndex);
+      reportSave(slotIndex, null);
       return true;
     }
     if (res.status === 401) {
+      reportSave(slotIndex, 'Session expired.');
       notifySessionExpired('saves');
       return false;
     }
@@ -172,10 +181,13 @@ export async function pushSlot(slotIndex, { force = false } = {}) {
     if (res.status === 409) {
       conflicts.add(slotIndex);
       cancelSlotSync(slotIndex);
-      window.dispatchEvent(new CustomEvent(SAVE_CONFLICT_EVENT, { detail: slotIndex }));
+      reportSave(slotIndex, 'Save conflict. Stop playing and close other sessions.');
+    } else {
+      reportSave(slotIndex, res.status === 413 ? 'Save too large for cloud sync.' : 'Cloud upload failed.');
     }
     return false;
   } catch {
+    reportSave(slotIndex, 'Cloud upload not confirmed. Check your connection.');
     return false;
   }
 }
@@ -190,9 +202,13 @@ export async function pullSlot(slotIndex) {
     });
     if (!res.ok) return false;
     const d = await res.json();
+    if (!Number.isSafeInteger(d.updatedAt)) return false;
     const applied = applySlot(slotIndex, d.data);
-    if (applied) conflicts.delete(slotIndex);
-    if (applied) storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt || Date.now());
+    if (applied) {
+      storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt);
+      conflicts.delete(slotIndex);
+      reportSave(slotIndex, null);
+    }
     return applied;
   } catch {
     return false;

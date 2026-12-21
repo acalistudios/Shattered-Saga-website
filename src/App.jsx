@@ -35,7 +35,7 @@ import {
   buyStoreItem,
   unlockSlot,
   SAVE_CONFLICT_EVENT,
-  hasSaveConflict,
+  saveFailures,
   queueImmediateSync,
   flushSync,
   reconcileOnLogin,
@@ -183,9 +183,9 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(() => !!storage.get('shattered_username'));
   const [sessionExpired, setSessionExpired] = useState(false);
   const [gems, setGems] = useState(0);
-  const [conflictSlot, setConflictSlot] = useState(null);
+  const [saveWarnings, setSaveWarnings] = useState(saveFailures);
   useEffect(() => {
-    const warn = event => setConflictSlot(event.detail);
+    const warn = () => setSaveWarnings(saveFailures());
     window.addEventListener(SAVE_CONFLICT_EVENT, warn);
     return () => window.removeEventListener(SAVE_CONFLICT_EVENT, warn);
   }, []);
@@ -623,7 +623,7 @@ function App() {
       } catch {
         /* offline or rejected — local copy is still intact */
       }
-      if (hasSaveConflict() && !window.confirm('There is a cloud save conflict. Signing out clears local progress. Sign out anyway?')) return;
+      if (saveFailures().length && !window.confirm('Some progress has not synced. Signing out clears local progress. Sign out anyway?')) return;
       await apiSignOut(); // clears the Better Auth bearer token
       clearLocalSlots();
       prepareLocalSlotsForGuest();
@@ -1365,11 +1365,11 @@ function App() {
 
   return (
     <div className="w-full h-full flex flex-col bg-slate-950 text-slate-200 select-none overflow-hidden">
-      {conflictSlot && (
-        <div role="alert" className="shrink-0 bg-amber-950 text-amber-100 p-2 text-sm">
-          Cloud sync paused for slot {conflictSlot}: another session saved first. Stop playing, export your local save, then close other tabs and reload to compare saves.
+      {saveWarnings.map(([slot, reason]) => (
+        <div key={slot} role="alert" className="shrink-0 bg-amber-950 text-amber-100 p-2 text-sm">
+          Slot {slot} not synced: {reason} Export a local save before reloading or signing out.
         </div>
-      )}
+      ))}
       {/* Dev Viewport Toggle Bar: development only. On the live site it made
           the game look unfinished (AdSense review, 2026-11-26). */}
       {SHOW_DEV_TOOLBAR && (
