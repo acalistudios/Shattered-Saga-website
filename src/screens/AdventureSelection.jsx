@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { GMS } from '../data/gms';
 import { getItemDetails } from '../utils/items';
@@ -98,6 +98,7 @@ const getUnlockStatus = (advId, completedAdventures = [], character = {}) => {
 };
 
 export default function AdventureSelection({
+  onMusicChange,
   character,
   userProfile,
   profileStatus,
@@ -165,6 +166,9 @@ export default function AdventureSelection({
   const [activeTransitChallengeId, setActiveTransitChallengeId] = useState(null); // 'region2' | 'region3' | 'region4'
   const [transitRollResult, setTransitRollResult] = useState(null);
   const [transitMessage, setTransitMessage] = useState('');
+  useEffect(() => {
+    onMusicChange?.(isArenaOpen ? 'arena' : activeTransitChallengeId ? 'crossing' : mapLevel);
+  }, [onMusicChange, mapLevel, isArenaOpen, activeTransitChallengeId]);
 
   const handleStartRoadPatrol = () => {
     if (!canPatrol) return;

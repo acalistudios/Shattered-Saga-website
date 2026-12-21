@@ -132,7 +132,10 @@ export default function GlobalMusicPlayer({ audio, activeAdventureId }) {
         {/* Adventure Specific Mood Controls */}
         {activeAdventureId && (
           <div className="mt-1 pt-1.5 border-t border-slate-900/60">
-            <span className="text-[7px] text-slate-500 uppercase tracking-widest font-black block mb-1">SOUNDTRACK MOOD</span>
+            <button type="button" aria-pressed={audio.automatic} onClick={audio.followScene}
+              className="text-[10px] text-amber-300 font-bold mb-1 cursor-pointer">
+              {audio.automatic ? 'Following scene' : 'Follow scene'}
+            </button>
             <div className="grid grid-cols-3 gap-1">
               {moods.map((mood) => {
                 const isActive = musicMood === mood.id;

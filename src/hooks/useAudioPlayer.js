@@ -1,289 +1,103 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ADVENTURE_MUSIC } from '../data/adventureMusic';
+import { moods, sceneFor, scoreFor } from '../data/medievalScore';
+import { createPlayer } from '../utils/medievalPlayer';
 
-export const GLOBAL_THEMES = [
-  { id: 'main_menu', title: 'Shattered Saga Main Theme', file: '/audio/soundtrack/main_menu.mp3', durationSeconds: 212 },
-  { id: 'map_theme', title: 'Continent Map Theme', file: '/audio/soundtrack/map_theme.mp3', durationSeconds: 186 },
-  { id: 'loading_theme', title: 'Through the Veil', file: '/audio/soundtrack/r1_tension.mp3', durationSeconds: 199 }
-];
+const outside = ['menu', 'world', 'region1', 'region2', 'region3', 'region4', 'crossing', 'market', 'tavern', 'arena'];
 
-export default function useAudioPlayer(screen, activeAdventureId, isLoading, history = []) {
-  // Load preferences from localStorage
-  const [volume, setVolumeState] = useState(() => {
-    const saved = localStorage.getItem('shattered_saga_volume');
-    return saved !== null ? parseFloat(saved) : 0.5;
+export default function useAudioPlayer(scene) {
+  const [volume, setLevel] = useState(() => {
+    const raw = Number(localStorage.getItem('shattered_saga_volume') ?? .5);
+    return Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : .5;
   });
-
-  const [isMuted, setIsMuted] = useState(() => {
-    const saved = localStorage.getItem('shattered_saga_muted');
-    return saved !== null ? saved === 'true' : false;
-  });
-
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [musicMood, setMusicMoodState] = useState('exploration'); // 'exploration' | 'tension' | 'climax'
-  const [currentTrackIndex, setCurrentTrackIndex] = useState(0);
-  const [manualOverride, setManualOverride] = useState(false);
-
-  const audioRef = useRef(null);
-  const nextAudioRef = useRef(null);
-  const fadeIntervalRef = useRef(null);
-  const userVolumeRef = useRef(volume);
-  const isMutedRef = useRef(isMuted);
+  const [isMuted, setMuted] = useState(() => localStorage.getItem('shattered_saga_muted') === 'true');
+  const [isPlaying, setPlaying] = useState(false);
+  const [override, choose] = useState(null);
+  const engine = useRef(null);
+  const auto = sceneFor(scene);
+  const manual = override?.scene === auto.cue ? override.track : null;
+  const currentTrack = manual || auto;
+  const musicMood = currentTrack.id;
+  const fallback = (scene.screen === 'play' && ADVENTURE_MUSIC[scene.adventure]?.tracks.find(t => t.id === musicMood)?.src)
+    || (scene.screen === 'adventure_selection' ? '/audio/soundtrack/map_theme.mp3' : '/audio/soundtrack/main_menu.mp3');
 
   useEffect(() => {
-    isMutedRef.current = isMuted;
-  }, [isMuted]);
+    if (override && !manual) choose(null);
+  }, [override, manual]);
 
-  // Initialize dual audio decks for seamless crossfades
-  useEffect(() => {
-    const audio = new Audio();
-    audio.loop = true;
-    audio.volume = isMuted ? 0 : volume;
-    audioRef.current = audio;
-
-    const deckB = new Audio();
-    deckB.loop = true;
-    deckB.volume = 0;
-    nextAudioRef.current = deckB;
-
-    const handlePlay = () => setIsPlaying(true);
-    const handlePause = () => {
-      if (audioRef.current?.paused && nextAudioRef.current?.paused) {
-        setIsPlaying(false);
+  // Allocate the audio context only inside the first user gesture.
+  const start = () => {
+    if (!engine.current) {
+      try {
+        const context = new AudioContext();
+        const player = createPlayer(context);
+        engine.current = { player, context };
+      } catch {
+        const audio = new Audio();
+        audio.loop = true;
+        engine.current = { audio };
       }
-    };
-    audio.onplay = handlePlay;
-    audio.onpause = handlePause;
-    deckB.onplay = handlePlay;
-    deckB.onpause = handlePause;
+    }
+    const { context, player, audio } = engine.current;
+    if (player) {
+      player.volume(isMuted ? 0 : volume);
+      player.select(currentTrack);
+    } else {
+      audio.volume = isMuted ? 0 : volume;
+      if (audio.getAttribute('src') !== fallback) audio.src = fallback;
+    }
+    (context ? context.resume() : audio.play()).then(() => setPlaying(true), () => setPlaying(false));
+  };
 
-    return () => {
-      audio.pause();
-      deckB.pause();
-      if (fadeIntervalRef.current) clearInterval(fadeIntervalRef.current);
-    };
+  useEffect(() => {
+    const { player, audio } = engine.current || {};
+    player?.volume(isMuted ? 0 : volume);
+    if (audio) audio.volume = isMuted ? 0 : volume;
+  }, [volume, isMuted]);
+
+  useEffect(() => {
+    const { player, audio } = engine.current || {};
+    if (player && isPlaying) player.select(currentTrack);
+    if (audio && audio.getAttribute('src') !== fallback) {
+      audio.setAttribute('src', fallback);
+      if (isPlaying) audio.play().catch(() => setPlaying(false));
+    }
+  }, [currentTrack, fallback, isPlaying]);
+
+  useEffect(() => () => {
+    engine.current?.player?.close();
+    engine.current?.audio?.pause();
+    engine.current = null;
   }, []);
 
-  // Save volume preference changes
-  const setVolume = (newVal) => {
-    const parsed = Math.max(0, Math.min(1, newVal));
-    setVolumeState(parsed);
-    userVolumeRef.current = parsed;
-    localStorage.setItem('shattered_saga_volume', parsed.toString());
-    if (audioRef.current && !isMuted) {
-      audioRef.current.volume = parsed;
-    }
-  };
-
-  // Toggle mute
-  const toggleMute = () => {
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    localStorage.setItem('shattered_saga_muted', nextMuted.toString());
-    if (audioRef.current) {
-      audioRef.current.volume = nextMuted ? 0 : volume;
-    }
-  };
-
-  // Toggle play/pause
-  const togglePlay = () => {
-    if (!audioRef.current) return;
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      audioRef.current.play().catch((err) => {
-        console.warn('Audio play blocked or failed:', err);
-      });
-    }
-  };
-
-  // Skip to next track
-  const skipForward = () => {
-    setManualOverride(true);
-    if (activeAdventureId && ADVENTURE_MUSIC[activeAdventureId]) {
-      const moods = ['exploration', 'tension', 'climax'];
-      const nextIdx = (moods.indexOf(musicMood) + 1) % moods.length;
-      setMusicMood(moods[nextIdx]);
-    } else {
-      const nextIndex = (currentTrackIndex + 1) % GLOBAL_THEMES.length;
-      changeTrack(nextIndex, GLOBAL_THEMES[nextIndex].file);
-    }
-  };
-
-  // Skip to previous track
-  const skipBackward = () => {
-    setManualOverride(true);
-    if (activeAdventureId && ADVENTURE_MUSIC[activeAdventureId]) {
-      const moods = ['exploration', 'tension', 'climax'];
-      const prevIdx = (moods.indexOf(musicMood) - 1 + moods.length) % moods.length;
-      setMusicMood(moods[prevIdx]);
-    } else {
-      const prevIndex = (currentTrackIndex - 1 + GLOBAL_THEMES.length) % GLOBAL_THEMES.length;
-      changeTrack(prevIndex, GLOBAL_THEMES[prevIndex].file);
-    }
-  };
-
-  // Track changer with a true dual-deck 1.2s smooth crossfade (no dead-air pause)
-  const changeTrack = (index, fileSrc) => {
-    if (!audioRef.current) return;
-
-    setCurrentTrackIndex(index);
-
-    const targetSrc = window.location.origin + fileSrc;
-    if (audioRef.current.src === targetSrc) return;
-
-    if (fadeIntervalRef.current) {
-      clearInterval(fadeIntervalRef.current);
-      fadeIntervalRef.current = null;
-    }
-
-    const oldDeck = audioRef.current;
-    const newDeck = nextAudioRef.current;
-    const isCurrentlyPlaying = !oldDeck.paused;
-
-    if (isCurrentlyPlaying && newDeck) {
-      newDeck.pause();
-      newDeck.src = fileSrc;
-      newDeck.load();
-      newDeck.volume = 0;
-
-      const startVol = oldDeck.volume;
-      const totalSteps = 24; // 24 * 50ms = 1.2s smooth crossfade
-      let step = 0;
-
-      newDeck.play()
-        .then(() => {
-          // Swap active/standby deck refs immediately so volume/mute controls target the incoming track
-          audioRef.current = newDeck;
-          nextAudioRef.current = oldDeck;
-
-          fadeIntervalRef.current = setInterval(() => {
-            step++;
-            const t = Math.min(1, step / totalSteps);
-            const liveTarget = isMutedRef.current ? 0 : userVolumeRef.current;
-            newDeck.volume = Math.min(1, Math.max(0, liveTarget * t));
-            oldDeck.volume = Math.min(1, Math.max(0, startVol * (1 - t)));
-
-            if (step >= totalSteps) {
-              clearInterval(fadeIntervalRef.current);
-              fadeIntervalRef.current = null;
-              oldDeck.pause();
-              oldDeck.volume = 0;
-              newDeck.volume = isMutedRef.current ? 0 : userVolumeRef.current;
-            }
-          }, 50);
-        })
-        .catch((err) => {
-          console.warn('Crossfade play failed:', err);
-        });
-    } else {
-      oldDeck.src = fileSrc;
-      oldDeck.load();
-      oldDeck.volume = isMutedRef.current ? 0 : userVolumeRef.current;
-    }
-  };
-
-  // Set music mood and transition tracks
-  const setMusicMood = (mood) => {
-    if (!activeAdventureId || !ADVENTURE_MUSIC[activeAdventureId]) return;
-    setMusicMoodState(mood);
-
-    const tracks = ADVENTURE_MUSIC[activeAdventureId].tracks;
-    const trackIndex = tracks.findIndex(t => t.id === mood);
-    if (trackIndex !== -1) {
-      changeTrack(trackIndex, tracks[trackIndex].src);
-    }
-  };
-
-  // Reactive mood selection from GM history tags
-  useEffect(() => {
-    if (!activeAdventureId || history.length === 0) return;
-
-    // Find the last model message in history
-    let lastModelMsg = '';
-    for (let i = history.length - 1; i >= 0; i--) {
-      if (history[i].role === 'model') {
-        lastModelMsg = history[i].content || '';
-        break;
-      }
-    }
-
-    if (!lastModelMsg) return;
-
-    if (lastModelMsg.includes('[combat_start]') || lastModelMsg.includes('[combat]') || lastModelMsg.includes('[battle_start]')) {
-      setMusicMood('climax');
-    } else if (lastModelMsg.includes('[combat_end]') || lastModelMsg.includes('[victory]') || lastModelMsg.includes('[rest]')) {
-      setMusicMood('exploration');
-    } else if (lastModelMsg.includes('[tension]') || lastModelMsg.includes('[hazard]') || lastModelMsg.includes('[stealth_start]')) {
-      setMusicMood('tension');
-    }
-  }, [history, activeAdventureId]);
-
-  // Determine current active track based on screen & adventureId.
-  // Never interrupt the active soundtrack just because the AI GM is thinking (`isLoading`).
-  useEffect(() => {
-    if (manualOverride) return;
-
-    if (screen === 'splash' || screen === 'gm_selection' || screen === 'character_creation') {
-      changeTrack(0, GLOBAL_THEMES[0].file); // main menu theme
-    } else if (screen === 'adventure_selection') {
-      changeTrack(1, GLOBAL_THEMES[1].file); // map theme
-    } else if (screen === 'play') {
-      // If we entered play mode, default to exploration track of active adventure
-      if (activeAdventureId && ADVENTURE_MUSIC[activeAdventureId]) {
-        const tracks = ADVENTURE_MUSIC[activeAdventureId].tracks;
-        const moodIdx = ['exploration', 'tension', 'climax'].indexOf(musicMood);
-        const idx = moodIdx !== -1 ? moodIdx : 0;
-        changeTrack(idx, tracks[idx].src);
-      } else {
-        changeTrack(0, GLOBAL_THEMES[0].file); // fallback free roam
-      }
-    }
-  }, [screen, activeAdventureId, musicMood, manualOverride]);
-
-  // Reset override when transitioning screens
-  useEffect(() => {
-    setManualOverride(false);
-  }, [screen, activeAdventureId]);
-
-  // Document listener helper to bypass autoplay blocking
-  const forceStart = () => {
-    if (audioRef.current && audioRef.current.paused) {
-      audioRef.current.play()
-        .then(() => setIsPlaying(true))
-        .catch((err) => console.log('Autoplay play deferred:', err));
-    }
-  };
-
-  // Compile current track details
-  let currentTrack;
-  if (activeAdventureId && ADVENTURE_MUSIC[activeAdventureId]) {
-    const tracks = ADVENTURE_MUSIC[activeAdventureId].tracks;
-    const moodIdx = ['exploration', 'tension', 'climax'].indexOf(musicMood);
-    currentTrack = tracks[moodIdx !== -1 ? moodIdx : 0];
-  } else {
-    const idx = Math.min(GLOBAL_THEMES.length - 1, Math.max(0, currentTrackIndex));
-    currentTrack = {
-      id: GLOBAL_THEMES[idx].id,
-      title: GLOBAL_THEMES[idx].title,
-      src: GLOBAL_THEMES[idx].file,
-      durationSeconds: GLOBAL_THEMES[idx].durationSeconds
-    };
+  function togglePlay() {
+    if (!isPlaying) return start();
+    engine.current?.context?.suspend();
+    engine.current?.audio?.pause();
+    setPlaying(false);
   }
 
+  function setMusicMood(id) {
+    choose({ scene: auto.cue, track: scoreFor(auto.key, id, auto.town) });
+  }
+  function skip(direction) {
+    if (scene.screen === 'play') return setMusicMood(moods[(moods.indexOf(musicMood) + direction + 3) % 3]);
+    const index = Math.max(0, outside.indexOf(currentTrack.key));
+    choose({ scene: auto.cue, track: scoreFor(outside[(index + direction + outside.length) % outside.length]) });
+  }
   return {
-    isPlaying,
-    volume,
-    isMuted,
-    currentTrack,
-    musicMood,
-    setVolume,
-    toggleMute,
-    togglePlay,
-    setMusicMood,
-    skipForward,
-    skipBackward,
-    forceStart
+    isPlaying, volume, isMuted, currentTrack, musicMood, togglePlay, setMusicMood,
+    automatic: !manual, followScene: () => choose(null),
+    skipForward: () => skip(1), skipBackward: () => skip(-1),
+    forceStart: () => { if (!engine.current) start(); },
+    setVolume(value) {
+      const level = Math.min(1, Math.max(0, Number(value)));
+      setLevel(level);
+      localStorage.setItem('shattered_saga_volume', String(level));
+    },
+    toggleMute() {
+      setMuted(!isMuted);
+      localStorage.setItem('shattered_saga_muted', String(!isMuted));
+    },
   };
 }

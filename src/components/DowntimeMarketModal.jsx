@@ -34,6 +34,7 @@ import {
 const PAINTED = new Set(artManifest);
 
 export default function DowntimeMarketModal({
+  onMusicChange,
   character,
   isOpen,
   initialTab = 'buy',
@@ -55,6 +56,9 @@ export default function DowntimeMarketModal({
   const [activeTab, setActiveTab] = useState(initialTab || 'buy'); // 'buy' | 'sell' | 'tavern' | 'interact' | 'stash' | 'train'
   const [interactMessage, setInteractMessage] = useState('');
   const [giftItemName, setGiftItemName] = useState('');
+  useEffect(() => {
+    onMusicChange?.(isOpen ? { id: selectedHubId || 'market', tavern: activeTab === 'tavern' } : null);
+  }, [onMusicChange, isOpen, activeTab, selectedHubId]);
 
   useEffect(() => {
     if (isOpen) {

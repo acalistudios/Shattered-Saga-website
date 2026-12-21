@@ -184,7 +184,14 @@ function App() {
     }
     setScreen('account');
   };
-  const audio = useAudioPlayer(screen, activeAdventureId, isLoading, history);
+  const [mapMusic, setMapMusic] = useState('world');
+  const [hubMusic, setHubMusic] = useState(null);
+  const [camp, setCamp] = useState(false);
+  const audio = useAudioPlayer({
+    screen, adventure: activeAdventureId, history, map: mapMusic, hub: hubMusic, camp,
+    patrol: character?.progression?.activePatrol, arena: character?.progression?.activeArena,
+    roaming: character?.is_free_roaming, fighting: !!activeEnemy || enemyAttacksQueue.length > 0,
+  });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isDowntimeMarketOpen, setIsDowntimeMarketOpen] = useState(false);
   const [downtimeInitialTab, setDowntimeInitialTab] = useState('buy');
@@ -1212,6 +1219,7 @@ function App() {
 
         {screen === 'adventure_selection' && (
           <AdventureSelection
+            onMusicChange={setMapMusic}
             profileStatus={profileStatus}
             character={character}
             userProfile={userProfile}
@@ -1273,6 +1281,7 @@ function App() {
 
          {screen === 'play' && activeGm && (
           <PlayScreen
+            onCampChange={setCamp}
             character={character}
             activeGm={activeGm}
             onSwapGm={swapGmVoluntarily}
@@ -1381,6 +1390,7 @@ function App() {
         />
 
         <DowntimeMarketModal
+          onMusicChange={setHubMusic}
           character={character}
           isOpen={isDowntimeMarketOpen}
           initialTab={downtimeInitialTab}
@@ -1456,7 +1466,7 @@ function App() {
         ) : (
           renderContent()
         )}
-        <GlobalMusicPlayer audio={audio} activeAdventureId={activeAdventureId} />
+        <GlobalMusicPlayer audio={audio} activeAdventureId={screen === 'play' && activeAdventureId} />
         {/* PlayScreen renders its own; this covers deaths off the play screen,
             such as dying on a Road Patrol from the map. */}
         {screen !== 'play' && (

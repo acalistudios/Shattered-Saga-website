@@ -164,6 +164,7 @@ function renderMessageContent(content, destinations = null) {
 }
 
 export default function PlayScreen({
+  onCampChange,
   character,
   activeGm,
   userProfile,
@@ -257,6 +258,10 @@ export default function PlayScreen({
   const [isSaveMenuOpen, setIsSaveMenuOpen] = useState(false);
   const [isEquipmentOpen, setIsEquipmentOpen] = useState(false);
   const [isCampfireOpen, setIsCampfireOpen] = useState(false);
+  useEffect(() => {
+    onCampChange?.(isCampfireOpen);
+    return () => onCampChange?.(false);
+  }, [onCampChange, isCampfireOpen]);
   const [isGmPickerOpen, setIsGmPickerOpen] = useState(false);
 
   useEffect(() => {

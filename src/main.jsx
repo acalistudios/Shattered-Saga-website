@@ -4,8 +4,12 @@ import './index.css'
 import App from './App.jsx'
 import storage from './utils/storage.js'
 
-// Pre-initialize storage before mounting React to guarantee synchronous storage gets work immediately
-storage.init().then(() => {
+// Audition the score without mounting the game or initializing character storage.
+if (import.meta.env.DEV && location.pathname === '/listen') {
+  import('./components/ScorePreview.jsx').then(({ default: ScorePreview }) => {
+    createRoot(document.getElementById('root')).render(<ScorePreview />);
+  });
+} else storage.init().then(() => {
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <App />
