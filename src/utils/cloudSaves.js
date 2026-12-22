@@ -3,8 +3,7 @@
 // Design: localStorage remains the WORKING COPY — the game reads and writes it
 // synchronously on every turn, so play stays fast and works offline. This module
 // mirrors a slot up to the Worker on a debounce (and at key moments), and can
-// pull a slot back down. Conflicts are last-write-wins by `updatedAt`, with the
-// caller deciding whether to prompt.
+// pull a slot back down. Only the server revision can authorize a replacement.
 //
 // Guests / sandbox players have no account, so isBackendConfigured + an active
 // session are required for any of this to run; otherwise everything stays local.
@@ -56,22 +55,39 @@ export function collectSlot(slotIndex) {
     const v = storage.get(`slot_${slotIndex}_${key}`);
     if (v !== null && v !== undefined) data[key] = v;
   }
-  if (Array.isArray(data.history) && data.history.length > MAX_SYNCED_HISTORY) {
-    data.history = data.history.slice(-MAX_SYNCED_HISTORY);
+  if (Array.isArray(data.history)) {
+    // Count encoded bytes, retaining the newest contiguous transcript that fits.
+    // Never trim character or world state to make room for narration.
+    const history = data.history.slice(-MAX_SYNCED_HISTORY);
+    data.history = [];
+    const encoder = new TextEncoder();
+    let remaining = 512 * 1024 - encoder.encode(JSON.stringify(data)).length;
+    for (let i = history.length - 1; i >= 0; i--) {
+      remaining -= encoder.encode(JSON.stringify(history[i])).length + (data.history.length ? 1 : 0);
+      if (remaining < 0) break;
+      data.history.unshift(history[i]);
+    }
   }
   return data;
 }
 
 /** Write a downloaded slot back into local storage. */
 export function applySlot(slotIndex, data) {
-  if (!data || typeof data !== 'object') return false;
+  if (typeof data?.character?.name !== 'string' || !data.character.name.trim()) return false;
+  storage.remove(`slot_${slotIndex}_dice_roll_log`);
   for (const key of SLOT_KEYS) {
     if (key in data) storage.set(`slot_${slotIndex}_${key}`, data[key]);
+    else storage.remove(`slot_${slotIndex}_${key}`);
   }
   return true;
 }
 
 export function clearLocalSlot(slotIndex) {
+  storage.remove(`slot_${slotIndex}_dice_roll_log`);
+  cancelSlotSync(slotIndex);
+  conflicts.delete(slotIndex);
+  reportSave(slotIndex,null);
+  storage.remove(`slot_${slotIndex}_sync_pending`);
   for (const key of SLOT_KEYS) {
     storage.remove(`slot_${slotIndex}_${key}`);
     storage.remove(`shatteredsaga_slot_${slotIndex}_${key}`);
@@ -89,6 +105,12 @@ export function clearLocalSlots() {
 }
 
 export function setLocalSaveOwner(ownerId) {
+  if (ownerId && ownerId !== storage.get(SAVE_OWNER_KEY)) {
+    // Never auto-upload a guest's unsaved checkpoints into a new account.
+    for (let i=1;i<=MAX_SLOTS;i++) {
+      if (storage.get(pendingKey(i))===true) storage.set(pendingKey(i),false);
+    }
+  }
   storage.set(SAVE_OWNER_KEY, ownerId || GUEST_OWNER);
 }
 
@@ -128,11 +150,12 @@ export async function listCloudSlots() {
   if (!canSync()) return [];
   try {
     const res = await fetch(`${API_URL}/api/saves`, { headers: authHeaders(), credentials: 'include' });
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error('Cloud account unavailable');
     const d = await res.json();
-    return Array.isArray(d.slots) ? d.slots : [];
+    if (d.ownerId !== storage.get(SAVE_OWNER_KEY) || !Array.isArray(d.slots)) throw new Error('Account changed');
+    return d.slots;
   } catch {
-    return [];
+    throw new Error('Could not verify cloud saves.');
   }
 }
 
@@ -143,6 +166,24 @@ function publishState(slot, state) {
 }
 const conflicts = new Set();
 const failures = new Map();
+const pendingKey = slot => `slot_${slot}_sync_pending`;
+export const hasSaveConflict = slot => conflicts.has(slot);
+function pauseSlot(slot) {
+  conflicts.add(slot);
+  cancelSlotSync(slot);
+  reportSave(slot,'Cloud progress differs. Uploads paused.');
+}
+export function retryPendingSaves() {
+  for(let slot=1;slot<=MAX_SLOTS;slot++){
+    if(storage.get(pendingKey(slot))===true && !forceInFlight.has(slot)) queueImmediateSync(slot);
+  }
+}
+export function hasPendingSaves() {
+  return Array.from({length:MAX_SLOTS},(_,index)=>index+1).some(i=>storage.get(pendingKey(i))===true);
+}
+export function markPending(slot) {
+  storage.set(pendingKey(slot),true);
+}
 export const saveFailures = () => [...failures.entries()];
 function reportSave(slot, message) {
   if (message) failures.set(slot, message);
@@ -157,7 +198,10 @@ export async function pushSlot(slotIndex) {
   const data = collectSlot(slotIndex);
   if (!data.character?.name) return false; // nothing worth syncing yet
   const lastSynced = Number(storage.get(`slot_${slotIndex}_cloud_synced_at`) || 0);
-  const payload = { data, charName: data.character.name };
+  const ownerId = storage.get(SAVE_OWNER_KEY);
+  if (!ownerId || ownerId === GUEST_OWNER) return false;
+  const payload = { data, charName: data.character.name, ownerId };
+  storage.set(pendingKey(slotIndex),true);
   if (lastSynced > 0) payload.expectedUpdatedAt = lastSynced;
   try {
     const res = await fetch(`${API_URL}/api/saves/${slotIndex}`, {
@@ -170,13 +214,18 @@ export async function pushSlot(slotIndex) {
       // Record the server's timestamp for this upload, so the next sign-in
       // recognises the cloud copy as the one this device sent and doesn't ask.
       const d = await res.json().catch(() => ({}));
+      if (storage.get(SAVE_OWNER_KEY)!==ownerId) return false;
       if (!Number.isSafeInteger(d.updatedAt)) throw new Error('Missing save revision');
       storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt);
       conflicts.delete(slotIndex);
       reportSave(slotIndex, null);
-      if (!forceTimers.has(slotIndex)) publishState(slotIndex, 'Saved to cloud');
+      if (!forceTimers.has(slotIndex)) {
+        storage.set(pendingKey(slotIndex),false);
+        publishState(slotIndex, 'Saved to cloud');
+      }
       return true;
     }
+    if (storage.get(SAVE_OWNER_KEY)!==ownerId) return false;
     if (res.status === 401) {
       reportSave(slotIndex, 'Session expired.');
       notifySessionExpired('saves');
@@ -184,9 +233,7 @@ export async function pushSlot(slotIndex) {
     }
     // Never adopt the other writer's revision as permission to overwrite it.
     if (res.status === 409) {
-      conflicts.add(slotIndex);
-      cancelSlotSync(slotIndex);
-      reportSave(slotIndex, 'Save conflict. Stop playing and close other sessions.');
+      pauseSlot(slotIndex);
     } else {
       reportSave(slotIndex, res.status === 413 ? 'Save too large for cloud sync.' : 'Cloud upload failed.');
     }
@@ -200,6 +247,7 @@ export async function pushSlot(slotIndex) {
 /** Pull one slot from the cloud into local storage. */
 export async function pullSlot(slotIndex) {
   if (!canSync()) return false;
+  const owner = storage.get(SAVE_OWNER_KEY);
   try {
     const res = await fetch(`${API_URL}/api/saves/${slotIndex}`, {
       headers: authHeaders(),
@@ -207,9 +255,10 @@ export async function pullSlot(slotIndex) {
     });
     if (!res.ok) return false;
     const d = await res.json();
-    if (!Number.isSafeInteger(d.updatedAt)) return false;
+    if (!Number.isSafeInteger(d.updatedAt) || d.ownerId!==owner || storage.get(SAVE_OWNER_KEY)!==owner) return false;
     const applied = applySlot(slotIndex, d.data);
     if (applied) {
+      storage.set(pendingKey(slotIndex),false);
       storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt);
       conflicts.delete(slotIndex);
       reportSave(slotIndex, null);
@@ -224,11 +273,15 @@ export async function deleteCloudSlot(slotIndex) {
   cancelSlotSync(slotIndex);
   if (!canSync()) return false;
   try {
+    while(forceInFlight.has(slotIndex))await forceInFlight.get(slotIndex);
+    if (conflicts.has(slotIndex)) return false;
     const res = await fetch(`${API_URL}/api/saves/${slotIndex}`, {
       method: 'DELETE',
       headers: authHeaders(),
       credentials: 'include',
+      body: JSON.stringify({ownerId:storage.get(SAVE_OWNER_KEY),expectedUpdatedAt:Number(storage.get(`slot_${slotIndex}_cloud_synced_at`)||0)}),
     });
+    if (res.status===409) pauseSlot(slotIndex);
     return res.ok;
   } catch {
     return false;
@@ -339,6 +392,7 @@ export function cancelSlotSync(slotIndex) {
  */
 export function queueImmediateSync(slotIndex, delayMs = 0) {
   if (!canSync() || conflicts.has(slotIndex)) return;
+  storage.set(pendingKey(slotIndex),true);
   publishState(slotIndex, 'Saving...');
   clearTimeout(forceTimers.get(slotIndex));
   forceTimers.set(slotIndex, setTimeout(async () => {
@@ -353,7 +407,7 @@ export function queueImmediateSync(slotIndex, delayMs = 0) {
 
 // Only drain an existing checkpoint. Backgrounding an idle tab must not write.
 export function flushPendingSync(slotIndex) {
-  if (forceTimers.has(slotIndex)) return flushSync(slotIndex);
+  if (forceTimers.has(slotIndex) || (!forceInFlight.has(slotIndex) && storage.get(pendingKey(slotIndex))===true)) return flushSync(slotIndex);
   return forceInFlight.get(slotIndex);
 }
 
@@ -374,6 +428,8 @@ function moveLocalSlot(from, to) {
     storage.remove(`slot_${from}_${key}`);
   }
   const stamp = storage.get(`slot_${from}_local_updated_at`);
+  storage.remove(pendingKey(from));
+  storage.remove(`slot_${to}_cloud_synced_at`);
   if (stamp) storage.set(`slot_${to}_local_updated_at`, stamp);
   storage.remove(`slot_${from}_local_updated_at`);
   storage.remove(`slot_${from}_cloud_synced_at`);
@@ -408,7 +464,6 @@ export async function reconcileOnLogin({ confirm, unlockedSlots = [1, 2], gems =
     for (let i = 1; i <= MAX_SLOTS; i++) {
       if (owned.has(i) && !occupied.has(i) && !localCharName(i)) return i;
     }
-    for (let i = 1; i <= MAX_SLOTS; i++) if (owned.has(i) && !occupied.has(i)) return i;
     return null;
   };
 
@@ -461,6 +516,7 @@ export async function reconcileOnLogin({ confirm, unlockedSlots = [1, 2], gems =
     const cloudHere = cloudByIndex.get(i);
 
     if (!cloudHere) {
+      if (storage.get(pendingKey(i))===true) continue;
       const okToUpload = await confirm(
         `Save "${name}" (slot ${i}, last played ${fmtDate(localUpdatedAt(i))}) to your account?\n\n` +
         `It currently exists only on this device.`
@@ -505,14 +561,13 @@ export async function reconcileOnLogin({ confirm, unlockedSlots = [1, 2], gems =
     // Nothing here now (possibly just relocated away) — restore silently.
     if (!name) {
       if (await pullSlot(i)) result.restored.push({ slot: i, name: s.char_name });
+      else throw new Error('Cloud download failed.');
       continue;
     }
-    // Same character and the cloud isn't newer — leave it alone.
-    if (s.char_name === name && s.updated_at <= localAt + 1000) continue;
     // Same character and the cloud copy is the one this device last uploaded
     // or downloaded. The server stamps uploads a moment after local play, so
     // without this every reload asked to "restore" this device's own save.
-    if (s.char_name === name && s.updated_at <= Number(storage.get(`slot_${i}_cloud_synced_at`) || 0)) continue;
+    if (s.char_name === name && s.updated_at === Number(storage.get(`slot_${i}_cloud_synced_at`) || 0)) continue;
 
     const okToPull = await confirm(
       `Slot ${i}: your account has "${s.char_name}" saved ${fmtDate(s.updated_at)}.\n` +
@@ -520,6 +575,7 @@ export async function reconcileOnLogin({ confirm, unlockedSlots = [1, 2], gems =
       `Load the version from your account? The copy on this device will be replaced.`
     );
     if (okToPull && (await pullSlot(i))) result.restored.push({ slot: i, name: s.char_name });
+    else pauseSlot(i);
   }
 
   return result;

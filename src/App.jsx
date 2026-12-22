@@ -38,6 +38,14 @@ import {
   SAVE_STATE_EVENT,
   flushPendingSync,
   saveFailures,
+  retryPendingSaves,
+  markPending,
+  hasPendingSaves,
+  localSlotsOwnedByOtherAccount,
+  hasSaveConflict,
+  pullSlot,
+  SLOT_KEYS,
+  applySlot,
   queueImmediateSync,
   flushSync,
   reconcileOnLogin,
@@ -202,10 +210,22 @@ function App() {
   const [saveWarnings, setSaveWarnings] = useState(saveFailures);
   const [saveStatus, setSaveStatus] = useState('');
   const [syncedAccount, setSyncedAccount] = useState(null);
+  const [syncUnavailable, setSyncUnavailable] = useState(false);
+  const [syncAttempt, setSyncAttempt] = useState(0);
+  const [recovering, setRecovering] = useState(false);
   const mountedSlot = Number(activeSlotIndex);
   const accountId = userProfile?.id || userProfile?.email;
   const canAutosave = isBackendConfigured && isLoggedIn && !!accountId &&
     accountId === syncedAccount && profileStatus === 'authenticated' && !sessionExpired;
+  useEffect(() => {
+    const reconnect = () => {
+      if (syncUnavailable) setSyncAttempt(n=>n+1);
+      else if (canAutosave) retryPendingSaves();
+    };
+    if (canAutosave) retryPendingSaves();
+    window.addEventListener('online', reconnect);
+    return () => window.removeEventListener('online', reconnect);
+  }, [canAutosave,syncUnavailable]);
   useEffect(() => {
     const update = ({ detail }) => {
       if (detail.slot === mountedSlot) setSaveStatus(detail.state);
@@ -222,8 +242,19 @@ function App() {
   }, [mountedSlot, canAutosave]);
   useEffect(() => {
     const warn = () => setSaveWarnings(saveFailures());
+    const accountChanged = event => {
+      // A different tab signed out or switched accounts. Discard stale memory
+      // before a mounted character can repopulate another player's local slots.
+      if (event.key === 'shatteredsaga_local_save_owner_id' && event.oldValue !== event.newValue) {
+        window.location.reload();
+      }
+    };
     window.addEventListener(SAVE_CONFLICT_EVENT, warn);
-    return () => window.removeEventListener(SAVE_CONFLICT_EVENT, warn);
+    window.addEventListener('storage',accountChanged);
+    return () => {
+      window.removeEventListener(SAVE_CONFLICT_EVENT, warn);
+      window.removeEventListener('storage',accountChanged);
+    };
   }, []);
 
   const setActiveSlotIndex = (slotIndex) => {
@@ -413,6 +444,11 @@ function App() {
       try {
         const me = await fetchMe();
         if (!me?.email) return;
+        if (localSlotsOwnedByOtherAccount(me.id || me.email)) {
+          // Do not relabel a mounted character after another tab changes identity.
+          window.location.reload();
+          return;
+        }
         prepareLocalSlotsForAccount(me.id || me.email);
         const nextUsername = me.email.split('@')[0];
         storage.set('shattered_email', me.email);
@@ -446,7 +482,13 @@ function App() {
       try {
         const me = await fetchMe();
         if (cancelled || !me?.email) return;
+        const switched = localSlotsOwnedByOtherAccount(me.id || me.email);
         prepareLocalSlotsForAccount(me.id || me.email);
+        if (switched) {
+          await storage.settle();
+          window.location.reload();
+          return;
+        }
         const nextUsername = me.email.split('@')[0];
         storage.set('shattered_email', me.email);
         storage.set('shattered_username', nextUsername);
@@ -492,15 +534,19 @@ function App() {
         // stale relative to storage — reload so the slot list and active slot
         // reflect what was just written.
         if (res.restored.length || res.relocated.length) {
+          await storage.settle();
           window.location.reload();
         } else {
+          setSyncUnavailable(false);
           setSyncedAccount(accountKey);
         }
       } catch (err) {
         console.warn('Cloud save reconciliation failed:', err);
+        cloudReconciledRef.current=null;
+        setSyncUnavailable(true);
       }
     })();
-  }, [isLoggedIn, userProfile]);
+  }, [isLoggedIn, userProfile, syncAttempt]);
 
   // The hook persists locally first. Compare gameplay references, not auth or
   // navigation changes, and hold early actions until login sync has finished.
@@ -517,13 +563,16 @@ function App() {
       pendingGame.current = false;
       return;
     }
-    if (previous && screen !== 'splash' && game.some((value, i) => value !== previous[i])) pendingGame.current = true;
+    if (previous && screen !== 'splash' && game.some((value, i) => value !== previous[i])) {
+      pendingGame.current = true;
+      if (!canAutosave && accountId && !localSlotsOwnedByOtherAccount(accountId)) markPending(mountedSlot);
+    }
     if (canAutosave && pendingGame.current) {
       pendingGame.current = false;
       queueImmediateSync(mountedSlot);
     }
   }, [
-    screen, canAutosave, mountedSlot, activeGmId, gmEnergies, handoffState, nextRollModifier,
+    screen, canAutosave, accountId, mountedSlot, activeGmId, gmEnergies, handoffState, nextRollModifier,
     lastCheck, npcMemory, regionMemory, adventureSummaries,
     isLoggedIn,
     character,
@@ -672,7 +721,7 @@ function App() {
       } catch {
         /* offline or rejected — local copy is still intact */
       }
-      if ((pendingGame.current || saveFailures().length) && !window.confirm('Some progress has not synced. Signing out clears local progress. Sign out anyway?')) return;
+      if ((syncUnavailable || pendingGame.current || hasPendingSaves() || saveFailures().length) && !window.confirm('Some progress has not synced. Signing out clears local progress. Sign out anyway?')) return;
       await apiSignOut(); // clears the Better Auth bearer token
       clearLocalSlots();
       prepareLocalSlotsForGuest();
@@ -773,8 +822,11 @@ function App() {
 
   const handleWipeSlot = async (slotIndex) => {
     cancelSlotSync(slotIndex);
-    if (isBackendConfigured && userProfile?.id) {
-      await deleteCloudSlot(slotIndex);
+    if (isBackendConfigured && (isLoggedIn || userProfile?.id)) {
+      if (!canAutosave || !(await deleteCloudSlot(slotIndex))) {
+        window.alert('Cloud deletion could not be confirmed. Your local character was kept.');
+        return;
+      }
     }
     clearLocalSlot(slotIndex);
     storage.remove('shatteredsaga_auto_load_game');
@@ -878,13 +930,7 @@ function App() {
   };
 
   const downloadSaveFile = (slotIndex) => {
-    const keys = [
-      'character', 'active_gm_id', 'gm_energies', 'history',
-      'journal', 'handoff_state', 'skill_tally', 'active_adventure_id',
-      'safety_state', 'next_roll_modifier', 'current_location',
-      'dropped_items', 'npc_memory', 'active_enemy',
-      'counter_opportunities', 'combat_stance'
-    ];
+    const keys = SLOT_KEYS;
     
     const saveData = {};
     keys.forEach(k => {
@@ -918,28 +964,15 @@ function App() {
     downloadSaveFile(parseInt(activeSlotIdx, 10));
   };
 
-  const handleImportSaveFile = (saveData, slotIndex) => {
-    const keysToWipe = [
-      'character', 'active_gm_id', 'gm_energies', 'history',
-      'journal', 'handoff_state', 'skill_tally', 'active_adventure_id',
-      'safety_state', 'next_roll_modifier', 'current_location',
-      'dropped_items', 'npc_memory', 'active_enemy',
-      'counter_opportunities', 'combat_stance'
-    ];
-    keysToWipe.forEach(k => {
-      storage.remove(`slot_${slotIndex}_${k}`);
-      storage.remove(`shatteredsaga_slot_${slotIndex}_${k}`);
-    });
-
-    for (const key in saveData) {
-      if (saveData[key] !== null && saveData[key] !== undefined) {
-        storage.set(`slot_${slotIndex}_${key}`, saveData[key]);
-        storage.set(`shatteredsaga_slot_${slotIndex}_${key}`, saveData[key]);
-      }
+  const handleImportSaveFile = async (saveData, slotIndex) => {
+    if (!applySlot(slotIndex,saveData)) {
+      window.alert('The file does not contain a valid character. Nothing was replaced.');
+      return;
     }
 
     setActiveSlotIndex(slotIndex);
     storage.set('shatteredsaga_auto_load_game', 'true');
+    await storage.settle();
     window.location.reload();
   };
 
@@ -950,7 +983,13 @@ function App() {
         ? await signUpEmail(email, password)
         : await signInEmail(email, password);
       const userEmail = data?.user?.email || email;
+      const switched = localSlotsOwnedByOtherAccount(data?.user?.id || userEmail);
       prepareLocalSlotsForAccount(data?.user?.id || userEmail);
+      if (switched) {
+        await storage.settle();
+        window.location.reload();
+        return { success: true };
+      }
       const usernameVal = userEmail.split('@')[0];
       storage.set('shattered_email', userEmail);
       storage.set('shattered_username', usernameVal);
@@ -1078,7 +1117,7 @@ function App() {
     setScreen('splash');
     // Exiting is a natural checkpoint — push immediately rather than waiting
     // out the debounce, so the suspended adventure is safe in the cloud.
-    if (canAutosave) flushSync(mountedSlot);
+    if (canAutosave) flushPendingSync(mountedSlot);
   };
 
   const handleSendAction = (actionText, skillFocusId, difficulty, spSpend, inventoryItemUsed) => {
@@ -1100,10 +1139,13 @@ function App() {
 
   const handleResetGame = async () => {
     if (window.confirm("Are you sure you want to end your current Saga? This will wipe your character and adventure log.")) {
-      const slotIndex = parseInt(storage.get('active_slot_index') || storage.get('shatteredsaga_active_slot_index') || '1', 10);
+      const slotIndex = mountedSlot;
       cancelSlotSync(slotIndex);
-      if (isBackendConfigured && userProfile?.id) {
-        await deleteCloudSlot(slotIndex);
+      if (isBackendConfigured && (isLoggedIn || userProfile?.id)) {
+        if (!canAutosave || !(await deleteCloudSlot(slotIndex))) {
+          window.alert('Cloud deletion could not be confirmed. Your local character was kept.');
+          return;
+        }
       }
       resetGame();
       clearLocalSlot(slotIndex);
@@ -1418,9 +1460,29 @@ function App() {
           {saveStatus}
         </div>
       )}
+      {syncUnavailable && isLoggedIn && (
+        <div role="alert" className="shrink-0 bg-amber-950 text-amber-100 p-2 text-sm">
+          Cloud saves unavailable. Progress stays on this device.
+          <button className="underline px-3" onClick={()=>setSyncAttempt(n=>n+1)}>Reconnect</button>
+        </div>
+      )}
       {saveWarnings.map(([slot, reason]) => (
-        <div key={slot} role="alert" className="shrink-0 bg-amber-950 text-amber-100 p-2 text-sm">
-          Slot {slot} not synced: {reason} Export a local save before reloading or signing out.
+        <div key={slot} role="alert" className="shrink-0 flex flex-wrap items-center gap-3 bg-amber-950 text-amber-100 p-2 text-sm">
+          <span>Slot {slot} not synced: {reason}</span>
+          <button className="underline" onClick={()=>downloadSaveFile(slot)}>Export local save</button>
+          {hasSaveConflict(slot) ? (
+            <button className="underline" disabled={!canAutosave || recovering || isLoading} onClick={async()=>{
+              if(!window.confirm(`Replace slot ${slot} on this device with the latest cloud save? Export any local progress you want to keep first. The game will reload.`))return;
+              setRecovering(true);
+              if(await pullSlot(slot)){
+                await storage.settle();
+                window.location.reload();
+              }else{
+                setRecovering(false);
+                window.alert('No usable cloud save was found. Your local character was kept.');
+              }
+            }}>Load cloud save</button>
+          ) : <button className="underline" disabled={!canAutosave} onClick={()=>flushSync(slot)}>Retry upload</button>}
         </div>
       ))}
       {/* Dev Viewport Toggle Bar: development only. On the live site it made
