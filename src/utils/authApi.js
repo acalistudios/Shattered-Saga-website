@@ -155,9 +155,9 @@ export async function reportAuthIssue({ error, email, message }) {
 
 // Metered completion via the Worker (Free/Premium tiers). BYOK does NOT use this.
 // Returns the same shape as ai.js generateCompletion: { text, totalTokens, error }.
-export async function generateViaBackend({ systemPrompt, history, premiumTurn = false, model, onChunk }) {
+export async function generateViaBackend({ systemPrompt, history, premiumTurn = false, model, onChunk, adventureId }) {
   try {
-    const data = await post('/api/complete', { systemPrompt, history, premiumTurn, model }, true);
+    const data = await post('/api/complete', { systemPrompt, history, premiumTurn, model, adventureId }, true);
     if (onChunk && data.text) onChunk(data.text);
     return { text: data.text || '', totalTokens: data.totalTokens || 0, error: null, energy_remaining: data.energy_remaining };
   } catch (e) {
@@ -168,9 +168,9 @@ export async function generateViaBackend({ systemPrompt, history, premiumTurn = 
 // Free "story so far" summary (Hans, 2026-11-27). The Worker writes it with its
 // own fixed prompt and only when one is due (every few charged turns), so it
 // never costs a turn; skipped=true means not due yet, keep the old summary.
-export async function summarizeViaBackend({ history }) {
+export async function summarizeViaBackend({ history, adventureId }) {
   try {
-    const data = await post('/api/summarize', { history }, true);
+    const data = await post('/api/summarize', { history, adventureId }, true);
     return { text: data.text || '', skipped: !!data.skipped, error: null };
   } catch (e) {
     return { text: '', skipped: false, error: e.message || 'Summary failed.' };

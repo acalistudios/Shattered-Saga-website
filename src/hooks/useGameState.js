@@ -646,6 +646,7 @@ export default function useGameState() {
 
   // Adventure, Safety and Roll states
   const [activeAdventureId, setActiveAdventureId] = useState(() => storage.get(`slot_${activeSlotIndex}_active_adventure_id`, null));
+  const usageAdventureId = isPatrolId(activeAdventureId) ? 'patrol' : isArenaId(activeAdventureId) ? 'arena' : activeAdventureId;
   const [safetyState, setSafetyState] = useState(() => storage.get(`slot_${activeSlotIndex}_safety_state`, DEFAULT_SAFETY_STATE));
   const [nextRollModifier, setNextRollModifier] = useState(() => storage.get(`slot_${activeSlotIndex}_next_roll_modifier`, 0));
   const [sceneFailStreak, setSceneFailStreak] = useState({ room: '', count: 0 });
@@ -1431,7 +1432,7 @@ export default function useGameState() {
         // Server play: the Worker's free /api/summarize (its own prompt; never
         // charged; skipped when no summary is due yet).
         const response = useBackend
-          ? await summarizeViaBackend({ history: newHistory.slice(-10) })
+          ? await summarizeViaBackend({ history: newHistory.slice(-10), adventureId: usageAdventureId })
           : await generateCompletion({
               provider: activeProvider,
               model: activeModel,
@@ -2939,6 +2940,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             systemPrompt,
             history: historyToPass,
             premiumTurn: engineTier === 'premium',
+            adventureId: usageAdventureId,
             model: activeModel,
             onChunk: handleChunk,
           })
