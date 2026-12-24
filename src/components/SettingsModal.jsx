@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import storage from '../utils/storage';
-import { isBackendConfigured, signOut } from '../utils/authApi';
+import { isBackendConfigured } from '../utils/authApi';
 
 export default function SettingsModal({
   isOpen,
@@ -9,6 +9,7 @@ export default function SettingsModal({
   setSandboxMode,
   userProfile,
   onOpenAccount,
+  onLogout,
 }) {
   const [localSandbox, setLocalSandbox] = useState(settings.sandboxMode);
 
@@ -25,82 +26,6 @@ export default function SettingsModal({
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
   const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
   const isSimulationMode = (!supabaseUrl || !supabaseAnonKey) && !isBackendConfigured;
-
-  const handleDeleteAccount = async () => {
-    if (!window.confirm("WARNING: This will permanently delete your account, your gem balance, slot progress, and adventure logs. This action CANNOT be undone. Are you absolutely sure?")) {
-      return;
-    }
-    
-    setAuthLoading(true);
-    setAuthError(null);
-    
-    if (isSimulationMode) {
-      setTimeout(() => {
-        const activeEmail = storage.get('shattered_email') || '';
-        if (activeEmail) {
-          storage.remove(`mock_supabase_profile_${activeEmail}`);
-        }
-        
-        // Log out locally
-        storage.remove('supabase_session_token');
-        storage.remove('shattered_email');
-        storage.remove('shattered_username');
-        
-        setAuthLoading(false);
-        setAuthSuccess("Account and mock database profile deleted (Simulated)!");
-        
-        // Dispatch custom update event
-        window.dispatchEvent(new Event('shattered_auth_update'));
-        
-        setTimeout(() => {
-          setAuthSuccess(null);
-          onClose();
-          window.location.reload();
-        }, 1500);
-      }, 1000);
-    } else {
-      // Real Supabase Account Deletion via RPC
-      try {
-        const token = storage.get('supabase_session_token');
-        if (!token) throw new Error("No active session found.");
-        
-        const res = await fetch(`${supabaseUrl}/rest/v1/rpc/delete_user_account`, {
-          method: 'POST',
-          headers: {
-            'apikey': supabaseAnonKey,
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          }
-        });
-        
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.message || `Account deletion failed with status ${res.status}`);
-        }
-        
-        // Log out locally
-        storage.remove('supabase_session_token');
-        storage.remove('shattered_email');
-        storage.remove('shattered_username');
-        
-        setAuthLoading(false);
-        setAuthSuccess("Your account and database logs have been permanently deleted.");
-        
-        // Dispatch custom update event
-        window.dispatchEvent(new Event('shattered_auth_update'));
-        
-        setTimeout(() => {
-          setAuthSuccess(null);
-          onClose();
-          window.location.reload();
-        }, 1500);
-      } catch (err) {
-        console.error("Account Deletion Error:", err);
-        setAuthError(err.message || "Failed to delete account. Please try again.");
-        setAuthLoading(false);
-      }
-    }
-  };
 
   // Auth Operations
   const handleAuthSubmit = async (e) => {
@@ -203,9 +128,9 @@ export default function SettingsModal({
   };
 
   const handleSignOut = async () => {
-    if (isBackendConfigured) {
-      await signOut().catch(() => {});
-    }
+    // The app's sign-out uploads pending progress and clears this device's slots,
+    // so the next player to sign in cannot claim them.
+    if (isBackendConfigured) return onLogout();
     storage.remove('supabase_session_token');
     storage.remove('shattered_email');
     storage.remove('shattered_username');
@@ -321,13 +246,13 @@ export default function SettingsModal({
               )}
 
               <div className="flex justify-between items-center pt-2 gap-4">
-                {!isBackendConfigured && (
+                {isBackendConfigured && onOpenAccount && (
                   <button
                     type="button"
-                    onClick={handleDeleteAccount}
-                    className="px-3 py-1.5 rounded bg-red-950/25 border border-red-500/20 hover:bg-red-950/60 hover:border-red-500 text-red-400 text-3xs font-extrabold uppercase tracking-wider cursor-pointer transition-all"
+                    onClick={() => onOpenAccount({ section: 'overview' })}
+                    className="text-xs text-slate-400 hover:text-rose-300 underline cursor-pointer"
                   >
-                    Delete Account
+                    Delete account
                   </button>
                 )}
                 <button

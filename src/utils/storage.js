@@ -291,7 +291,9 @@ const storage = {
     // Sync localStorage clear
     try {
       Object.keys(localStorage).forEach(key => {
-        if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_') || key === 'supabase_session_token') {
+        // In a browser, Capacitor keeps a second copy of everything under its own prefix.
+        const name = key.replace(/^CapacitorStorage\./, '');
+        if (name.startsWith('shatteredsaga_') || name.startsWith('shattered_') || name === 'supabase_session_token') {
           localStorage.removeItem(key);
         }
       });

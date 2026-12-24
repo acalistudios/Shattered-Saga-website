@@ -346,6 +346,13 @@ function App() {
     }
   }, [username, userProfile?.gems]);
 
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('account_deleted')) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    setAccountNotice('Your account has been deleted, and this device has been cleared.');
+    setScreen('account');
+  }, []);
+
   // Stripe returns to the app root after Checkout. Handle that at the app level
   // so balances refresh even when the player lands on Splash instead of Account.
   useEffect(() => {
@@ -1438,6 +1445,7 @@ function App() {
           userProfile={userProfile}
           fetchUserProfile={fetchUserProfile}
           onOpenAccount={(options) => { setIsSettingsOpen(false); handleOpenAccount(options); }}
+          onLogout={handleLogout}
         />
 
         <DowntimeMarketModal

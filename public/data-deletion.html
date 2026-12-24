@@ -33,25 +33,38 @@
     <h1>Data Deletion</h1>
     <p class="muted">Shattered Saga</p>
 
-    <div class="status" id="status">
+    <div class="status" id="status" hidden>
       <strong>Request received.</strong>
       Your Shattered Saga account and its associated data have been deleted.
     </div>
 
     <h2>What gets deleted</h2>
     <p>
-      When you remove Shattered Saga from your Facebook or Google account, or ask us
-      directly, we delete your account record and everything linked to it: your email
-      address, sign-in identities, active sessions, subscription tier and turn balance.
+      Your account record and everything linked to it: your email address, sign-ins,
+      active sessions, characters and cloud saves with their history, support reports,
+      subscription tier, turns and gems.
     </p>
     <p>
-      Character saves and adventure progress are stored locally in your own browser,
-      not on our servers. Clearing your browser data removes those.
+      Deleting from inside the game also clears that device. On any other device or
+      browser you played on, clear the site data to remove its local copy.
+    </p>
+
+    <h2>What we keep</h2>
+    <p>
+      Payment and usage records without your name or email, for accounting and refunds,
+      and a one-way coded fingerprint of a verified email address so free sign-up turns
+      cannot be claimed twice. Database backups expire within 30 days. Stripe, our payment
+      processor, keeps its own records of your payments.
     </p>
 
     <h2>Requesting deletion yourself</h2>
     <p>
-      You can request deletion at any time by emailing
+      Sign in at <a href="/">shatteredsaga.com</a>, open the <em>Account</em> screen, choose
+      <em>Delete account</em> and type your email address to confirm. It happens right away
+      and cannot be undone. If your subscription is set to renew, cancel the renewal first.
+    </p>
+    <p>
+      If you cannot sign in, email
       <a href="mailto:acalistudios@gmail.com?subject=Shattered%20Saga%20data%20deletion">acalistudios@gmail.com</a>
       from the address associated with your account. We action requests within 30 days.
     </p>
@@ -59,8 +72,9 @@
     <h2>Via Facebook</h2>
     <p>
       Go to <em>Settings &amp; Privacy → Settings → Apps and Websites</em>, select
-      Shattered Saga, and choose <em>Remove</em>. Facebook notifies us automatically
-      and your data is deleted.
+      Shattered Saga, and choose <em>Remove</em>. If Facebook offers to ask us to delete your
+      data, accept it and we delete your account. Removing the app alone only stops Facebook
+      sign-in, so if you are not sure, use the steps above.
     </p>
 
     <p class="muted" id="code"></p>
@@ -71,6 +85,7 @@
     // Meta appends ?code=... so a user can reference their request.
     var c = new URLSearchParams(location.search).get('code');
     if (c) {
+      document.getElementById('status').hidden = false;
       document.getElementById('code').textContent = 'Confirmation code: ' + c;
     }
   </script>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import AccountSignIn from '../components/AccountSignIn';
+import DeleteAccount from '../components/DeleteAccount';
 import { GEM_STORE_ITEMS } from '../data/gemStore';
 import { rewardedAdsEnabled, showRewardedAd } from '../utils/ads';
 import { BYOK_MODELS, DEFAULT_BYOK_MODELS, currentModel } from '../utils/ai';
@@ -532,7 +533,7 @@ export default function AccountScreen({
             {userProfile && onLogout && (
               <button
                 onClick={() => {
-                  if (window.confirm('Log out of this account? Your local character saves stay on this device.')) {
+                  if (window.confirm('Log out of this account? Synced characters stay in your account, and this device\'s copy is cleared.')) {
                     onLogout();
                     if (onBack) onBack();
                   }
@@ -541,6 +542,9 @@ export default function AccountScreen({
               >
                 ⎋ Log Out
               </button>
+            )}
+            {userProfile && isBackendConfigured && (
+              <DeleteAccount email={userProfile.email} hasSubscription={userProfile.subscription_tier !== 'free'} />
             )}
           </div>
 
