@@ -995,7 +995,7 @@ export default function Splash({
 
                 {emailVerifiedNotice && (
                   <p className="text-3xs font-bold text-emerald-400 bg-emerald-950/30 border border-emerald-800/40 rounded px-3 py-2 text-left">
-                    ✓ Email verified. Your 30 bonus turns have been added.
+                    ✓ Email verified. Your 65 bonus turns have been added.
                   </p>
                 )}
                 {userProfile?.email_verified === false && !emailVerifiedNotice && (

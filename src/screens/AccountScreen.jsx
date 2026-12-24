@@ -420,7 +420,7 @@ export default function AccountScreen({
     <div className="flex-1 flex flex-col justify-start p-6 max-w-5xl mx-auto w-full overflow-y-auto custom-scrollbar">
       
       {/* Navigation Header */}
-      <div className="flex items-center justify-between border-b border-amber-500/20 pb-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 pb-4 mb-6">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}

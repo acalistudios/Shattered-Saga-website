@@ -1254,7 +1254,7 @@ export default function PlayScreen({
                           onClick={() => setOpenItemInfo(openItemInfo === infoKey ? null : infoKey)}
                           aria-label={`About ${item}`}
                           title={itemHelp}
-                          className="w-4 h-4 rounded-full bg-slate-900 border border-slate-700 hover:border-amber-400 text-[9px] font-bold text-slate-400 hover:text-amber-300 flex items-center justify-center flex-shrink-0 cursor-pointer"
+                          className="tap-area w-4 h-4 rounded-full bg-slate-900 border border-slate-700 hover:border-amber-400 text-[9px] font-bold text-slate-400 hover:text-amber-300 flex items-center justify-center flex-shrink-0 cursor-pointer"
                         >
                           ?
                         </button>
@@ -2382,8 +2382,8 @@ export default function PlayScreen({
             
             {/* Active Enemy HP HUD */}
             {activeEnemy && (
-              <div className="bg-rose-950/20 border border-rose-900/40 rounded-lg p-3 mb-1.5 flex justify-between items-center animate-fadeIn">
-                <div className="flex-1 mr-4">
+              <div className="bg-rose-950/20 border border-rose-900/40 rounded-lg p-3 mb-1.5 flex flex-col sm:flex-row gap-2 sm:gap-4 justify-between sm:items-center animate-fadeIn">
+                <div className="sm:flex-1">
                   <div className="flex justify-between items-center gap-3 mb-1 text-2xs">
                     <span className="font-serif font-black text-rose-400 uppercase tracking-widest min-w-0">
                       ⚔️ Combat: {activeEnemy.name}
@@ -2403,7 +2403,7 @@ export default function PlayScreen({
                     />
                   </div>
                 </div>
-                <div className="text-[10px] text-slate-500 font-mono text-right flex-shrink-0">
+                <div className="text-[10px] text-slate-400 font-mono pr-12 sm:pr-0 sm:text-right sm:flex-shrink-0">
                   <div>Armor Soak: {activeEnemy.armorSoak}</div>
                   <div>Def: {activeEnemy.defenses?.dodge || activeEnemy.defenses?.block || '10'}</div>
                 </div>
@@ -3777,7 +3777,7 @@ export default function PlayScreen({
                             onClick={() => setOpenItemInfo(openItemInfo === `pack-${idx}` ? null : `pack-${idx}`)}
                             aria-label={`About ${item}`}
                             title={details.properties || details.desc || describeGear(item) || 'Standard adventuring gear.'}
-                            className="w-4 h-4 rounded-full bg-slate-900 border border-slate-700 hover:border-amber-400 text-[9px] font-bold text-slate-400 hover:text-amber-300 flex items-center justify-center flex-shrink-0 cursor-pointer"
+                            className="tap-area w-4 h-4 rounded-full bg-slate-900 border border-slate-700 hover:border-amber-400 text-[9px] font-bold text-slate-400 hover:text-amber-300 flex items-center justify-center flex-shrink-0 cursor-pointer"
                           >
                             ?
                           </button>

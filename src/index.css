@@ -238,3 +238,7 @@ select option {
   animation: marquee 15s linear infinite;
 }
 
+
+/* Small round "?" buttons: a finger-sized target without changing how they look. */
+.tap-area { position: relative; }
+.tap-area::after { content: ''; position: absolute; inset: -12px; }

@@ -454,7 +454,7 @@ export default function CharacterCreation({
                 <button
                   type="button"
                   onClick={() => setActiveInfo(HELP_TEXTS.age)}
-                  className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                  className="tap-area w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                   title="Age Info"
                 >
                   ?
@@ -565,7 +565,7 @@ export default function CharacterCreation({
               <button
                 type="button"
                 onClick={() => setActiveInfo(HELP_TEXTS.element)}
-                className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                className="tap-area w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                 title="Primal Element Info"
               >
                 ?
@@ -610,7 +610,7 @@ export default function CharacterCreation({
               <button
                 type="button"
                 onClick={() => setActiveInfo(HELP_TEXTS.attributes)}
-                className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                className="tap-area w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                 title="Primal Attributes Info"
               >
                 ?
@@ -854,7 +854,7 @@ export default function CharacterCreation({
                   <button
                     type="button"
                     onClick={() => setActiveInfo(HELP_TEXTS.philosophy)}
-                    className="w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
+                    className="tap-area w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
                   >
                     ?
                   </button>
@@ -876,7 +876,7 @@ export default function CharacterCreation({
                   <button
                     type="button"
                     onClick={() => setActiveInfo(HELP_TEXTS.virtue)}
-                    className="w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
+                    className="tap-area w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
                   >
                     ?
                   </button>
@@ -898,7 +898,7 @@ export default function CharacterCreation({
                   <button
                     type="button"
                     onClick={() => setActiveInfo(HELP_TEXTS.vice)}
-                    className="w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
+                    className="tap-area w-4 h-4 rounded-full border border-amber-500/20 text-amber-500/70 hover:text-amber-400 text-xs flex items-center justify-center cursor-pointer transition-colors"
                   >
                     ?
                   </button>
@@ -925,7 +925,7 @@ export default function CharacterCreation({
               <button
                 type="button"
                 onClick={() => setActiveInfo(HELP_TEXTS.behavioral)}
-                className="w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
+                className="tap-area w-4 h-4 rounded-full border border-amber-500/30 text-amber-500 hover:text-amber-400 hover:border-amber-400 text-xs font-bold flex items-center justify-center cursor-pointer transition-colors"
                 title="Sliders Info"
               >
                 ?
