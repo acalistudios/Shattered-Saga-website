@@ -14,6 +14,59 @@ const track = (promise) => {
   return promise;
 };
 
+// --- one writer per character slot ---------------------------------------
+// Tabs share localStorage but each keeps its own copy of the game in memory.
+// Without a guard, an older tab writes its old character next to a newer tab's
+// cloud revision; the next load then uploads the old copy as if it were
+// current, silently undoing progress. So each slot carries a version stamp
+// that changes with every write. A tab whose stamp is out of date is stale: it
+// can no longer write that slot, and must reload to pick up the newer progress.
+export const SLOT_STALE_EVENT = 'saga:slot-stale';
+const SLOT_KEY_RE = /^shatteredsaga_slot_(\d+)_/;
+const STAMP_RE = /^shatteredsaga_stamp_slot_(\d+)$/;
+const stampKey = (slot) => `shatteredsaga_stamp_slot_${slot}`;
+const tabId = Math.random().toString(36).slice(2, 10);
+let writes = 0;
+const seenStamps = new Map(); // slot -> stamp this tab last loaded or wrote
+const staleSlots = new Set();
+const readStamp = (slot) => {
+  try { return localStorage.getItem(stampKey(slot)); } catch { return null; }
+};
+const slotOf = (fullKey) => Number(fullKey.match(SLOT_KEY_RE)?.[1]) || null;
+const markStale = (slot) => {
+  if (staleSlots.has(slot)) return;
+  staleSlots.add(slot);
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(SLOT_STALE_EVENT, { detail: slot }));
+};
+const isStale = (slot) => {
+  if (!staleSlots.has(slot) && readStamp(slot) !== (seenStamps.get(slot) ?? null)) markStale(slot);
+  return staleSlots.has(slot);
+};
+/** True if this tab may write the key; stamps the slot when the value changes. */
+const claimWrite = (fullKey, serialized) => {
+  const slot = slotOf(fullKey);
+  if (!slot) return true;
+  if (isStale(slot)) return false;
+  try {
+    // Re-saving what is already stored (every page load does) is not progress
+    // and must not push aside the tab that is actually being played.
+    if (localStorage.getItem(fullKey) === serialized) return true;
+    // A bare "last played" time is rewritten on load; it is not progress.
+    if (fullKey.endsWith('_local_updated_at')) return true;
+    const stamp = `${tabId}:${++writes}`;
+    localStorage.setItem(stampKey(slot), stamp);
+    seenStamps.set(slot, stamp);
+  } catch { /* the write itself reports storage failures */ }
+  return true;
+};
+const watchOtherTabs = () => {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('storage', (event) => {
+    const slot = Number(event.key?.match(STAMP_RE)?.[1]);
+    if (slot) isStale(slot);
+  });
+};
+
 const normalizeKey = (key) => {
   if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_') || key === 'supabase_session_token') {
     return key;
@@ -68,6 +121,8 @@ const storage = {
    */
   init: async () => {
     if (isInitialized) return;
+    for (let slot = 1; slot <= 8; slot++) seenStamps.set(slot, readStamp(slot));
+    watchOtherTabs();
     try {
       // 1. Fetch all keys from Capacitor Preferences (native platforms only;
       // Preferences.getKeys() is not implemented on web).
@@ -157,6 +212,7 @@ const storage = {
     const fullKey = normalizeKey(key);
     const normalizedValue = normalizePortraitData(value);
     memoryCache[fullKey] = normalizedValue;
+    if (!claimWrite(fullKey, JSON.stringify(normalizedValue))) return false;
 
     // Async Capacitor write
     track(Preferences.set({ key: fullKey, value: JSON.stringify(normalizedValue) }).catch(err => {
@@ -178,6 +234,7 @@ const storage = {
   remove: (key) => {
     const fullKey = normalizeKey(key);
     delete memoryCache[fullKey];
+    if (!claimWrite(fullKey, null)) return false;
 
     // Async Capacitor remove
     track(Preferences.remove({ key: fullKey }).catch(err => {
@@ -193,6 +250,20 @@ const storage = {
     return true;
   },
 
+  /** True once another tab has saved newer progress to this slot. */
+  isSlotStale: (slot) => isStale(Number(slot)),
+
+  /**
+   * Deliberately replace a slot whatever other tabs hold: sign-out, a confirmed
+   * delete, or loading the cloud copy. Other tabs become stale instead.
+   */
+  takeOverSlot: (slot) => {
+    const stamp = `${tabId}:${++writes}`;
+    try { localStorage.setItem(stampKey(slot), stamp); } catch { /* unavailable */ }
+    seenStamps.set(Number(slot), stamp);
+    staleSlots.delete(Number(slot));
+  },
+
   /** Resolves once every pending Capacitor write/remove has finished. */
   settle: async () => {
     while (pending.size) await Promise.allSettled([...pending]);
@@ -203,6 +274,8 @@ const storage = {
    */
   clearAll: () => {
     memoryCache = {};
+    seenStamps.clear();
+    staleSlots.clear();
 
     // Async Capacitor clear for our keys (native only)
     if (Capacitor.isNativePlatform()) {

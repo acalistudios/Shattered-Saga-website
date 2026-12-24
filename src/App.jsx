@@ -15,7 +15,7 @@ import GlobalMusicPlayer from './components/GlobalMusicPlayer';
 import { ADVENTURES_LIST } from './data/adventures';
 import { isGloballyBanned } from './utils/safety';
 import { spendGemBalance, usesServerGems } from './utils/gemLedger';
-import storage from './utils/storage';
+import storage, { SLOT_STALE_EVENT } from './utils/storage';
 import { consumeAccountReturn, safeBackScreen } from './utils/accountReturn';
 import {
   isBackendConfigured,
@@ -214,6 +214,15 @@ function App() {
   const [syncAttempt, setSyncAttempt] = useState(0);
   const [recovering, setRecovering] = useState(false);
   const mountedSlot = Number(activeSlotIndex);
+  // Another tab saved newer progress for a slot this tab is showing. Play on
+  // here could not be saved, so offer the newer progress instead.
+  const [staleSlots, setStaleSlots] = useState([]);
+  useEffect(() => {
+    const onStale = ({ detail }) => setStaleSlots(prev => [...new Set([...prev, detail])]);
+    window.addEventListener(SLOT_STALE_EVENT, onStale);
+    return () => window.removeEventListener(SLOT_STALE_EVENT, onStale);
+  }, []);
+  const outOfDate = staleSlots.includes(mountedSlot) || (screen === 'splash' && staleSlots.length > 0);
   const accountId = userProfile?.id || userProfile?.email;
   const canAutosave = isBackendConfigured && isLoggedIn && !!accountId &&
     accountId === syncedAccount && profileStatus === 'authenticated' && !sessionExpired;
@@ -1464,6 +1473,15 @@ function App() {
         <div role="alert" className="shrink-0 bg-amber-950 text-amber-100 p-2 text-sm">
           Cloud saves unavailable. Progress stays on this device.
           <button className="underline px-3" onClick={()=>setSyncAttempt(n=>n+1)}>Reconnect</button>
+        </div>
+      )}
+      {outOfDate && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="stale-tab-title" className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/90 p-6">
+          <div className="max-w-md rounded-xl border border-amber-500/50 bg-slate-900 p-6 text-center">
+            <h2 id="stale-tab-title" className="font-serif text-xl font-bold text-amber-400">Your saga continued in another tab</h2>
+            <p className="my-4 text-sm text-slate-200">Newer progress was saved there. Load it here to keep playing in this tab, or close this tab.</p>
+            <button autoFocus className="rounded bg-amber-500 px-4 py-2 font-bold text-slate-950" onClick={() => window.location.reload()}>Load latest progress</button>
+          </div>
         </div>
       )}
       {saveWarnings.map(([slot, reason]) => (

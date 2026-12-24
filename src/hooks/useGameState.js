@@ -6547,13 +6547,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     sendPlayerAction(actionMsg, apiKey, sandbox, null, 'moderate', 0, itemName);
   };
 
-  const updateCharacterStats = (updater) => {
-    setCharacter((prev) => {
-      const nextChar = updater(prev);
-      storage.set(`slot_${activeSlotIndex}_character`, nextChar);
-      return nextChar;
-    });
-  };
+  // Saved by the character effect, in the same step that queues the cloud
+  // upload; storing it here first left a gap where closing the tab kept the
+  // change on this device without ever marking it for upload.
+  const updateCharacterStats = (updater) => setCharacter(updater);
 
   /**
    * Death: offer the way back. A divine-intervention item, if carried, is spent

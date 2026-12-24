@@ -6,9 +6,10 @@ import {
 } from './cloudSaves';
 
 vi.mock('./authApi', () => ({ API_URL: 'https://example.test', isBackendConfigured: true, getToken: () => null }));
+const stale = vi.hoisted(() => ({ tab: false }));
 vi.mock('./storage', () => {
   const values = new Map();
-  return { default: { get: k => values.get(k), set: (k,v) => values.set(k,v), remove: k => values.delete(k) } };
+  return { default: { get: k => values.get(k), set: (k,v) => values.set(k,v), remove: k => values.delete(k), takeOverSlot: () => {}, isSlotStale: () => stale.tab } };
 });
 const response = body => ({ ok: true, json: async () => body });
 const copy = { character: { name:'Demo', stats:{ level:8 } } };
@@ -95,4 +96,41 @@ it('requires the known revision for deletion and retains local data on conflict'
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ownerId:'alice',expectedUpdatedAt:100});
   expect(storage.get('slot_2_character')).toEqual(copy.character);
   expect(hasSaveConflict(2)).toBe(true);
+});
+
+it('never uploads from a tab that another tab has overtaken',async()=>{
+  stale.tab=true;
+  expect(await flushSync(2)).toBe(false);
+  stale.tab=false;
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('recognizes its own upload when the reply was lost, and sends what came after',async()=>{
+  fetch.mockRejectedValueOnce(new Error('tab closed'));
+  await flushSync(2);
+  const lost=JSON.parse(fetch.mock.calls[0][1].body).data;
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce({ok:false,status:409})
+    .mockResolvedValueOnce(response({ownerId:'alice',updatedAt:101,data:lost}))
+    .mockResolvedValueOnce(response({updatedAt:102}));
+  expect(await flushSync(2)).toBe(true);
+  expect(JSON.parse(fetch.mock.calls[2][1].body).expectedUpdatedAt).toBe(101);
+  expect(storage.get('slot_2_cloud_synced_at')).toBe(102);
+  expect(hasSaveConflict(2)).toBe(false);
+});
+
+it('does not ask about its own upload at sign-in, but still asks about another device',async()=>{
+  fetch.mockRejectedValueOnce(new Error('tab closed'));
+  await flushSync(2);
+  const lost=JSON.parse(fetch.mock.calls[0][1].body).data;
+  const list=response({ownerId:'alice',slots:[{slot_index:2,char_name:'Demo',updated_at:101}]});
+  const confirm=vi.fn(()=>false);
+  fetch.mockResolvedValueOnce(list).mockResolvedValueOnce(response({ownerId:'alice',updatedAt:101,data:lost}));
+  await reconcileOnLogin({confirm});
+  expect(confirm).not.toHaveBeenCalled();
+  expect(storage.get('slot_2_sync_pending')).toBe(true);
+  storage.set('slot_2_cloud_synced_at',100);
+  fetch.mockResolvedValueOnce(list).mockResolvedValueOnce(response({ownerId:'alice',updatedAt:101,data:{...lost,_upload:'other device'}}));
+  await reconcileOnLogin({confirm});
+  expect(confirm).toHaveBeenCalledOnce();
 });

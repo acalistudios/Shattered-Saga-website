@@ -49,8 +49,8 @@ const authHeaders = () => {
 const canSync = () => isBackendConfigured;
 
 /** Read a slot out of local storage into a plain object. */
-export function collectSlot(slotIndex) {
-  const data = {};
+export function collectSlot(slotIndex, extra = {}) {
+  const data = { ...extra };
   for (const key of SLOT_KEYS) {
     const v = storage.get(`slot_${slotIndex}_${key}`);
     if (v !== null && v !== undefined) data[key] = v;
@@ -74,6 +74,7 @@ export function collectSlot(slotIndex) {
 /** Write a downloaded slot back into local storage. */
 export function applySlot(slotIndex, data) {
   if (typeof data?.character?.name !== 'string' || !data.character.name.trim()) return false;
+  storage.takeOverSlot(slotIndex); // the player chose to replace this slot
   storage.remove(`slot_${slotIndex}_dice_roll_log`);
   for (const key of SLOT_KEYS) {
     if (key in data) storage.set(`slot_${slotIndex}_${key}`, data[key]);
@@ -83,11 +84,13 @@ export function applySlot(slotIndex, data) {
 }
 
 export function clearLocalSlot(slotIndex) {
+  storage.takeOverSlot(slotIndex);
   storage.remove(`slot_${slotIndex}_dice_roll_log`);
   cancelSlotSync(slotIndex);
   conflicts.delete(slotIndex);
   reportSave(slotIndex,null);
   storage.remove(`slot_${slotIndex}_sync_pending`);
+  storage.remove(uploadsKey(slotIndex));
   for (const key of SLOT_KEYS) {
     storage.remove(`slot_${slotIndex}_${key}`);
     storage.remove(`shatteredsaga_slot_${slotIndex}_${key}`);
@@ -191,17 +194,43 @@ function reportSave(slot, message) {
   window.dispatchEvent(new CustomEvent(SAVE_CONFLICT_EVENT, { detail: slot }));
 }
 
+// Closing the tab mid-upload can leave the server holding this device's save
+// without this device knowing. Each upload therefore carries a random id, kept
+// here until the server confirms it, so the device can recognise its own save
+// instead of treating it as someone else's progress.
+const uploadsKey = slot => `slot_${slot}_unconfirmed_uploads`;
+async function adoptOwnUpload(slot) {
+  const mine = storage.get(uploadsKey(slot)) || [];
+  const owner = storage.get(SAVE_OWNER_KEY);
+  if (!mine.length) return false;
+  try {
+    const res = await fetch(`${API_URL}/api/saves/${slot}`, { headers: authHeaders(), credentials: 'include' });
+    if (!res.ok) return false;
+    const d = await res.json();
+    if (d.ownerId !== owner || storage.get(SAVE_OWNER_KEY) !== owner) return false;
+    if (!Number.isSafeInteger(d.updatedAt) || !mine.includes(d.data?._upload)) return false;
+    storage.set(`slot_${slot}_cloud_synced_at`, d.updatedAt);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Push one slot to the cloud. Returns true on success. */
-export async function pushSlot(slotIndex) {
+export async function pushSlot(slotIndex, mayRetry = true) {
   if (conflicts.has(slotIndex)) return false;
   if (!canSync()) return false;
-  const data = collectSlot(slotIndex);
+  // Another tab holds newer progress; this copy must never reach the cloud.
+  if (storage.isSlotStale(slotIndex)) return false;
+  const uploadId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const data = collectSlot(slotIndex, { _upload: uploadId });
   if (!data.character?.name) return false; // nothing worth syncing yet
   const lastSynced = Number(storage.get(`slot_${slotIndex}_cloud_synced_at`) || 0);
   const ownerId = storage.get(SAVE_OWNER_KEY);
   if (!ownerId || ownerId === GUEST_OWNER) return false;
   const payload = { data, charName: data.character.name, ownerId };
   storage.set(pendingKey(slotIndex),true);
+  storage.set(uploadsKey(slotIndex), [...(storage.get(uploadsKey(slotIndex)) || []), uploadId].slice(-20));
   if (lastSynced > 0) payload.expectedUpdatedAt = lastSynced;
   try {
     const res = await fetch(`${API_URL}/api/saves/${slotIndex}`, {
@@ -217,6 +246,7 @@ export async function pushSlot(slotIndex) {
       if (storage.get(SAVE_OWNER_KEY)!==ownerId) return false;
       if (!Number.isSafeInteger(d.updatedAt)) throw new Error('Missing save revision');
       storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt);
+      storage.remove(uploadsKey(slotIndex));
       conflicts.delete(slotIndex);
       reportSave(slotIndex, null);
       if (!forceTimers.has(slotIndex)) {
@@ -233,6 +263,7 @@ export async function pushSlot(slotIndex) {
     }
     // Never adopt the other writer's revision as permission to overwrite it.
     if (res.status === 409) {
+      if (mayRetry && await adoptOwnUpload(slotIndex)) return pushSlot(slotIndex, false);
       pauseSlot(slotIndex);
     } else {
       reportSave(slotIndex, res.status === 413 ? 'Save too large for cloud sync.' : 'Cloud upload failed.');
@@ -259,6 +290,7 @@ export async function pullSlot(slotIndex) {
     const applied = applySlot(slotIndex, d.data);
     if (applied) {
       storage.set(pendingKey(slotIndex),false);
+      storage.remove(uploadsKey(slotIndex));
       storage.set(`slot_${slotIndex}_cloud_synced_at`, d.updatedAt);
       conflicts.delete(slotIndex);
       reportSave(slotIndex, null);
@@ -429,6 +461,7 @@ function moveLocalSlot(from, to) {
   }
   const stamp = storage.get(`slot_${from}_local_updated_at`);
   storage.remove(pendingKey(from));
+  storage.remove(uploadsKey(from));
   storage.remove(`slot_${to}_cloud_synced_at`);
   if (stamp) storage.set(`slot_${to}_local_updated_at`, stamp);
   storage.remove(`slot_${from}_local_updated_at`);
@@ -568,6 +601,10 @@ export async function reconcileOnLogin({ confirm, unlockedSlots = [1, 2], gems =
     // or downloaded. The server stamps uploads a moment after local play, so
     // without this every reload asked to "restore" this device's own save.
     if (s.char_name === name && s.updated_at === Number(storage.get(`slot_${i}_cloud_synced_at`) || 0)) continue;
+
+    // The newer cloud copy may be this device's own last upload, confirmed too
+    // late for it to hear. Anything played since is still marked for upload.
+    if (await adoptOwnUpload(i)) continue;
 
     const okToPull = await confirm(
       `Slot ${i}: your account has "${s.char_name}" saved ${fmtDate(s.updated_at)}.\n` +

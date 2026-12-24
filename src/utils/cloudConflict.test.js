@@ -3,8 +3,10 @@ import { flushSync, saveFailures, pushSlot, SAVE_CONFLICT_EVENT, SAVE_STATE_EVEN
 
 vi.mock('./authApi', () => ({ API_URL: 'https://example.test', isBackendConfigured: true, getToken: () => null }));
 vi.mock('./storage', () => ({ default: {
-  get: key => key.endsWith('_character') ? { name: 'Fixture' } : 15,
+  get: key => key.endsWith('_character') ? { name: 'Fixture' } : key.endsWith('_unconfirmed_uploads') ? null : 15,
   set: vi.fn(),
+  remove: vi.fn(),
+  isSlotStale: () => false,
 } }));
 afterEach(() => {
   vi.useRealTimers();
