@@ -24,6 +24,8 @@ import storage from '../utils/storage';
 import { calculateWeightAndVolume, getItemDetails, getItemSlot, getEquippedDefenseGear } from '../utils/items';
 import AccountStatusPills from '../components/AccountStatusPills';
 import ResurrectionModal from '../components/ResurrectionModal';
+import { requestedCheck, shortName, stripCheckRequests, typedSpellSkill } from '../utils/gmChecks';
+import { formatCoin } from '../data/payouts';
 import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePlayerNpcDesc } from '../utils/playerInput';
 import { getToken } from '../utils/authApi';
 import { skillRankCost } from '../data/progressionRewards';
@@ -63,7 +65,7 @@ function renderMessageContent(content, destinations = null) {
 
   // Music cues ([tension], [hazard], [stealth_start]) and internal engine directives
   // stay in stored history for the AI/audio/dice engine, but are not shown raw to the reader.
-  content = content
+  content = stripCheckRequests(content)
     .replace(/[ \t]*\[\s*(?:tension|hazard|stealth_start|combat_end)\s*\]/gi, '')
     .replace(/[ \t]*\[\s*(?:Coin Found|Persistence|Notice|Bleeding Tick|Bleeding check|Combat|Healing Applied|status|Item Added|Item Removed|Item Used|Power Used|Status Expired|Spell roll notes|Condition|Tidal Surge & Mend|Reward Item Effect|Ammunition Recovery|Objective Recorded|Ending Recorded|Elemental Ability Used|Suggestions?)\s*:[^\]]*\]/gi, '')
     .replace(/[ \t]*\[[^\]]+\bassist\s*:[^\]]*\]/gi, '')
@@ -445,6 +447,15 @@ export default function PlayScreen({
           effectiveDifficulty = 'novice';
           effectiveSp = 1;
         }
+      } else {
+        // Any other typed spell still goes through the engine: it rolls, and a
+        // cast costs 1 SP when the player has the training and the points.
+        const spell = typedSpellSkill(sanitizedInput);
+        if (spell) {
+          effectiveSkill = spell;
+          const pool = { divine_manifestation: 'divineSP', arcane_shaping: 'arcaneSP' }[spell];
+          effectiveSp = pool && (character.stats?.[pool] || 0) > 0 && (character.skills?.[spell] || 0) > 0 ? 1 : 0;
+        }
       }
     }
 
@@ -681,6 +692,10 @@ export default function PlayScreen({
   const getSkillLabel = (skillId) => (
     SKILLS_LIST.find((skill) => skill.id === skillId)?.name || skillId.replace(/_/g, ' ')
   );
+
+  // A roll the GM asked for in its latest reply, offered as a button above the text box.
+  const lastMessage = history[history.length - 1];
+  const gmCheck = lastMessage?.role === 'model' ? requestedCheck(lastMessage.content, SKILLS_LIST) : null;
 
   const handleSuggestedChoice = (choice) => {
     if (!choice || isLoading) return;
@@ -2539,7 +2554,7 @@ export default function PlayScreen({
                           title={`${comp.name} · +1 all checks · +1d2 ${comp.skills.slice(0, 3).map(getSkillLabel).join(', ')}`}
                           className="px-2 py-0.5 rounded bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-500/40 text-emerald-200 text-4xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
                         >
-                          🤝 Ask {comp.name.split(' ')[0]} (1 Turn)
+                          🤝 Ask {shortName(comp.name)} (1 Turn)
                         </button>
                       );
                     })}
@@ -3182,6 +3197,16 @@ export default function PlayScreen({
             </p>
           )}
 
+          {gmCheck && !skillFocus && inputMode !== 'ooc' && !isLoading && (
+            <button
+              type="button"
+              onClick={() => { setSkillFocus(gmCheck.skillId); inputRef.current?.focus(); }}
+              className="w-full text-left px-3 py-2 rounded bg-amber-950/40 border border-amber-500/50 hover:border-amber-400 text-xs font-bold text-amber-200 cursor-pointer transition-colors"
+            >
+              🎲 The GM calls for a {gmCheck.skillName} roll{gmCheck.target ? ` (${gmCheck.target})` : ''}. Tap to use it, then say how.
+            </button>
+          )}
+
           <div className="flex gap-2">
             <input
               ref={inputRef}
@@ -3371,8 +3396,8 @@ export default function PlayScreen({
                     <div className="text-4xs uppercase text-slate-400 font-bold">Downtime Training</div>
                   </div>
                   <div className="rounded bg-slate-900 border border-slate-800 p-2 text-center">
-                    <div className="text-lg font-black text-slate-200">+{milestoneRewards.baseCurrencyCp}</div>
-                    <div className="text-4xs uppercase text-slate-400 font-bold">Copper</div>
+                    <div className="text-lg font-black text-slate-200">+{formatCoin(milestoneRewards.baseCurrencyCp)}</div>
+                    <div className="text-4xs uppercase text-slate-400 font-bold">Coin</div>
                   </div>
                 </div>
                 <p className="text-3xs text-slate-500 mt-2">
@@ -4005,7 +4030,7 @@ export default function PlayScreen({
                 }}
                 className="px-4 py-2 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider cursor-pointer shadow"
               >
-                Recruit {recruitModalComp.name.split(' ')[0]}
+                Recruit {shortName(recruitModalComp.name)}
               </button>
             </div>
           </div>

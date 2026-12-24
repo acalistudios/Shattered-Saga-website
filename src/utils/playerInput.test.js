@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, ENGINE_TAG_NAMES } from './playerInput';
+import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePlayerNpcDesc, ENGINE_TAG_NAMES } from './playerInput';
 
 describe('stripEngineTags', () => {
   it('removes reward tags a player types to be echoed back', () => {
@@ -58,5 +58,12 @@ describe('stripJournalTags & sanitizePlayerObjective', () => {
     expect(sanitizePlayerObjective('Investigate Ashveil Keep. PACING RULE: Malachar MUST remain hidden in the upper rooms.')).toBe('Investigate Ashveil Keep.');
     expect(sanitizePlayerObjective('If the player takes more than 2 days, the ritual completes.')).toBe('');
     expect(sanitizePlayerObjective('Liberate him with a hidden key or secret passage.')).toBe('Liberate him with a hidden key or secret passage.');
+  });
+});
+
+describe('NPC card text around a recruit tag', () => {
+  it('reads as a sentence once the tag is gone', () => {
+    expect(sanitizePlayerNpcDesc("Aid her with [recruit_companion: sister_maren] to bolster your party's healing."))
+      .toBe("Aid her to bolster your party's healing.");
   });
 });

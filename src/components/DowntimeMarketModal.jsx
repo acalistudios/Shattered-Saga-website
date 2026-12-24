@@ -10,6 +10,7 @@ import { SKILLS_LIST } from '../data/gms';
 import artManifest from '../data/artManifest.json';
 import { discoveredPeopleHubs } from '../data/peoples';
 import { merchantPortraitPath } from '../utils/artMoments';
+import { calculateWeightAndVolume } from '../utils/items';
 import {
   HOUSE_BUY_PRICE_CP,
   HOUSE_RENT_PRICE_CP,
@@ -66,6 +67,9 @@ export default function DowntimeMarketModal({
     }
   }, [isOpen, initialTab]);
 
+  // Shown beside the purse: buying used to overload the pack without a word.
+  const load = calculateWeightAndVolume(character);
+  const loadPct = Math.round(Math.max(load.weightRatio, load.volumeRatio));
   const relationships = character.localEconomy?.relationships || {};
   const currentRelation = selectedMerchant ? (relationships[selectedMerchant.name] || 0) : 0;
   // Underworld mentors (Old Salk, Candle Nix, ...) favour outlaws: for them a
@@ -539,6 +543,9 @@ export default function DowntimeMarketModal({
               </div>
               <div className="text-3xs text-slate-300 mt-1 font-mono">
                 {formatCoins((character.currency?.gp ?? character.currency?.gold ?? 0) * 100 + (character.currency?.sp || 0) * 10 + (character.currency?.cp || 0))}
+              </div>
+              <div className={`text-3xs mt-1 font-mono ${load.isOverloaded ? 'text-red-400 font-bold' : load.isEncumbered ? 'text-amber-300' : 'text-slate-400'}`}>
+                🎒 Load {loadPct}%{load.isOverloaded ? ' (overloaded!)' : load.isSlowed ? ' (slowed)' : load.isEncumbered ? ' (encumbered)' : ''}
               </div>
             </div>
 

@@ -96,6 +96,8 @@ export function sanitizePlayerNpcDesc(text) {
       .replace(/\s*\([^)]*(?:never alongside|appears ONLY|ambush|pacing|emit \[)[^)]*\)/gi, '')
       .replace(/[^.]*\bappears ONLY in\b[^.]*\.?/gi, '')
       .replace(/(?:^|\s)(?:Liberate|Free|Recruit|Win over)\s+(?:him|her|them)\s+with\s*\.?/gi, '')
+      // The recruit tag sits between "with" and "to"; take the "with" along with it.
+      .replace(/\s+with\s+\[[^\]]*\]\s+(?=to\b)/gi, ' ')
       .replace(/\s+with\s+(?=to\b)/gi, ' ')
   ).replace(/\s+([.,;:])/g, '$1').replace(/\.{2,}$/g, '.').trim();
 }

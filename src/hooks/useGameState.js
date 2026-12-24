@@ -96,6 +96,7 @@ import {
   applySecretDangerCleared,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
+import { drainsFatigue, withArticle } from '../utils/gmChecks';
 
 function addCopperToCurrency(currency = {}, amountCp = 0) {
   const currentCp = (currency.gp || currency.gold || 0) * 100 + (currency.sp || 0) * 10 + (currency.cp || 0);
@@ -5872,6 +5873,12 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       finalDaysWithoutFood = hasRations ? 0 : (character.daysWithoutFood || 0) + 1;
     }
 
+    // A "2 Fatigue" attack (a sorrow toll, a chill) tires the player instead of
+    // wounding them, as the attack card promises.
+    const tires = drainsFatigue(enemyAttack.damageExpr);
+    const fatigueLoss = tires ? netDamage : 0;
+    const hpLoss = tires ? 0 : netDamage;
+
     setCharacter(prev => {
       const updated = { ...prev };
       updated.inventory = finalInventory;
@@ -5880,17 +5887,17 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // Update HP & Temp HP
       let nextHp = prev.stats.hp;
       let nextTempHp = prev.stats.tempHp || 0;
-      if (netDamage > 0) {
+      if (hpLoss > 0) {
         if (nextTempHp > 0) {
-          if (nextTempHp >= netDamage) {
-            nextTempHp -= netDamage;
+          if (nextTempHp >= hpLoss) {
+            nextTempHp -= hpLoss;
           } else {
-            const remainder = netDamage - nextTempHp;
+            const remainder = hpLoss - nextTempHp;
             nextTempHp = 0;
             nextHp = Math.max(-5, nextHp - remainder);
           }
         } else {
-          nextHp = Math.max(-5, nextHp - netDamage);
+          nextHp = Math.max(-5, nextHp - hpLoss);
         }
       }
 
@@ -5910,7 +5917,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
       // Fatigue change
       const maxFatigue = prev.stats.maxFatigue || 15;
-      const nextFatigue = Math.min(maxFatigue, (prev.stats.fatigue || 0) - 0.1);
+      const nextFatigue = Math.min(maxFatigue, (prev.stats.fatigue || 0) - 0.1 - fatigueLoss);
 
       updated.stats = {
         ...prev.stats,
@@ -5937,12 +5944,12 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (defenseSkillId === 'acrobatics') {
         combatResultText = `Successfully dodged! Negated all incoming damage.`;
       } else if (isWard) {
-        combatResultText = `Resisted! The ${enemyAttack.name}'s ${enemyAttack.damageType || 'spell'} finds no hold on your will. No damage taken.`;
+        combatResultText = `Resisted! ${withArticle(enemyAttack.name, 'The')}'s ${enemyAttack.damageType || 'spell'} finds no hold on your will. No damage taken.`;
       } else {
-        combatResultText = `Successfully blocked! Raw Damage: ${rawDamage}, Shield Soak: ${shieldSoak} (${shieldRollStr || '0'}), Armor Soak: ${finalArmorSoak} (${armorRollStr || '0'}). Net damage taken: ${netDamage} HP.`;
+        combatResultText = `Successfully blocked! Raw Damage: ${rawDamage}, Shield Soak: ${shieldSoak} (${shieldRollStr || '0'}), Armor Soak: ${finalArmorSoak} (${armorRollStr || '0'}). Net damage taken: ${netDamage} ${tires ? 'Fatigue' : 'HP'}.`;
       }
     } else {
-      combatResultText = `Failed to defend! Raw Damage: ${rawDamage} (Weapon roll ${rawDamageRoll} + Margin ${marginBonus}), Armor Soak: ${finalArmorSoak} (${armorRollStr || '0'}). Net damage taken: ${netDamage} HP.`;
+      combatResultText = `Failed to defend! Raw Damage: ${rawDamage} (Weapon roll ${rawDamageRoll} + Margin ${marginBonus}), Armor Soak: ${finalArmorSoak} (${armorRollStr || '0'}). Net damage taken: ${netDamage} ${tires ? 'Fatigue' : 'HP'}.`;
     }
     if (matchup.notes.length) combatResultText += ` Matchup: ${matchup.notes.join('; ')}.`;
     if (defenseSuccess && foeFumbled(playerRollTotal, enemyRollTotal)) combatResultText += ' The foe fumbled and left itself wide open: a counter-attack is yours.';
@@ -5966,7 +5973,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const displayTime = formatTime(timeResult.nextDay, timeResult.nextHour);
     const newLogMsg = {
       role: 'model',
-      content: `*You brace yourself as the ${enemyAttack.name} attacks!* \n\n${rollText}\n\n${combatResultText}\n\n[Notice: 10 seconds passed. Current time: ${displayTime}. Fatigue: ${(localFatigue - 0.1).toFixed(1)}/${character.stats.maxFatigue?.toFixed(1)}]`,
+      content: `*You brace yourself as ${withArticle(enemyAttack.name)} attacks!* \n\n${rollText}\n\n${combatResultText}\n\n[Notice: 10 seconds passed. Current time: ${displayTime}. Fatigue: ${(localFatigue - 0.1 - fatigueLoss).toFixed(1)}/${character.stats.maxFatigue?.toFixed(1)}]`,
       checkDetails: null
     };
 

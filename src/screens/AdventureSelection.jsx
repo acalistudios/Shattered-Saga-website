@@ -160,7 +160,9 @@ export default function AdventureSelection({
 
   const [viewMode, setViewMode] = useState('map'); // 'map' or 'list'
   const [mapLevel, setMapLevel] = useState('world'); // 'world' or 'region1'
-  const [selectedRegionId, setSelectedRegionId] = useState('region1');
+  // Open on the region of the latest finished quest, not always Region 1.
+  const [selectedRegionId, setSelectedRegionId] = useState(() =>
+    MAP_NODES[(character?.completed_adventures || []).at(-1)]?.region || 'region1');
   const [selectedNodeId, setSelectedNodeId] = useState('ashveil_keep');
 
   const [activeTransitChallengeId, setActiveTransitChallengeId] = useState(null); // 'region2' | 'region3' | 'region4'
@@ -593,7 +595,10 @@ export default function AdventureSelection({
               {/* Map Background Aesthetics (Grid, Parchment Image) */}
               <div className="absolute inset-0 bg-grid-pattern opacity-5 pointer-events-none z-0"></div>
               
+              {/* The key drops the old map at once: a slow load used to leave the
+                  continent showing under another region's pins. */}
               <img 
+                key={mapLevel}
                 src={MAP_IMAGES[mapLevel] || MAP_IMAGES.world} 
                 alt="Saga Campaign Map" 
                 className="absolute inset-0 w-full h-full object-cover opacity-[0.92] select-none pointer-events-none filter sepia-[10%] brightness-[92%] contrast-[105%] z-0"
