@@ -8,6 +8,7 @@ import { ADVENTURES_LIST } from '../data/adventures';
 import { renameMerchantKeys, renameAdventureTrades } from '../utils/merchantRenames';
 import { stripJournalTags } from '../utils/playerInput';
 import { strikeLeftFoeAlive } from '../utils/strikeOutcome';
+import { forgetFoe, rememberFoe, returningHp } from '../utils/foeMemory';
 import { getAdventureById } from '../data/adventureLookup';
 import { checkSafetyViolation, getGMStrikeWarning, getGMSternWarning, calculateLockoutExpiry, isGloballyBanned } from '../utils/safety';
 import { generateMerchantStock, TAVERNS, getTrainerConfig } from '../data/downtimeMerchants';
@@ -861,6 +862,10 @@ export default function useGameState() {
   }, [combatStance, activeSlotIndex, character?.name]);
 
   const hydratedDiceSlotsRef = useRef(new Set());
+  // A GM reply arrives long after its action was sent. The strike itself has
+  // already changed the foe by then, so replies must read the live one.
+  const activeEnemyRef = useRef(activeEnemy);
+  useEffect(() => { activeEnemyRef.current = activeEnemy; }, [activeEnemy]);
   useEffect(() => {
     if (!character?.name || !Array.isArray(history) || history.length === 0) return;
     if ((diceRollLog || []).length > 0) {
@@ -1490,6 +1495,9 @@ export default function useGameState() {
 
     // The GM decides the engine: The Loremaster narrates with the premium chain,
     // The Chronicler with the standard one. BYOK players keep their own key.
+    // Read the saved choice: combat and other built-in actions call this
+    // without a tier, and must not spend hosted turns for a BYOK player.
+    if (storage.get('settings', {}).engineTier === 'byok') engineTier = 'byok';
     if (engineTier !== 'byok') engineTier = activeGm.premium ? 'premium' : 'free';
 
     // Death no longer ends the campaign: it opens the resurrection choice. The
@@ -2734,6 +2742,12 @@ Items lying on the ground in this room: ${(droppedItems[activeAdventureId]?.[cur
 The following enemies have ALREADY been defeated in this adventure: ${defeatedHere.join(', ')}. Never respawn them, restart their combat, or replay their first-entry ambush script when the player revisits a cleared room.\n`;
     }
 
+    const leftStanding = (character.progression?.woundedFoes || []).filter(f => f.adventureId === activeAdventureId);
+    if (leftStanding.length > 0 && !character.is_free_roaming) {
+      systemPrompt += `\n\n[LEFT THE FIGHT ALIVE]
+These foes fled, yielded or were talked down: ${leftStanding.map(f => `${f.name} (${f.hp}/${f.maxHp} HP)`).join(', ')}. Do not replay their first-entry ambush. If the story brings one back, the engine keeps its wounds.\n`;
+    }
+
     if (character.is_free_roaming) {
       systemPrompt += `\n\n[MODE: FREE ROAM / REST & RECOVER]
 The player has already completed the main quest of this adventure.
@@ -3075,13 +3089,28 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (combatEndTriggered) {
         // Read the fallen enemy BEFORE clearing it: killing the carrier is one
         // of the two ways to get stripped gear back.
-        const defeatedName = activeEnemy?.name || '';
+        // The engine may already have cleared a foe it brought to 0 HP, so the
+        // name can come from when the action was sent.
+        const foe = activeEnemyRef.current;
+        const defeatedName = (foe || activeEnemy)?.name || '';
+        // A foe that leaves the fight on its feet is not defeated: keep its
+        // wounds in case the GM brings it back (utils/foeMemory.js).
+        const stillStanding = foe?.hp > 0;
+        if (defeatedName && activeAdventureId) {
+          const hours = getGameHourStamp(character.stats?.day, character.stats?.hour);
+          setCharacter(prev => ({
+            ...prev,
+            progression: stillStanding
+              ? rememberFoe(prev.progression || {}, { adventureId: activeAdventureId, foe, hours })
+              : forgetFoe(prev.progression || {}, { adventureId: activeAdventureId, name: defeatedName }),
+          }));
+        }
         setActiveEnemy(null);
         setCombatStance(null);
         setCounterOpportunities(null);
         if (defeatedName) {
           tryRecoverGear({ defeatedEnemyName: defeatedName });
-          if (activeAdventureId && !onPatrol && !onArena) {
+          if (activeAdventureId && !onPatrol && !onArena && !stillStanding) {
             setCharacter(prev => {
               const existingMap = prev.progression?.defeatedEnemiesByAdventure || {};
               const existingList = existingMap[activeAdventureId] || [];
@@ -3139,8 +3168,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // Initialize activeEnemy if starting combat or attacks received
       // A placeholder foe (started without a resolvable name) is upgraded as soon
       // as the GM names a real NPC in an [enemy_attack].
-      const upgradingPlaceholder = activeEnemy?.isPlaceholder && parsedEnemyAttacks.length > 0;
-      if ((combatStartTriggered || parsedEnemyAttacks.length > 0) && (!activeEnemy || upgradingPlaceholder)) {
+      const currentFoe = activeEnemyRef.current;
+      const upgradingPlaceholder = currentFoe?.isPlaceholder && parsedEnemyAttacks.length > 0;
+      if ((combatStartTriggered || parsedEnemyAttacks.length > 0) && (!currentFoe || upgradingPlaceholder)) {
         const activeAdv = getAdventureById(activeAdventureId);
         let targetName = parsedEnemyAttacks.length > 0 ? parsedEnemyAttacks[0].name.trim() : combatStartTarget;
         // Never guess an ally from a name mention; see utils/combatTarget.js.
@@ -3154,7 +3184,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         // its damage rather than rebuilding a fresh full-HP placeholder.
         const skipUpgrade = upgradingPlaceholder && !foundNpc;
         // Carry damage already dealt to the placeholder over to the real NPC.
-        const damageTaken = upgradingPlaceholder ? Math.max(0, (activeEnemy.maxHp || 0) - (activeEnemy.hp || 0)) : 0;
+        const damageTaken = upgradingPlaceholder ? Math.max(0, (currentFoe.maxHp || 0) - (currentFoe.hp || 0)) : 0;
 
         const scaling = activeAdv ? getDifficultyScaling(character, activeAdv, foundNpc) : { hpMultiplier: 1.0, attackModifier: 0, defenseModifier: 0, band: 'expected' };
 
@@ -3178,7 +3208,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           if (enemyStyle.style === 'none') enemyStyle = enemyStyleFromWeapon(parsedEnemyAttacks[0]?.weapon);
           setActiveEnemy({
             name: foundNpc.name,
-            hp: Math.max(1, scaledHp - damageTaken),
+            hp: Math.max(1, returningHp(character.progression, {
+              adventureId: activeAdventureId, name: foundNpc.name, maxHp: scaledHp,
+              hours: getGameHourStamp(character.stats?.day, character.stats?.hour),
+            }) - damageTaken),
             maxHp: scaledHp,
             armorSoak: armorSoak,
             style: enemyStyle.style,
@@ -3202,7 +3235,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             name: targetName || "Hostile Foe",
             // Unnamed: eligible to be upgraded by a later named [enemy_attack].
             isPlaceholder: !targetName,
-            hp: scaledHp,
+            hp: returningHp(character.progression, {
+              adventureId: activeAdventureId, name: targetName, maxHp: scaledHp,
+              hours: getGameHourStamp(character.stats?.day, character.stats?.hour),
+            }),
             maxHp: scaledHp,
             armorSoak: '1d3',
             ...enemyStyleFromWeapon(parsedEnemyAttacks[0]?.weapon),
