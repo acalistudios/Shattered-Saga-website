@@ -50,7 +50,7 @@ import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../
 import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
-import { historyForGm, tidyGmReply } from '../utils/gmHistory';
+import { historyForGm, latestSuggestions, tidyGmReply, quietFightNote } from '../utils/gmHistory';
 import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack } from '../utils/packEngine';
 import {
   fleePackAnimalOnCombat,
@@ -639,6 +639,7 @@ export default function useGameState() {
   const [activeGmId, setActiveGmId] = useState(() => storage.get(`slot_${activeSlotIndex}_active_gm_id`, null));
   const [gmEnergies, setGmEnergies] = useState(() => storage.get(`slot_${activeSlotIndex}_gm_energies`, DEFAULT_ENERGIES));
   const [history, setHistory] = useState(() => storage.get(`slot_${activeSlotIndex}_history`, []));
+  const dynamicSuggestions = latestSuggestions(history);
   const [journal, setJournal] = useState(() => normalizeJournal(storage.get(`slot_${activeSlotIndex}_journal`, null)));
   // Skill tally for the adventure step
   const [skillTally, setSkillTally] = useState(() => storage.get(`slot_${activeSlotIndex}_skill_tally`, {}));
@@ -657,12 +658,10 @@ export default function useGameState() {
   const [safetyState, setSafetyState] = useState(() => storage.get(`slot_${activeSlotIndex}_safety_state`, DEFAULT_SAFETY_STATE));
   const [nextRollModifier, setNextRollModifier] = useState(() => storage.get(`slot_${activeSlotIndex}_next_roll_modifier`, 0));
   const [sceneFailStreak, setSceneFailStreak] = useState({ room: '', count: 0 });
-  const [dynamicSuggestions, setDynamicSuggestions] = useState([]);
   const [debugLog, setDebugLog] = useState([]);
 
-  // Never leak dynamic suggestions or retry streaks from a previous adventure.
+  // Never leak retry streaks from a previous adventure.
   useEffect(() => {
-    setDynamicSuggestions([]);
     setSceneFailStreak({ room: '', count: 0 });
   }, [activeAdventureId]);
   const [lastActionParams, setLastActionParams] = useState(null);
@@ -2918,7 +2917,7 @@ GM Instructions for automated tags:
 - Combat conditions change the dice, so apply them only when the story clearly causes one: [status: player <condition> <rounds>] or [status: enemy <condition> <rounds>], at most ${MAX_GM_DURATION} rounds. Conditions: ${Object.entries(CONDITIONS).map(([id, c]) => `${id} (${c.desc})`).join('; ')}. stone_mantle is for the player only and entangled for foes only (the Gladiator Net; an entangled foe spends its turns struggling free, so emit no [enemy_attack] for it). The engine tracks and ends them; do not narrate a condition the tag did not apply.${activeEnemy?.conditions?.length ? ` The current foe is: ${activeEnemy.conditions.map(c => `${c.id || c.name} (${c.duration} rounds)`).join(', ')}.` : ''}${(character.stats?.statuses || []).length ? ` The player is: ${character.stats.statuses.map(s => `${s.name} (${s.duration} rounds)`).join(', ')}.` : ''}
 - Record only known reward objectives/endings for the current adventure: [objective_complete: objective_id], [ending_selected: ending_id]
 - When an enemy strikes at the player, do NOT narrate the hit landing or the player's injury. Emit the attack and let the engine roll the player's defense and apply damage: [enemy_attack: Attacker Name | attack dice | vs Dodge or Block (or vs Will for a curse, terror, possession or other mental/magical attack that armour cannot stop) | dmg damage dice | damage type | weapon], e.g. [enemy_attack: Saltblood Guard | 2d6 | vs Block | dmg 1d6 | blunt | club and wooden shield]. One tag per attack. Name the weapon the foe really uses, and include "shield" if it carries one, "two" or "twin" if it fights with a blade in each hand, or the bow/crossbow if it shoots: the engine uses it for fighting-style matchups.
-- A fight follows the player from room to room: the foe pursues. Emit [combat_end] only when the fight truly ends — the foe is defeated, subdued, bound, surrenders, or flees, or the player escapes in a way that stops the pursuit (locking a door behind them, blocking the passage, losing them). Merely moving to another room does not end a fight.
+- A fight follows the player from room to room: the foe pursues. Emit [combat_end] only when the fight truly ends — the foe is defeated, subdued, bound, surrenders, or flees, or the player escapes in a way that stops the pursuit (locking a door behind them, blocking the passage, losing them). A bout, duel or spar that finishes is a fight that ends. Merely moving to another room does not end a fight.${quietFightNote(updatedHistory, activeEnemy)}
 - When the adventure's story reaches its conclusion (the player has achieved or decisively failed its central goal and the adventure is over), emit [milestone: adventure_complete] exactly once, alongside the matching [ending_selected: ending_id] if one fits. This is the only way the adventure is recorded as completed; never emit it mid-adventure.
 - Do not award permanent skill ranks, skill points, attribute increases, major gear, gems, premium turns, or permanent abilities through freeform narration. Milestone rewards are engine-controlled.
 Ensure all tags are formatted exactly as shown. Always describe the narrative event corresponding to the tags.
@@ -3414,13 +3413,17 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const knownOutcomeIds = new Set((rewardModel?.recommendedSpecialRewards || []).flatMap(r => r.requires || []));
 
       const objectiveRegex = /\[objective_complete:\s*([a-z0-9_-]+)\]/gi;
-      const objectiveMatches = [...cleanedText.matchAll(objectiveRegex)]
-        .map(m => m[1].trim().toLowerCase())
-        .filter(id => knownOutcomeIds.has(id));
+      const objectiveClaims = [...cleanedText.matchAll(objectiveRegex)].map(m => m[1].trim().toLowerCase());
+      const objectiveMatches = objectiveClaims.filter(id => knownOutcomeIds.has(id));
       cleanedText = cleanedText.replace(objectiveRegex, '').trim();
 
       const questStepRegex = /\[quest_step_complete:\s*([a-z0-9_-]+)\]/gi;
-      const questStepMatches = [...cleanedText.matchAll(questStepRegex)].map(m => m[1].trim().toLowerCase());
+      // The GM sometimes reports a main step as an objective (2026-12-25 playtest); count it as the step it is.
+      const stepIds = new Set((getAdventureById(activeAdventureId)?.questSteps || []).map(step => step.id));
+      const questStepMatches = [...new Set([
+        ...[...cleanedText.matchAll(questStepRegex)].map(m => m[1].trim().toLowerCase()),
+        ...objectiveClaims.filter(id => stepIds.has(id)),
+      ])];
       cleanedText = cleanedText.replace(questStepRegex, '').trim();
 
       const sideQuestRegex = /\[side_quest_complete:\s*([a-z0-9_-]+)\]/gi;
@@ -4283,7 +4286,6 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const validSkillIds = new Set(SKILLS_LIST.map((s) => s.id));
       const extracted = extractSuggestedActions(cleanedText, validSkillIds);
       cleanedText = extracted.cleanedText;
-      setDynamicSuggestions(extracted.suggestions);
 
       // Record per-turn debug telemetry (raw GM output + cleaned text + state)
       // for one-click Debug JSON export in PlayScreen.
@@ -4309,6 +4311,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         role: 'model',
         content: cleanedText,
         ...(tidied.attackTags.length ? { attackTags: tidied.attackTags } : {}),
+        ...(extracted.suggestions.length ? { suggestions: extracted.suggestions } : {}),
         imagePrompt: null,
         imageUrl: null,
         checkDetails: rollDetails

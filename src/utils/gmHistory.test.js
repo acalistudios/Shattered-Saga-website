@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyForGm, tidyGmReply } from './gmHistory';
+import { historyForGm, latestSuggestions, quietFightNote, tidyGmReply } from './gmHistory';
 
 const NOTE = '[Combat: Enemy is attacking! Defense roll required. Attacks queued: 1]';
 const TAG = '[enemy_attack: Volcanic Warden | 2d6 | vs Block | dmg 1d8 | blunt | basalt fist]';
@@ -25,6 +25,17 @@ describe('historyForGm', () => {
   });
 });
 
+describe('latestSuggestions', () => {
+  it('belong to the latest reply only, and survive engine lines after it', () => {
+    const suggestions = [{ text: 'Look around' }];
+    const reply = { role: 'model', content: 'A room.', suggestions };
+    expect(latestSuggestions([reply])).toBe(suggestions);
+    expect(latestSuggestions([reply, { role: 'model', content: '[Pack Recovered: ...]' }])).toBe(suggestions);
+    expect(latestSuggestions([reply, { role: 'user', content: 'I leave.' }, { role: 'model', content: '' }])).toEqual([]);
+    expect(latestSuggestions(null)).toEqual([]);
+  });
+});
+
 describe('tidyGmReply', () => {
   it('turns a copied attack note into the attack it stands for', () => {
     const r = tidyGmReply(`One last blow.\n\n${NOTE}`, { history: [{ role: 'model', content: '', attackTags: [TAG] }], foe });
@@ -40,10 +51,33 @@ describe('tidyGmReply', () => {
     const { text } = tidyGmReply('Done. [Item Removed: Rope, Torch] [Objective Recorded: free_miners] [Ending Recorded: mercy]');
     for (const tag of ['[remove_item: Rope]', '[remove_item: Torch]', '[objective_complete: free_miners]', '[ending_selected: mercy]']) expect(text).toContain(tag);
   });
+  it('does not show the GM its own suggestion in another alphabet', () => {
+    expect(historyForGm([{ role: 'model', content: 'He yields.\n[ सुझाव: Pin him | Athletics | professional]' }])).toEqual([{ role: 'model', content: 'He yields.' }]);
+  });
+  it('reads a suggestion whose label is in another alphabet, and leaves other text alone', () => {
+    expect(tidyGmReply('He yields.\n[ सुझाव: Pin him to the bars | Athletics | professional]').text).toBe('He yields.\n[suggest: Pin him to the bars | Athletics | professional]');
+    for (const other of [TAG, '[suggest: Wait | none | novice]', '[café: closed]', 'A sign reads [Ærun: a | b | c].']) expect(tidyGmReply(other).text).toBe(other);
+  });
   it('does not let a foe killed this turn come back, but lets another join', () => {
     const other = '[enemy_attack: Ash Hound | 2d4 | vs Dodge | dmg 1d4 | piercing]';
     const r = tidyGmReply(`It falls. [combat_start: Volcanic Warden] ${TAG} ${other}`, { slain: 'Volcanic Warden' });
     expect(r.text).not.toMatch(/combat_start|Volcanic Warden \|/);
     expect(r.attackTags).toEqual([other]);
+  });
+});
+
+describe('quietFightNote', () => {
+  const said = (content, attackTags) => ({ role: 'model', content, ...(attackTags ? { attackTags } : {}) });
+  const did = (content) => ({ role: 'user', content });
+  const quiet = [did('I bow.'), said('The crowd roars.'), did('I lift his arm.'), said('They stand.'), did('We walk off.')];
+  it('asks the GM to close or continue a fight nobody is fighting', () => {
+    expect(quietFightNote(quiet, foe)).toMatch(/2 replies.*Volcanic Warden.*\[combat_end\]/);
+  });
+  it('stays silent in a real fight, just after one, and when there is no foe', () => {
+    expect(quietFightNote([...quiet, said('It swings.', [TAG]), did('I wait.')], foe)).toBe('');
+    expect(quietFightNote([...quiet, did('[Combat Action: Melee Strike] I strike.'), said('A miss.'), did('I wait.')], foe)).toBe('');
+    expect(quietFightNote([...quiet, said('*You brace yourself as it attacks!*'), did('I wait.'), said('It circles.')], foe)).toBe('');
+    expect(quietFightNote(quiet, null)).toBe('');
+    expect(quietFightNote(quiet, { ...foe, hp: 0 })).toBe('');
   });
 });

@@ -2238,7 +2238,7 @@ export default function PlayScreen({
                   <div className="grid gap-2 sm:grid-cols-3">
                     {activeRoomChoices.map((choice, idx) => {
                       const rank = character.skills?.[choice.skill] || 0;
-                      const skillName = choice.skill ? getSkillLabel(choice.skill) : 'Narrative';
+                      const skillName = choice.skill ? getSkillLabel(choice.skill) : '';
                       const difficultyLabel = DIFFICULTY_LABELS[choice.difficulty] || choice.difficulty;
 
                       return (
@@ -2251,7 +2251,7 @@ export default function PlayScreen({
                         >
                           <span className="block text-xs font-bold text-slate-200 leading-snug">{stripEngineTags(choice.text)}</span>
                           <span className="block mt-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                            {skillName} | {difficultyLabel} | Rank {rank}
+                            {choice.skill ? `${skillName} | ${difficultyLabel} | Rank ${rank}` : 'No roll'}
                           </span>
                         </button>
                       );

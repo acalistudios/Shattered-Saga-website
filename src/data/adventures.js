@@ -1186,7 +1186,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: titanBanner,
     startingDay: 1,
     startingHour: 10.0, // 10:00 AM
-    startingPrompt: 'You wake beneath the Iron Colosseum with iron manacles on your wrists, sand in your mouth, and the roar of a crowd shaking dust from the ceiling. Around you, prisoners sharpen scrap blades, beasts snarl behind bronze gates, and an arena herald announces that today\'s blood will please the city. Your gear is gone. A scarred arena trainer watches you from the torchlight, arms folded, studying whether you mean to fight or fold. What do you do before the first match begins?',
+    startingPrompt: 'You wake beneath the Iron Colosseum with iron manacles on your wrists, sand in your mouth, and the roar of a crowd shaking dust from the ceiling. Around you, prisoners sharpen scrap blades, beasts snarl behind bronze gates, and an arena herald announces that today\'s blood will please the city. They have left you your own gear: the crowd pays more to watch heroes bleed in their own armor. A scarred arena trainer watches you from the torchlight, arms folded, studying whether you mean to fight or fold. What do you do before the first match begins?',
     objectives: [
       'Survive the opening arena match with improvised or issued equipment.',
       'Learn the colosseum layout, guard routines, and patron politics.',

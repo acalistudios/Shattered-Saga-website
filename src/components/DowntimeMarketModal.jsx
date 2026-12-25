@@ -1361,7 +1361,7 @@ export default function DowntimeMarketModal({
                                   <span className="font-bold">Tutelage Locked:</span>{' '}
                                   {isEvil
                                     ? `${selectedMerchant.name} refuses lawful characters and requires an Outlaw / Criminal Infamy of ≤ ${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}).`
-                                    : `${selectedMerchant.name} only teaches trusted allies and requires a minimum standing of +${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}).`}
+                                    : `${selectedMerchant.name} only teaches trusted allies and requires a minimum standing of +${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}). Earn it under Interact & Influence: a valuable gift counts most.`}
                                 </div>
                               </div>
                             )}
