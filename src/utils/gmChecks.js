@@ -28,9 +28,11 @@ export function requestedCheck(text, skills) {
 }
 
 const CAST = '(?:channel|call(?:s|ing)?\\s+(?:up)?on|cast|pour|draw|invoke|summon|unleash|focus|weave|shape|conjure|wield|use)\\w*';
-const FORCE = '(?:power|light|magic|energy|force|might|fire|grace|spells?)';
-const DIVINE_CAST_RE = new RegExp(`\\b${CAST}\\b[^.!?]{0,40}\\b(?:divine|holy|sacred)\\s+${FORCE}\\b`, 'i');
-const ARCANE_CAST_RE = new RegExp(`\\b${CAST}\\b[^.!?]{0,40}\\b(?:arcane|aether|elemental)\\s+${FORCE}\\b`, 'i');
+const FORCE = '(?:power|light|magic|energy|force|might|fire|grace|spells?|workings?|wards?|blessings?|miracles?|bolts?)';
+// "I draw my dagger and step past the holy ward" casts nothing.
+const SAME_CLAUSE = '(?:(?!\\b(?:and|then|past)\\b)[^.!?,;]){0,40}';
+const DIVINE_CAST_RE = new RegExp(`\\b${CAST}\\b${SAME_CLAUSE}\\b(?:divine|holy|sacred)\\s+${FORCE}\\b`, 'i');
+const ARCANE_CAST_RE = new RegExp(`\\b${CAST}\\b${SAME_CLAUSE}\\b(?:arcane|aether|elemental)\\s+${FORCE}\\b`, 'i');
 
 /**
  * Which magic skill a typed action casts with, or null. Without this a typed

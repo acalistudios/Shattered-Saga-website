@@ -33,6 +33,9 @@ describe('typed spells', () => {
   it.each([
     ['I press my emblem to their brow and channel divine power to quiet the grief', 'divine_manifestation'],
     ['I pour holy power into the silver socket', 'divine_manifestation'],
+    ['I lift the emblem and cast a divine working down the chain', 'divine_manifestation'],
+    ['I shape a holy ward across the door', 'divine_manifestation'],
+    ['I cast an arcane bolt at the crystal', 'arcane_shaping'],
     ['I weave arcane energy around the lock', 'arcane_shaping'],
     ['I consecrate the names with Divine Communion', 'divine_communion'],
   ])('%s', (text, skill) => expect(typedSpellSkill(text)).toBe(skill));
@@ -41,6 +44,8 @@ describe('typed spells', () => {
     'I say "I could channel divine power, if I had to"',
     'I use the ladder',
     'I search the holy books',
+    'I study the divine wards on the arch',
+    'I draw my dagger and step past the holy ward',
   ])('leaves ordinary actions alone: %s', (text) => expect(typedSpellSkill(text)).toBeNull());
 });
 
