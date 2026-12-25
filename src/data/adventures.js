@@ -1,6 +1,6 @@
-import oracleBanner from '../assets/images/oracle.png';
-import titanBanner from '../assets/images/titan.png';
-import ancientBanner from '../assets/images/ancient.png';
+import oracleBanner from '../assets/images/oracle.webp';
+import titanBanner from '../assets/images/titan.webp';
+import ancientBanner from '../assets/images/ancient.webp';
 import { ADVENTURE_SETTING_METADATA } from './adventureEnhancements';
 import { ADVENTURE_DEPTH_METADATA } from './adventureDepthData';
 import { applyAdventureExpansion } from './adventureExpansions';

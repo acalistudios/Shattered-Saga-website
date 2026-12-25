@@ -324,102 +324,14 @@ async function executeRawCompletion({
   sandboxMode = false,
   characterData = null,
   currentSituation = null,
-  sessionToken = null,
   onChunk = null
 }) {
   if (sandboxMode) {
     // Sandbox must not send player history to an external provider or spend turns.
     return runSandboxMock(provider, history, isHandoff, characterData, currentSituation);
   }
-  if (!apiKey && !sessionToken) {
+  if (!apiKey) {
     return { text: '', totalTokens: 0, error: 'Sign in for AI play or enable Sandbox in Settings.' };
-  }
-
-  // Secure Serverless Proxy Path
-  if (sessionToken) {
-    try {
-      const proxyUrl = import.meta.env.VITE_PROXY_URL || 'https://proxy.shatteredsaga.workers.dev';
-      let requestBody = {};
-      const headers = {
-        'Content-Type': 'application/json',
-        'X-Provider': provider,
-        'X-Model': model,
-        'Authorization': `Bearer ${sessionToken}`
-      };
-
-      if (onChunk) {
-        headers['X-Stream'] = 'true';
-      }
-
-      if (provider === 'gemini') {
-        const formatted = formatMessages('gemini', systemPrompt, history);
-        requestBody = {
-          contents: formatted.contents,
-          systemInstruction: {
-            parts: [{ text: systemPrompt }]
-          },
-          generationConfig: {
-            maxOutputTokens: isHandoff ? 1000 : 400,
-            temperature: isHandoff ? 0.2 : 0.7,
-          }
-        };
-
-        if (isHandoff) {
-          requestBody.generationConfig.responseMimeType = 'application/json';
-        }
-      } else if (provider === 'groq' || provider === 'cerebras') {
-        const formatted = formatMessages(provider, systemPrompt, history);
-        requestBody = {
-          model: model,
-          messages: formatted.messages,
-          max_tokens: isHandoff ? 1000 : 400,
-          temperature: isHandoff ? 0.2 : 0.7,
-        };
-
-        if (onChunk) {
-          requestBody.stream = true;
-        }
-
-        if (isHandoff) {
-          requestBody.response_format = { type: 'json_object' };
-        }
-      } else {
-        throw new Error(`Unsupported provider: ${provider}`);
-      }
-
-      const res = await fetch(proxyUrl, {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify(requestBody)
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || errData.error || `Proxy returned error status ${res.status}`);
-      }
-
-      if (onChunk && res.body) {
-        const text = await readStream(res, provider, onChunk);
-        return { text, totalTokens: text.split(' ').length + 100, error: null };
-      }
-
-      const data = await res.json();
-      let text = '';
-      let totalTokens = 200;
-
-      if (provider === 'gemini') {
-        text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        totalTokens = data.usageMetadata?.totalTokenCount || 200;
-      } else {
-        text = data.choices?.[0]?.message?.content || '';
-        totalTokens = data.usage?.total_tokens || 200;
-      }
-
-      return { text, totalTokens, error: null };
-    } catch (error) {
-      console.error(`Proxy API Call failed for ${provider}:`, error);
-      return { text: '', totalTokens: 0, error: error.message };
-    }
   }
 
   // Direct Client-Side Call (BYOK fallback mode for offline/dev configurations)

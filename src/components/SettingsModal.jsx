@@ -177,6 +177,7 @@ export default function SettingsModal({
             Settings & Account
           </h2>
           <button 
+            aria-label="Close"
             onClick={onClose}
             className="text-slate-400 hover:text-white text-lg font-bold cursor-pointer"
           >

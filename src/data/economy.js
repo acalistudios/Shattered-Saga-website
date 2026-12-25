@@ -74,6 +74,7 @@ export const GENERIC_ITEM_VALUES = [
   priced('Arrows (20)', 10, 'ammunition', 'A bundle of ordinary arrows.'),
   priced('Crossbow Bolts (20)', 15, 'ammunition', 'A bundle of crossbow bolts.'),
   priced('Wooden Shield', 100, 'armor', 'Basic shield.'),
+  priced('Iron Shield', 250, 'armor', 'Heavy iron shield.'),
   priced('Leather Armor', 300, 'armor', 'Light armor.'),
   priced('Steel Chainmail', 1200, 'armor', 'Medium armour: absorbs 1d4 (+2 against piercing, -2 against blunt blows), -1 to dodge.'),
   priced('Iron Ingot', 200, 'materials', 'Smelted iron: a smith forges 4 into plate armour.'),
@@ -167,3 +168,6 @@ export const GENERIC_ITEM_VALUE_BY_NAME = GENERIC_ITEM_VALUES.reduce((acc, item)
   acc[item.name] = item;
   return acc;
 }, {});
+
+/** A trader's list price: the standard value, or the trader's own price for goods without one. */
+export const shopPriceCp = (item, ownPriceCp) => GENERIC_ITEM_VALUE_BY_NAME[item]?.valueCp || ownPriceCp || 100;

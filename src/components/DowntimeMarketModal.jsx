@@ -3,7 +3,8 @@ import { TAVERNS, EXCLUSIVE_STOCK, getTrainerConfig } from '../data/downtimeMerc
 import { countPlateMetal, forgeBlocker, isForgeMerchant, PLATE_RECIPE } from '../utils/forging';
 import { ADVENTURE_ECONOMY_METADATA } from '../data/adventureEconomy';
 import { describeGear } from '../data/gearStats';
-import { calculateWeightAndVolume, clearLostEquipment, getItemDetails, resaleValueCp } from '../utils/items';
+import { calculateWeightAndVolume, clearLostEquipment, getItemDetails } from '../utils/items';
+import { sellBaseCp } from '../utils/resale';
 import { GENERIC_ITEM_VALUE_BY_NAME, coinValue } from '../data/economy';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { SKILLS_LIST } from '../data/gms';
@@ -387,7 +388,7 @@ export default function DowntimeMarketModal({
     const itemIdx = character.inventory.indexOf(giftItemName);
     if (itemIdx === -1) return;
 
-    const giftValue = resaleValueCp(giftItemName);
+    const giftValue = sellBaseCp(giftItemName);
 
     // Gift relation points: 1 point per 50 cp value (min 2, max 10)
     const points = Math.max(2, Math.min(10, Math.floor(giftValue / 50)));
@@ -454,6 +455,7 @@ export default function DowntimeMarketModal({
             </div>
           </div>
           <button
+            aria-label="Close"
             onClick={onClose}
             className="text-slate-500 hover:text-slate-300 font-bold text-lg p-1.5 hover:bg-slate-900 rounded cursor-pointer"
           >
@@ -755,7 +757,7 @@ export default function DowntimeMarketModal({
                             <p className="text-3xs text-slate-500 italic">Your inventory is empty.</p>
                           ) : (
                             character.inventory.map((invItem, idx) => {
-                              const baseCost = resaleValueCp(invItem);
+                              const baseCost = sellBaseCp(invItem);
                               const sellVal = calculateSellPrice(invItem, baseCost);
 
                               return (
@@ -944,6 +946,7 @@ export default function DowntimeMarketModal({
                             
                             <div className="flex gap-2 mt-3">
                               <select
+                                aria-label="Gift"
                                 value={giftItemName}
                                 onChange={(e) => setGiftItemName(e.target.value)}
                                 className="flex-1 bg-slate-900 border border-slate-800 rounded px-2 py-1 text-3xs text-slate-200"

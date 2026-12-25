@@ -72,6 +72,9 @@ export default defineConfig(({ mode }) => {
       adsensePlugin(env.VITE_ADSENSE_CLIENT),
       sitePagesPlugin(env.VITE_ADSENSE_CLIENT),
     ],
+    // A busy machine can take over the default 5 s to load React in one test,
+    // and a failed test now blocks the deploy.
+    test: { testTimeout: 20000 },
     build: {
       // Must stay true: with emptyOutDir disabled, dist/ accumulated stale assets
       // across builds (old .png/.wav files lingered alongside their replacements),

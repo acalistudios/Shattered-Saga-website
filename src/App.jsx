@@ -1094,31 +1094,11 @@ function App() {
     }
   };
 
-  const handleImportCharacter = (importedChar, slotIndex) => {
-    const keysToWipe = [
-      'character', 'active_gm_id', 'gm_energies', 'history',
-      'journal', 'handoff_state', 'skill_tally', 'active_adventure_id',
-      'safety_state', 'next_roll_modifier'
-    ];
-    keysToWipe.forEach(k => {
-      storage.remove(`slot_${slotIndex}_${k}`);
-      storage.remove(`shatteredsaga_slot_${slotIndex}_${k}`);
-    });
-
-    storage.set(`slot_${slotIndex}_character`, importedChar);
-    storage.set(`slot_${slotIndex}_journal`, {
-      storySoFar: 'A new adventure awaits this imported champion.',
-      recentTurns: []
-    });
-    storage.set(`shatteredsaga_slot_${slotIndex}_character`, importedChar);
-    storage.set(`shatteredsaga_slot_${slotIndex}_journal`, { 
-      storySoFar: 'A new adventure awaits this imported champion.', 
-      recentTurns: [] 
-    });
-    setActiveSlotIndex(slotIndex);
-    storage.set('shatteredsaga_auto_load_game', 'true');
-    window.location.reload();
-  };
+  // A printed sheet holds only the hero; everything else in the slot is cleared.
+  const handleImportCharacter = (importedChar, slotIndex) => handleImportSaveFile({
+    character: importedChar,
+    journal: { storySoFar: 'A new adventure awaits this imported champion.', recentTurns: [] },
+  }, slotIndex);
 
   const handleQuitAdventure = () => {
     // On a patrol this is fleeing it (see leavePatrol in useGameState).

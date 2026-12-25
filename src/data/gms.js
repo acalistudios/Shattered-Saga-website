@@ -1,6 +1,6 @@
 // Game Master Definitions for Shattered Saga (V4)
-import narratorPortrait from '../assets/images/ancient.png';
-import loremasterPortrait from '../assets/images/oracle.png';
+import narratorPortrait from '../assets/images/ancient.webp';
+import loremasterPortrait from '../assets/images/oracle.webp';
 
 export const BASE_SYSTEM_PROMPT = `You are the Game Master (GM) for "Shattered Saga", a high fantasy text-based RPG. 
 The player is on an epic adventure in a world they help select. 

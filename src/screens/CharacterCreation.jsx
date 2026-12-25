@@ -860,6 +860,7 @@ export default function CharacterCreation({
                   </button>
                 </div>
                 <select
+                  aria-label="Philosophy"
                   value={philosophy}
                   onChange={(e) => setPhilosophy(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-955 border border-slate-800 rounded text-slate-100 text-sm font-semibold focus:outline-none"
@@ -882,6 +883,7 @@ export default function CharacterCreation({
                   </button>
                 </div>
                 <select
+                  aria-label="Virtue"
                   value={virtue}
                   onChange={(e) => setVirtue(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-955 border border-slate-800 rounded text-slate-100 text-sm font-semibold focus:outline-none"
@@ -904,6 +906,7 @@ export default function CharacterCreation({
                   </button>
                 </div>
                 <select
+                  aria-label="Vice"
                   value={vice}
                   onChange={(e) => setVice(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-955 border border-slate-800 rounded text-slate-100 text-sm font-semibold focus:outline-none"
@@ -941,6 +944,7 @@ export default function CharacterCreation({
               </div>
               <input
                 type="range"
+                aria-label="Pragmatic or idealistic"
                 min="-5"
                 max="5"
                 value={practicality}
@@ -958,6 +962,7 @@ export default function CharacterCreation({
               </div>
               <input
                 type="range"
+                aria-label="Cautious or reckless"
                 min="-5"
                 max="5"
                 value={action}
@@ -1092,6 +1097,7 @@ export default function CharacterCreation({
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Gender:</span>
                     <select
+                      aria-label="Portrait gender"
                       value={galleryGenderFilter}
                       onChange={(e) => {
                         setGalleryGenderFilter(e.target.value);
@@ -1108,6 +1114,7 @@ export default function CharacterCreation({
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Age:</span>
                     <select
+                      aria-label="Portrait age"
                       value={galleryAgeFilter}
                       onChange={(e) => {
                         setGalleryAgeFilter(e.target.value);

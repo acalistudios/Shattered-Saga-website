@@ -67,7 +67,7 @@ export default function GmPickerModal({ activeGmId, balance, isByok, onSelect, o
       >
         <div className="flex justify-between items-center border-b border-amber-500/20 pb-2 mb-3">
           <h3 id="gm-picker-title" className="text-md font-bold text-amber-300 font-serif">Choose your Game Master</h3>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-200 text-sm font-bold cursor-pointer">✕</button>
+          <button type="button" aria-label="Close" onClick={onClose} className="text-slate-400 hover:text-slate-200 text-sm font-bold cursor-pointer">✕</button>
         </div>
         <p className="text-3xs text-slate-400 leading-relaxed mb-3">
           Each GM is a different AI narrating the same world. Your choice applies from your next action

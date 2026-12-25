@@ -119,7 +119,9 @@ export function computeCharacterHash(character, useNewFields = true) {
   }
 
   const payload = payloadItems.join('|');
-  return sha256(payload + SECRET_SALT);
+  // As UTF-8 bytes: the hash reads single bytes, and used to give nothing at all
+  // for a name like "Élan", so that hero could never be imported.
+  return sha256(unescape(encodeURIComponent(payload + SECRET_SALT)));
 }
 
 /**
@@ -342,3 +344,11 @@ export function decompressCharacter(comp) {
   return character;
 }
 
+/**
+ * The compact, signed form for a printed sheet. The signature covers the hero as
+ * it will be read back: the compact form leaves out details such as untrained
+ * skills, and signing the original made every real hero fail its own check.
+ */
+export function sheetRecord(character) {
+  return compressCharacter(signCharacter(decompressCharacter(compressCharacter(character))));
+}

@@ -1,8 +1,10 @@
-import { signCharacter, compressCharacter } from './secureHash';
+import { sheetRecord } from './secureHash';
 import { calculateWeightAndVolume } from './items';
 import { SKILLS_LIST, ELEMENTS_LIST, PROFESSIONS_LIST } from '../data/gms';
 import { getCompanionById } from '../data/companions';
 import { stripJournalTags } from './playerInput';
+import { escapeDeep, escapeHtml } from './html';
+import { packSheet, qrImage } from './sheetScan';
 
 export const ELEMENTAL_ABILITIES = {
   fire: { name: 'Cinderbreath', icon: '🔥', effect: 'Cone of flame: cannot be dodged, only a shield blocks it. 2d6 fire (3d6 from level 5, 4d6 from level 9) past half the armour, and the foe Burns for 2 rounds (1d4 each)' },
@@ -21,17 +23,20 @@ function getStepDie(val) {
   return 'd20';
 }
 
-export function printCharacterSheet(character) {
-  const signedChar = signCharacter(character);
-  const compressedChar = compressCharacter(signedChar);
-  const characterJson = JSON.stringify(compressedChar);
-  const base64Payload = btoa(unescape(encodeURIComponent(characterJson)));
+// The printed page runs with the player's sign-in and saved keys, and a hero can
+// come from someone else's file, so nothing from it may reach the page as HTML.
+export async function printCharacterSheet(rawCharacter) {
+  const character = escapeDeep(rawCharacter);
+  const record = sheetRecord(rawCharacter);
+  const characterJson = JSON.stringify(record);
   
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
     alert("Popup blocker prevented opening the print window.");
     return;
   }
+  const base64Payload = await packSheet(characterJson);
+  const qrSrc = await qrImage(base64Payload);
   
   // Format Morality
   const morality = character.morality ?? 0;
@@ -90,7 +95,7 @@ export function printCharacterSheet(character) {
   // Encumbrance calculation
   let encumbrance = { totalWeight: 0, maxWeight: 50, totalVolume: 0, maxVolume: 5, encumbranceLevel: 'Normal', penalties: 'None' };
   try {
-    encumbrance = calculateWeightAndVolume(character);
+    encumbrance = calculateWeightAndVolume(rawCharacter);
   } catch (e) {
     console.warn("Could not calculate weight/volume:", e);
   }
@@ -293,8 +298,8 @@ export function printCharacterSheet(character) {
             text-align: center;
           }
           .qr-box img {
-            width: 60px;
-            height: 60px;
+            width: 120px;
+            height: 120px;
             border: 2px solid #fff;
             border-radius: 4px;
           }
@@ -491,8 +496,12 @@ export function printCharacterSheet(character) {
             font-size: 6.5px;
             color: #64748b;
           }
+          /* Must be drawn, or the saved PDF does not contain it and cannot be imported. */
           .raw-data-payload {
-            display: none;
+            font: 1px/1 monospace;
+            color: #fff;
+            background: #fff;
+            word-break: break-all;
           }
 
           /* Strict 1-Page Print Media Styles */
@@ -629,7 +638,7 @@ export function printCharacterSheet(character) {
                 }
               </div>
               <div class="qr-box">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${encodeURIComponent(base64Payload)}" alt="QR Code" />
+                ${qrSrc ? `<img src="${qrSrc}" alt="QR Code" />` : '<div>Too much gear for a QR code. Import this sheet as a PDF.</div>'}
                 <div class="qr-caption">Scan to Import Hero</div>
               </div>
             </div>
@@ -745,7 +754,7 @@ export function printCharacterSheet(character) {
 
           <!-- Footer Verification Strip -->
           <div class="footer-strip">
-            <div>ACALI STUDIOS VERIFIED RECORD • SHA-256: <code>${signedChar.signature?.substring(0, 16)}...</code></div>
+            <div>ACALI STUDIOS VERIFIED RECORD • SHA-256: <code>${record.sig.substring(0, 16)}...</code></div>
             <div>Day ${stats.day ?? 1}, Hour ${stats.hour ?? 12}:00 • Play Online: https://shatteredsaga.com</div>
           </div>
 
@@ -765,7 +774,8 @@ export function printCharacterSheet(character) {
   printWindow.document.close();
 }
 
-export function printAdventureLog(character, history) {
+export function printAdventureLog(rawCharacter, history) {
+  const character = escapeDeep(rawCharacter);
   const printWindow = window.open('', '_blank');
   if (!printWindow) {
     alert("Popup blocker prevented opening the print window.");
@@ -779,16 +789,16 @@ export function printAdventureLog(character, history) {
       return `
         <div class="turn-block user-turn">
           <div class="turn-header">Player Action</div>
-          <div class="turn-content">${stripJournalTags(turn.content)}</div>
+          <div class="turn-content">${escapeHtml(stripJournalTags(turn.content))}</div>
         </div>
       `;
     } else {
-      const cleanNarration = stripJournalTags(turn.content);
+      const cleanNarration = escapeHtml(stripJournalTags(turn.content));
       const imgHtml = turn.imageUrl && !String(turn.imageUrl).includes('pollinations.ai')
         ? `
           <div class="turn-image-container">
-            <img src="${turn.imageUrl}" class="turn-image" alt="${turn.imageTitle || 'Scene'}" />
-            <div class="image-caption">${turn.imageTitle || 'Scene'}</div>
+            <img src="${escapeHtml(turn.imageUrl)}" class="turn-image" alt="${escapeHtml(turn.imageTitle || 'Scene')}" />
+            <div class="image-caption">${escapeHtml(turn.imageTitle || 'Scene')}</div>
           </div>
         ` 
         : '';

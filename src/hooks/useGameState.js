@@ -97,6 +97,7 @@ import {
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
 import { drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
+import { GM_LIMITS, limitGm, expandItemCounts, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
 import { capEnemyAttacks } from '../utils/enemyAttackCaps';
 
 function addCopperToCurrency(currency = {}, amountCp = 0) {
@@ -676,8 +677,6 @@ export default function useGameState() {
     }
   }, [lastActionParams, character, activeAdventureId, activeSlotIndex]);
   const [handoffState, setHandoffState] = useState(() => storage.get(`slot_${activeSlotIndex}_handoff_state`, null));
-  const [, setLastHandoffJson] = useState(null);
-  const [, setIsHandoffScreenVisible] = useState(false);
 
   // Codex Architecture: NPC Memory, Location, and Ground Items state
   const [currentLocation, setCurrentLocation] = useState(() => storage.get(`slot_${activeSlotIndex}_current_location`, ''));
@@ -1427,7 +1426,6 @@ export default function useGameState() {
         const summaryPrompt = `Based on the conversation history, summarize the campaign's "Story so far" in exactly two short sentences. Focus only on achievements and the active threat. Do not output anything else.`;
         
         const engine = SAGA_ENGINES.find(e => e.id === engineTier) || SAGA_ENGINES[1];
-        const sessionToken = getToken() || storage.get('supabase_session_token') || null;
         
         const storedSettings = storage.get('settings', {});
         const activeProvider = engineTier === 'byok' ? (storedSettings.byokProvider || 'gemini') : engine.provider;
@@ -1447,8 +1445,6 @@ export default function useGameState() {
               systemPrompt: summaryPrompt,
               history: newHistory.slice(-10),
               sandboxMode: sandbox,
-              // BYOK routes through the direct client path, not the serverless proxy.
-              sessionToken: engineTier === 'byok' ? null : sessionToken
             });
 
         if (response.text) {
@@ -2926,7 +2922,6 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     setHistory([...updatedHistory, { role: 'model', content: '', isStreaming: true }]);
     try {
       const engine = SAGA_ENGINES.find(e => e.id === engineTier) || SAGA_ENGINES[1];
-      const sessionToken = storage.get('supabase_session_token') || null;
 
       // BYOK Custom Provider/Model/Key Lookup
       const storedSettings = storage.get('settings', {});
@@ -2975,10 +2970,6 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             sandboxMode: sandbox,
             characterData: character,
             currentSituation: currentLocation,
-            // BYOK uses the player's own key via the direct client path. The serverless proxy
-            // is only for server-metered free/premium tiers and does not support anthropic/openai,
-            // so we suppress the session token for BYOK to avoid being routed through it.
-            sessionToken: engineTier === 'byok' ? null : sessionToken,
             onChunk: handleChunk,
           });
 
@@ -3007,7 +2998,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // A. Location tag parsing
       const locationRegex = /\[location:\s*([^\]]+)\]/gi;
       const locationMatch = [...cleanedText.matchAll(locationRegex)].pop();
-      let newLocation = locationMatch ? locationMatch[1].trim() : null;
+      const knownRooms = getAdventureById(activeAdventureId)?.settings;
+      const namedRoom = locationMatch ? locationMatch[1].trim() : null;
+      // Places without a room list (patrols, the arena) keep whatever the GM calls them.
+      const newLocation = namedRoom && knownRooms?.length ? roomFrom(knownRooms, namedRoom) : namedRoom;
       cleanedText = cleanedText.replace(locationRegex, '').trim();
 
       // B. NPC relationship trust/fear parsing
@@ -3032,16 +3026,18 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // Parse tags out of the response text (morality, roleplay, and advance_day)
       const moralityRegex = /\[morality:\s*([+-]?\d+)\]/gi;
       const moralityMatches = [...cleanedText.matchAll(moralityRegex)];
-      let moralityChange = moralityMatches.reduce((acc, m) => acc + parseInt(m[1], 10), 0);
+      let moralityChange = limitGm.morality(moralityMatches.reduce((acc, m) => acc + parseInt(m[1], 10), 0));
       cleanedText = cleanedText.replace(moralityRegex, '').trim();
 
       const rpRegex = /\[roleplay_modifier:\s*([+-]?\d+)\]/gi;
       const rpMatches = [...cleanedText.matchAll(rpRegex)];
-      let roleplayChange = rpMatches.reduce((acc, m) => acc + parseInt(m[1], 10), 0);
+      const roleplayChange = limitGm.roleplay(rpMatches.reduce((acc, m) => acc + parseInt(m[1], 10), 0));
       cleanedText = cleanedText.replace(rpRegex, '').trim();
 
       const advanceDayRegex = /\[advance_day\]/gi;
-      const dayAdvanced = advanceDayRegex.test(cleanedText);
+      // No sleeping in the middle of a fight, whatever the GM says.
+      const inFight = !!activeEnemyRef.current;
+      const dayAdvanced = advanceDayRegex.test(cleanedText) && !inFight;
       cleanedText = cleanedText.replace(advanceDayRegex, '').trim();
 
       // 1. Quests parsing
@@ -3059,7 +3055,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
       // 1b. Companion / Follower recruitment parsing
       const addCompanionRegex = /\[(?:recruit_companion|add_companion|companion_joined):\s*([^\]]+)\]/gi;
-      const companionsToAdd = [...cleanedText.matchAll(addCompanionRegex)].map(m => m[1].trim());
+      const companionsToAdd = [...cleanedText.matchAll(addCompanionRegex)].map(m => companionIdFrom(m[1])).filter(Boolean);
       cleanedText = cleanedText.replace(addCompanionRegex, '').trim();
 
       // 2. Combat start / end tags
@@ -3076,7 +3072,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const onPatrol = isPatrolId(activeAdventureId);
       const onArena = isArenaId(activeAdventureId);
       // A patrol or arena bout is never an adventure completion, whatever the GM emits.
-      const milestoneReached = milestoneTagRegex.test(cleanedText) && !onPatrol && !onArena;
+      const milestoneReached = [...cleanedText.matchAll(milestoneTagRegex)].some(m => isCompletionMilestone(m[1])) && !onPatrol && !onArena;
       cleanedText = cleanedText.replace(milestoneTagRegex, '').trim();
 
       const patrolEndRegex = /\[patrol_end:\s*([^\]]*)\]/gi;
@@ -3282,7 +3278,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const restMatches = [...cleanedText.matchAll(restRegex)];
       cleanedText = cleanedText.replace(restRegex, '').trim();
       let restHours = 0;
-      if (restMatches.length > 0) {
+      if (restMatches.length > 0 && !inFight) {
         restHours = restMatches.reduce((acc, m) => acc + parseInt(m[1], 10), 0);
       }
 
@@ -3440,6 +3436,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // Calculate HP damage mitigation details for feedback
       let combatNotice = '';
       let totalNetDamage = 0;
+      let damageLeft = GM_LIMITS.damage;
       let newBleedingTier = null;
 
       bleedMatches.forEach(m => {
@@ -3460,7 +3457,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       damageMatches.forEach(m => {
         const target = m[1] ? m[1].trim().toLowerCase() : 'player';
         if (target === 'player') {
-          const rawDamage = parseInt(m[2], 10);
+          const rawDamage = Math.min(damageLeft, parseInt(m[2], 10));
+          damageLeft -= rawDamage;
+          if (rawDamage <= 0) return;
           const dtype = m[3] ? m[3].trim() : '';
 
           const armorName = character.equipment?.body || character.equipment?.armor;
@@ -3510,6 +3509,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         }
       });
 
+      totalHeal = limitGm.heal(totalHeal);
       if (totalHeal > 0) {
         combatNotice += `\n\n[Combat: Healed for ${totalHeal} HP.]`;
       }
@@ -3808,19 +3808,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           }
         });
 
-        const parsedItemsToRemove = [];
-        itemsToRemove.forEach(itemStr => {
-          const qtyMatch = itemStr.match(/^(.*?)\s*[x*]\s*(\d+)$/i);
-          if (qtyMatch) {
-            const name = qtyMatch[1].trim();
-            const count = parseInt(qtyMatch[2], 10);
-            for (let i = 0; i < count; i++) {
-              parsedItemsToRemove.push(name);
-            }
-          } else {
-            parsedItemsToRemove.push(itemStr);
-          }
-        });
+        // A counted stack "Rations (12)" is one entry, so leave room for its units.
+        const parsedItemsToRemove = expandItemCounts(itemsToRemove, 100);
 
         // Only this adventure's authored items reach here (rewardPolicy).
         // Confiscated gear comes back solely through the depot claim below.
@@ -3960,7 +3949,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         if (companionsToAdd.length > 0) {
           let nextCompanions = [...(updated.companions || [])];
           companionsToAdd.forEach(c => {
-            if (!nextCompanions.includes(c)) {
+            if (!nextCompanions.some(have => (have?.id || have) === c)) {
               nextCompanions.push(c);
             }
           });
@@ -4026,6 +4015,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           if (pool === 'arcane') arcaneSPAmt += amt;
           else if (pool === 'divine') divineSPAmt += amt;
         });
+        fatigueAmt = limitGm.fatigue(fatigueAmt);
+        arcaneSPAmt = limitGm.spellPoints(arcaneSPAmt);
+        divineSPAmt = limitGm.spellPoints(divineSPAmt);
 
         // Permanent skill growth is now awarded by the engine as spendable
         // skill points at milestones, not by freeform GM-generated tags.
@@ -4086,7 +4078,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         updated.stats = {
           ...updated.stats,
-          fatigue: restHours > 0 && updated.daysWithoutFood === 0 ? maxFatigue : Math.min(maxFatigue, (updated.stats.fatigue || 0) + fatigueAmt),
+          fatigue: restHours > 0 && updated.daysWithoutFood === 0 ? maxFatigue : Math.max(0, Math.min(maxFatigue, (updated.stats.fatigue || 0) + fatigueAmt)),
           arcaneSP: restHours > 0 && updated.daysWithoutFood === 0 ? maxArcaneSP : Math.max(0, Math.min(maxArcaneSP, (updated.stats.arcaneSP || 0) + arcaneSPAmt)),
           divineSP: restHours > 0 && updated.daysWithoutFood === 0 ? maxDivineSP : Math.max(0, Math.min(maxDivineSP, (updated.stats.divineSP || 0) + divineSPAmt))
         };
@@ -4693,24 +4685,6 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     setCounterOpportunities(null);
     setEnemyAttacksQueue([]);
     storage.remove(`slot_${activeSlotIndex}_pre_adventure_character`);
-  };
-
-  const importCharacter = (importedChar) => {
-    setCharacter(validateCharacterSchema(importedChar));
-    setHistory([]);
-    setJournal({ storySoFar: 'A new adventure awaits this imported champion.', recentTurns: [] });
-    setHandoffState(null);
-    setSkillTally({});
-    setWarningMessage(null);
-    setLastHandoffJson(null);
-    setIsHandoffScreenVisible(false);
-    setIsUpgradeScreenVisible(false);
-    setApiError(null);
-    setActiveAdventureId(null); // Force selection of new adventure
-    setDebugLog([]);
-    setActiveEnemy(null);
-    setCounterOpportunities(null);
-    setCombatStance(null);
   };
 
   const updateCharacterPortrait = (url, seed = null) => {
@@ -8304,7 +8278,6 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     getResetCountdown,
     closeUpgradeScreen: () => setIsUpgradeScreenVisible(false),
     resetGame,
-    importCharacter,
     updateCharacterPortrait,
     quitActiveAdventure,
     exitAdventureSavingProgress,

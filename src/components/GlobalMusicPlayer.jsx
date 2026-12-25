@@ -118,6 +118,7 @@ export default function GlobalMusicPlayer({ audio, activeAdventureId }) {
             </button>
             <input
               type="range"
+              aria-label="Music volume"
               min="0"
               max="1"
               step="0.05"

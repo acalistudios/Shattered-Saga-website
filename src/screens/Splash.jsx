@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import banner from '../assets/images/banner.png';
+import banner from '../assets/images/banner.webp';
 import { validateCharacter, decompressCharacter } from '../utils/secureHash';
 import storage from '../utils/storage';
+import { openPdfPage, readQr, unpackSheet } from '../utils/sheetScan';
 import AccountStatusPills from '../components/AccountStatusPills';
 import { isBackendConfigured, requestPasswordReset, resetPassword, sendVerificationEmail } from '../utils/authApi';
 import { ADVENTURES_LIST } from '../data/adventures';
@@ -19,32 +20,6 @@ const clearResetParams = () => {
   url.searchParams.delete('token');
   url.searchParams.delete('error');
   window.history.replaceState(null, '', url.pathname + url.search + url.hash);
-};
-
-const scanQrOnline = async (blobOrFile) => {
-  const formData = new FormData();
-  formData.append('file', blobOrFile);
-  
-  const response = await fetch('https://api.qrserver.com/v1/read-qr-code/', {
-    method: 'POST',
-    body: formData
-  });
-  
-  if (!response.ok) {
-    throw new Error(`QR server reader returned status ${response.status}`);
-  }
-  
-  const results = await response.json();
-  if (results && results[0] && results[0].symbol && results[0].symbol[0]) {
-    const sym = results[0].symbol[0];
-    if (sym.data) {
-      return sym.data;
-    }
-    if (sym.error) {
-      throw new Error(sym.error);
-    }
-  }
-  return null;
 };
 
 export default function Splash({ 
@@ -219,45 +194,8 @@ export default function Splash({
     }
   };
 
-  const loadPdfJs = () => {
-    return new Promise((resolve, reject) => {
-      if (window.pdfjsLib) {
-        resolve(window.pdfjsLib);
-        return;
-      }
-      
-      const script = document.createElement('script');
-      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js';
-      script.onload = () => {
-        const pdfjsLib = window['pdfjs-dist/build/pdf'];
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
-        window.pdfjsLib = pdfjsLib;
-        resolve(pdfjsLib);
-      };
-      script.onerror = () => reject(new Error('Failed to load PDF parsing library. Check your network.'));
-      document.body.appendChild(script);
-    });
-  };
-
-  const loadJsQr = () => {
-    return new Promise((resolve, reject) => {
-      if (window.jsQR) {
-        resolve(window.jsQR);
-        return;
-      }
-      
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
-      script.onload = () => {
-        resolve(window.jsQR);
-      };
-      script.onerror = () => reject(new Error('Failed to load QR scanning library. Check your network.'));
-      document.body.appendChild(script);
-    });
-  };
-
   const getCanvasFromPdfPage = async (page) => {
-    const viewport = page.getViewport({ scale: 4.0 });
+    const viewport = page.getViewport({ scale: 6.0 });
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     canvas.height = viewport.height;
@@ -292,18 +230,15 @@ export default function Splash({
     });
   };
 
-  const scanCanvasForQr = (canvas, jsQR) => {
+  const scanCanvasForQr = (canvas) => {
     const context = canvas.getContext('2d');
     const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-    const code = jsQR(imageData.data, imageData.width, imageData.height, {
-      inversionAttempts: "dontInvert",
-    });
-    return code ? code.data : null;
+    return readQr(imageData);
   };
 
-  const scanCanvasRegionsForQr = (canvas, jsQR) => {
+  const scanCanvasRegionsForQr = async (canvas) => {
     // 1. Try full canvas
-    let data = scanCanvasForQr(canvas, jsQR);
+    let data = await scanCanvasForQr(canvas);
     if (data) return data;
     
     console.log("Full canvas scan failed. Trying cropped regions...");
@@ -315,23 +250,27 @@ export default function Splash({
       // Tight QR Area
       { x: Math.floor(w * 0.55), y: Math.floor(h * 0.22), width: Math.floor(w * 0.4), height: Math.floor(h * 0.26), name: "Tight QR Area" },
       // Right Half of the page
-      { x: Math.floor(w * 0.5), y: 0, width: Math.floor(w * 0.5), height: h, name: "Right Half" }
+      { x: Math.floor(w * 0.5), y: 0, width: Math.floor(w * 0.5), height: h, name: "Right Half" },
+      // Just the QR code, or a photo of it
+      { x: 0, y: 0, width: w, height: h, name: "Whole Image" }
     ];
 
     for (const reg of regions) {
       try {
         const cropCanvas = document.createElement('canvas');
-        cropCanvas.width = reg.width;
-        cropCanvas.height = reg.height;
+        // Enlarged: in a screenshot the squares are only 2-3 pixels wide.
+        const zoom = Math.max(1, Math.min(4, 2400 / reg.width));
+        cropCanvas.width = reg.width * zoom;
+        cropCanvas.height = reg.height * zoom;
         const cropCtx = cropCanvas.getContext('2d');
         
         cropCtx.drawImage(
           canvas, 
           reg.x, reg.y, reg.width, reg.height, 
-          0, 0, reg.width, reg.height
+          0, 0, cropCanvas.width, cropCanvas.height
         );
         
-        const cropData = scanCanvasForQr(cropCanvas, jsQR);
+        const cropData = await scanCanvasForQr(cropCanvas);
         if (cropData) {
           console.log(`Scan succeeded in cropped region: ${reg.name}`);
           return cropData;
@@ -397,28 +336,12 @@ export default function Splash({
       // 2. Direct Image File Import (QR Code scan)
       const isImage = fileType.startsWith('image/') || fileNameLower.endsWith('.png') || fileNameLower.endsWith('.jpg') || fileNameLower.endsWith('.jpeg');
       if (isImage) {
-        let qrData = null;
-        
-        // Try online scan first
-        try {
-          console.log('Attempting online QR scan for image...');
-          qrData = await scanQrOnline(file);
-        } catch (err) {
-          console.warn('Online QR scan failed, falling back to local scan:', err);
-        }
-        
-        // Fall back to local scan
-        if (!qrData) {
-          const jsQR = await loadJsQr();
-          const canvas = await getCanvasFromImage(file);
-          qrData = scanCanvasRegionsForQr(canvas, jsQR);
-        }
-        
+        const qrData = await scanCanvasRegionsForQr(await getCanvasFromImage(file));
         if (!qrData) {
           throw new Error('No QR code detected in the image. Please upload a clear photo or screenshot of the printed sheet showing the verified QR code.');
         }
 
-        const characterJson = decodeURIComponent(escape(atob(qrData.trim())));
+        const characterJson = await unpackSheet(qrData);
         processAndImportCharacter(characterJson);
         return;
       }
@@ -426,33 +349,14 @@ export default function Splash({
       // 3. Direct PDF File Import (Visual QR code scan with Text Layer Fallback)
       const isPdf = fileType === 'application/pdf' || fileNameLower.endsWith('.pdf');
       if (isPdf) {
-        const pdfjsLib = await loadPdfJs();
-        const arrayBuffer = await file.arrayBuffer();
-        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
-        const pdf = await loadingTask.promise;
-        const page = await pdf.getPage(1);
+        const page = await openPdfPage(await file.arrayBuffer());
 
         // Try visual QR code scanning first
         let qrData = null;
         try {
           const canvas = await getCanvasFromPdfPage(page);
           
-          // Try online scan via blob
-          try {
-            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
-            if (blob) {
-              console.log('Attempting online QR scan of PDF canvas blob...');
-              qrData = await scanQrOnline(blob);
-            }
-          } catch (err) {
-            console.warn('Online PDF canvas scan failed, falling back to local scan:', err);
-          }
-          
-          // Fall back to local scan with regions
-          if (!qrData) {
-            const jsQR = await loadJsQr();
-            qrData = scanCanvasRegionsForQr(canvas, jsQR);
-          }
+          qrData = await scanCanvasRegionsForQr(canvas);
         } catch (qrErr) {
           console.warn('QR visual scan failed:', qrErr);
         }
@@ -473,7 +377,7 @@ export default function Splash({
           base64Payload = match[1].trim();
         }
 
-        const characterJson = decodeURIComponent(escape(atob(base64Payload)));
+        const characterJson = await unpackSheet(base64Payload);
         processAndImportCharacter(characterJson);
         return;
       }

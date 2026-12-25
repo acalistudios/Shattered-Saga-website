@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { GMS } from '../data/gms';
 import { clearLostEquipment, getItemDetails } from '../utils/items';
+import { sellBaseCp } from '../utils/resale';
 import { coinValue } from '../data/economy';
 import { WORLD_REGIONS, MAP_NODES, MAP_IMAGES, REGION_TRANSIT_CHALLENGES } from '../data/cartography';
 import AccountStatusPills from '../components/AccountStatusPills';
@@ -1331,7 +1332,7 @@ export default function AdventureSelection({
                     {character.inventory.map((item, idx) => {
                       const details = getItemDetails(item);
                       const basePrice = formatCoin(details.value);
-                      const sellPriceCp = Math.floor(details.valueCp * 0.5) || 1;
+                      const sellPriceCp = Math.floor(sellBaseCp(item) * 0.5) || 1;
                       const sellPrice = formatCoin(coinValue(sellPriceCp));
                       return (
                         <li key={idx} className="flex justify-between items-center p-2 rounded bg-slate-900/60 border border-slate-850 text-2xs">
@@ -1370,7 +1371,7 @@ export default function AdventureSelection({
                     {strongholdChest.map((item, idx) => {
                       const details = getItemDetails(item);
                       const basePrice = formatCoin(details.value);
-                      const sellPriceCp = Math.floor(details.valueCp * 0.5) || 1;
+                      const sellPriceCp = Math.floor(sellBaseCp(item) * 0.5) || 1;
                       const sellPrice = formatCoin(coinValue(sellPriceCp));
                       return (
                         <li key={idx} className="flex justify-between items-center p-2 rounded bg-slate-900/60 border border-slate-850 text-2xs">

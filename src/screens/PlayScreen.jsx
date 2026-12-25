@@ -2792,6 +2792,7 @@ export default function PlayScreen({
             <div className="flex items-center gap-1.5">
               <span>Skill Focus:</span>
               <select
+                aria-label="Skill focus"
                 value={skillFocus}
                 onChange={(e) => setSkillFocus(e.target.value)}
                 disabled={isLoading}
@@ -2809,6 +2810,7 @@ export default function PlayScreen({
                 <div className="flex items-center gap-1.5">
                   <span>Vs. Difficulty:</span>
                   <select
+                    aria-label="Difficulty"
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value)}
                     disabled={isLoading}
@@ -2824,6 +2826,7 @@ export default function PlayScreen({
                   <div className="flex items-center gap-1.5 border-l border-slate-800 pl-2">
                     <span>Channel SP:</span>
                     <select
+                      aria-label="Spell points to channel"
                       value={spSpend}
                       onChange={(e) => setSpSpend(parseInt(e.target.value, 10))}
                       disabled={isLoading}
@@ -3501,6 +3504,7 @@ export default function PlayScreen({
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Gender:</span>
                     <select
+                      aria-label="Portrait gender"
                       value={galleryGenderFilter}
                       onChange={(e) => {
                         setGalleryGenderFilter(e.target.value);
@@ -3517,6 +3521,7 @@ export default function PlayScreen({
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Age:</span>
                     <select
+                      aria-label="Portrait age"
                       value={galleryAgeFilter}
                       onChange={(e) => {
                         setGalleryAgeFilter(e.target.value);

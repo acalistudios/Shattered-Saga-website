@@ -1,5 +1,5 @@
 // Downtown trade hubs, taverns, and merchants database for completed adventures.
-import { GENERIC_ITEM_VALUE_BY_NAME } from './economy';
+import { shopPriceCp } from './economy';
 
 export const TAVERNS = {
   elemental_crucible: {
@@ -712,10 +712,9 @@ export function generateMerchantStock(merchant, relation = 0) {
     const chance = entry.baseChance + relationBoost;
     if (Math.random() <= chance) {
       const qty = Math.floor(Math.random() * entry.maxStock) + 1;
-      const itemInfo = GENERIC_ITEM_VALUE_BY_NAME[entry.item] || { valueCp: 100 };
       stock.push({
         item: entry.item,
-        priceCp: itemInfo.valueCp,
+        priceCp: shopPriceCp(entry.item),
         stock: qty
       });
     }

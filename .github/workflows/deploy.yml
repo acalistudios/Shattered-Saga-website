@@ -20,12 +20,18 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
-      - name: Install and Build 🔧
+      # A failing test or lint error stops the release.
+      - name: Install and Test
         run: |
           npm ci
+          npm run lint
+          npm test
+
+      - name: Build 🔧
+        run: |
           npm run build
         env:
           # Public build-time config. The shared AI keys live on the Worker as
