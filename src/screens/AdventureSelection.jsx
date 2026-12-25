@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { GMS } from '../data/gms';
-import { getItemDetails } from '../utils/items';
+import { clearLostEquipment, getItemDetails } from '../utils/items';
 import { coinValue } from '../data/economy';
 import { WORLD_REGIONS, MAP_NODES, MAP_IMAGES, REGION_TRANSIT_CHALLENGES } from '../data/cartography';
 import AccountStatusPills from '../components/AccountStatusPills';
@@ -285,7 +285,7 @@ export default function AdventureSelection({
         if (idx === -1) return prev;
         const nextInv = [...prev.inventory];
         nextInv.splice(idx, 1);
-        return { ...prev, inventory: nextInv };
+        return { ...prev, inventory: nextInv, equipment: clearLostEquipment(prev.equipment, nextInv, itemName) };
       });
     }
     if (onUpdateStrongholdChest) {
@@ -1318,7 +1318,7 @@ export default function AdventureSelection({
                   </h4>
                   <div className="text-3xs text-slate-450 font-bold flex gap-3">
                     <span>💰 {formatCoin(character?.currency || { gp: 0, sp: 0, cp: 0 })}</span>
-                    <span>⚖️ Weight: {character?.inventory?.length || 0}/20 slots</span>
+                    <span>🎒 Carrying {character?.inventory?.length || 0} items (you can withdraw up to 20)</span>
                   </div>
                 </div>
                 

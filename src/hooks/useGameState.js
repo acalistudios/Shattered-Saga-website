@@ -6619,11 +6619,15 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       updateCharacterStats(prev => {
         const nextInv = [...(prev.inventory || [])];
         const idx = nextInv.findIndex(i => i.toLowerCase().includes(divine.name.toLowerCase()));
-        if (idx !== -1) nextInv.splice(idx, 1);
+        // A worn item is also listed on the body; left there it could save the
+        // hero again and again.
+        const spent = idx !== -1 ? nextInv.splice(idx, 1)[0]
+          : Object.values(prev.equipment || {}).find(i => i && i.toLowerCase().includes(divine.name.toLowerCase()));
         const isWhole = divine.mode === 'restart_adventure';
         return {
           ...prev,
           inventory: nextInv,
+          equipment: spent ? clearLostEquipment(prev.equipment, nextInv, spent) : prev.equipment,
           stats: {
             ...prev.stats,
             hp: isWhole ? (prev.stats?.maxHp || 10) : (divine.reviveHp || 1),
