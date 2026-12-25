@@ -2154,6 +2154,11 @@ export default function PlayScreen({
               <p className="text-xs text-slate-300">
                 Take a moment to read your epilogue above, then claim your rewards and return to the world map.
               </p>
+              {character.progression?.droppedPack && (
+                <p className="text-xs font-bold text-amber-300">
+                  ⚠️ Your pack is still in {character.progression.droppedPack.location}. Go back and pick it up before you claim, or you leave without it.
+                </p>
+              )}
               <button
                 type="button"
                 onClick={() => setShowMilestoneModal(true)}
