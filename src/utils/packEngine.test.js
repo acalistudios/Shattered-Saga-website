@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack } from './packEngine';
+import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, wantsPackBack } from './packEngine';
 import { calculateWeightAndVolume } from './items';
 
 describe('packEngine (Drop Pack / Pick Up Pack)', () => {
@@ -99,5 +99,14 @@ describe('packEngine (Drop Pack / Pick Up Pack)', () => {
     const enc = calculateWeightAndVolume(heavilyOverloaded);
     expect(enc.isOverloaded).toBe(true);
     expect(enc.rollModifier).toBe(-6);
+  });
+});
+
+describe('wantsPackBack', () => {
+  it('knows when the player takes the pack up again in their own words', () => {
+    for (const yes of ['I pull the pack back on and walk Tobiah to the benches.', 'I collect my sledge and my pack.', 'I pick up my backpack.', 'Shouldering nothing, I grab the pack and run!']) expect(wantsPackBack(yes), yes).toBe(true);
+  });
+  it('leaves it alone otherwise', () => {
+    for (const no of ['I leave my pack where it lies.', 'I take a rope from my pack.', 'I grab the rope out of my pack.', 'I run without stopping to grab my pack.', "I don't pick up my pack.", 'I tell Nyssa, "Grab my pack!"', 'I set my pack down by the rail.', 'I get behind my pack.', 'I look around.']) expect(wantsPackBack(no), no).toBe(false);
   });
 });

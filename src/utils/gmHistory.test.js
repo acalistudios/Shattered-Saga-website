@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyForGm, latestSuggestions, quietFightNote, tidyGmReply } from './gmHistory';
+import { coinNote, handedItemNote, historyForGm, latestSuggestions, quietFightNote, tidyGmReply } from './gmHistory';
 
 const NOTE = '[Combat: Enemy is attacking! Defense roll required. Attacks queued: 1]';
 const TAG = '[enemy_attack: Volcanic Warden | 2d6 | vs Block | dmg 1d8 | blunt | basalt fist]';
@@ -77,7 +77,23 @@ describe('quietFightNote', () => {
     expect(quietFightNote([...quiet, said('It swings.', [TAG]), did('I wait.')], foe)).toBe('');
     expect(quietFightNote([...quiet, did('[Combat Action: Melee Strike] I strike.'), said('A miss.'), did('I wait.')], foe)).toBe('');
     expect(quietFightNote([...quiet, said('*You brace yourself as it attacks!*'), did('I wait.'), said('It circles.')], foe)).toBe('');
+    expect(quietFightNote([said('Dusk.'), said('Rain.'), { ...said('He lifts his staff.'), startsFight: true }, did('I bow.')], foe)).toBe('');
     expect(quietFightNote(quiet, null)).toBe('');
     expect(quietFightNote(quiet, { ...foe, hp: 0 })).toBe('');
+  });
+});
+
+describe('coinNote and handedItemNote', () => {
+  const offer = { role: 'user', content: 'I offer him ten gold for the keys.\n\n[Notice: Time passed: 1 mins.]' };
+  it('reminds the GM to charge coin that was offered this turn or last', () => {
+    expect(coinNote([offer], { gp: 262, sp: 7, cp: 8 })).toMatch(/\[currency: -N gp\].*262 gp, 7 sp, 8 cp/);
+    expect(coinNote([offer, { role: 'model', content: 'He nods.' }, { role: 'user', content: 'I wait.' }], {})).not.toBe('');
+    expect(coinNote([{ role: 'user', content: 'I search the golden altar.\n\n[Coin Found: 6 gp 1 sp]' }], {})).toBe('');
+  });
+  it('asks about a highlighted adventure item the player does not have', () => {
+    const history = [{ role: 'model', content: 'A rusted key: the **Underworks Key**.' }, { role: 'model', content: '[Pack Dropped: You set it down.]' }, { role: 'user', content: 'I take it.' }];
+    expect(handedItemNote(history, ['Underworks Key', 'Gladiator Net'], [])).toMatch(/does NOT have Underworks Key\..*\[add_item: Underworks Key\]/);
+    expect(handedItemNote(history, ['Underworks Key'], ['Underworks Key'])).toBe('');
+    expect(handedItemNote(history, ['Gladiator Net'], [])).toBe('');
   });
 });

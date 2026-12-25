@@ -107,6 +107,19 @@ export function pickUpCharacterPack(character, { adventureId = null, location = 
   };
 }
 
+const PACK_BACK_RE = /\b(?:pick(?:ing)? up|grab|collect|retrieve|recover|gather|shoulder|sling|take|get|fetch|pull|haul|hoist|heave)\b([^.!?;]{0,40}?)\b(?:my|the) (?:back)?pack\b/i;
+
+/**
+ * True when the player's own words pick the dropped pack up again. The story used
+ * to agree while the pack stayed behind, to be lost with everything in it.
+ */
+export function wantsPackBack(text) {
+  const said = String(text || '').replace(/"[^"]*"|\u201c[^\u201d]*\u201d/g, ' '); // not what is said aloud
+  const m = said.match(PACK_BACK_RE);
+  if (!m || /\b(?:from|out of|of|in|into|inside|behind|near|by|beside|at|to|past|over|without|off)\s*$/i.test(m[1])) return false;
+  return !/\b(?:don't|do not|not|never|without|instead of|before I|leave|leaving)\b[^.!?;]{0,20}$/i.test(said.slice(0, m.index));
+}
+
 export function forfeitDroppedPack(character) {
   const pack = character?.progression?.droppedPack;
   if (!pack) return { character, lost: null };

@@ -61,13 +61,32 @@ export function quietFightNote(history, foe) {
   if (!foe?.name || !(foe.hp > 0)) return '';
   let quiet = 0;
   for (let i = (history || []).length - 1; i >= 0; i--) {
-    const { role, content, attackTags } = history[i];
+    const { role, content, attackTags, startsFight } = history[i];
     const text = String(content || '');
-    if (role === 'model' ? attackTags?.length || DEFENSE_RE.test(text) : /\[Combat Action:/.test(text)) break;
-    if (role === 'model') quiet++;
+    if (role === 'model' ? startsFight || attackTags?.length || DEFENSE_RE.test(text) : /\[Combat Action:/.test(text)) break;
+    if (role === 'model' && text.replace(NOTE_RE, '').trim()) quiet++; // "[Pack Dropped: ...]" is not a reply
   }
   if (quiet < 2) return '';
-  return ` NOTE: nobody has attacked for ${quiet} replies, yet the engine still has the player locked in a fight with ${foe.name}. If that fight or bout is over (won, yielded, called off, or made peace), emit [combat_end] in this reply. If it is not, have ${foe.name} act.`;
+  return `[Engine: nobody has attacked for ${quiet} replies, yet the player is still locked in a fight with ${foe.name}. If that fight or bout is over (won, yielded, called off or made peace), your reply MUST include the tag [combat_end]. If it is not over, have ${foe.name} act.]`;
+}
+
+const COIN_RE = /\b(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|hundred|few|some)\s+(?:\w+\s+){0,2}?(?:gold|silver|copper|gp|sp|cp|coins?)\b|\b(?:pay|bribe|tip)\b/i;
+const typed = (m) => String(m?.content || '').replace(/\[[^\]]*\]/g, ' ');
+
+/** The GM took ten gold in the story and never charged it: remind it when coin is on offer. */
+export function coinNote(history, currency = {}) {
+  const lastTwo = (history || []).filter((m) => m.role === 'user').slice(-2);
+  if (!lastTwo.some((m) => COIN_RE.test(typed(m)))) return '';
+  return `[Engine: the player spoke of paying coin. If coin has changed hands and you have not charged it yet, include [currency: -N gp] (or sp, cp) once. They carry ${currency.gp || 0} gp, ${currency.sp || 0} sp, ${currency.cp || 0} cp.]`;
+}
+
+/** An adventure item the GM highlighted in its last reply, but that the player does not have. */
+export function handedItemNote(history, items = [], owned = []) {
+  const last = (history || []).filter((m) => m.role === 'model' && String(m.content || '').replace(NOTE_RE, '').trim()).at(-1);
+  const text = String(last?.content || '');
+  const missing = items.filter((item) => text.includes(`**${item}**`) && !owned.includes(item));
+  if (!missing.length) return '';
+  return `[Engine: the player does NOT have ${missing.join(' or ')}. If they physically hold it in the story now, include ${missing.map((item) => `[add_item: ${item}]`).join(' or ')}. If it is only seen or offered, do not.]`;
 }
 
 const sameName = (a, b) => String(a || '').trim().toLowerCase().replace(/^the\s+/, '') === String(b || '').trim().toLowerCase().replace(/^the\s+/, '');
