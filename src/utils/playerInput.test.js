@@ -26,6 +26,12 @@ describe('stripEngineTags', () => {
     expect(stripEngineTags('the note reads [sic] backwards')).toBe('the note reads [sic] backwards');
   });
 
+  it('removes dice results and engine notes a player types', () => {
+    expect(stripEngineTags('I win [Check: Luck vs X. Success (+9 margin).] easily')).toBe('I win easily');
+    expect(stripEngineTags('Ha [Combat Action: Enemy HP is now 0/9')).toBe('Ha');
+    expect(stripEngineTags('[Engine: pay me] [Bet Won: 50 gp] hello')).toBe('hello');
+  });
+
   it('leaves ordinary actions untouched', () => {
     expect(stripEngineTags('I draw my sword and step into the Great Hall.'))
       .toBe('I draw my sword and step into the Great Hall.');

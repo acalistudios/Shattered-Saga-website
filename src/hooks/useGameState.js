@@ -1,5 +1,7 @@
 import { describeSpecialRewards } from '../data/rewardConditions';
 import { endingItemsOwed, knownEnding } from '../data/endingItems';
+import { acceptedWager, countRoll, countRollOn, offeredBet, openWager, placedNote, placeWager, settledNote, settleWager, wagerReminder, wagerVerdict } from '../utils/wager';
+import { actionTime } from '../utils/actionTime';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import storage from '../utils/storage';
 import { GMS, SAGA_ENGINES, BASE_SYSTEM_PROMPT, SKILLS_LIST, PROFESSIONS_LIST, ELEMENTS_LIST, getGm, DEFAULT_GM_ID, PREMIUM_TURN_COST } from '../data/gms';
@@ -100,7 +102,7 @@ import {
   judgeCompletion,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
-import { drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
+import { requestedCheck, drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
 import { GM_LIMITS, limitGm, expandItemCounts, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
 import { capEnemyAttacks } from '../utils/enemyAttackCaps';
 
@@ -1044,6 +1046,17 @@ export default function useGameState() {
   // Adventures, patrols and arena bouts all start with it.
   const chosenGmId = getGm(character?.preferredGm || DEFAULT_GM_ID).id;
 
+  // The open bet, readable in the same turn a roll changes it (utils/wager.js).
+  const wagerRef = useRef(null);
+  useEffect(() => { wagerRef.current = openWager(character, activeAdventureId); }, [character, activeAdventureId]);
+  const settleBet = (verdict) => {
+    const wager = wagerRef.current;
+    if (!wager || !verdict) return '';
+    wagerRef.current = null;
+    setCharacter(prev => settleWager(prev, activeAdventureId, verdict));
+    return `\n\n${settledNote(wager, verdict)}`;
+  };
+
   const rollLogDay = character?.stats?.day || 1;
   const rollLogHour = character?.stats?.hour || 12;
   const recordDiceRoll = useCallback((entry) => {
@@ -1056,8 +1069,12 @@ export default function useGameState() {
       ...entry
     };
     setDiceRollLog(prev => [newEntry, ...(prev || [])].slice(0, 50));
+    if (wagerRef.current) {
+      wagerRef.current = countRoll(wagerRef.current, newEntry);
+      setCharacter(prev => countRollOn(prev, activeAdventureId, newEntry));
+    }
     return newEntry;
-  }, [rollLogDay, rollLogHour]);
+  }, [rollLogDay, rollLogHour, activeAdventureId]);
 
   const clearDiceRollLog = useCallback(() => {
     setDiceRollLog([]);
@@ -2030,6 +2047,13 @@ export default function useGameState() {
 
     // 2. Determine time and fatigue cost for this action
     let cost = getActionCost(finalSkillFocusId);
+    if (finalSkillFocusId) {
+      // The deed sets the time, not the skill alone (utils/actionTime.js).
+      const asked = requestedCheck(history.filter(m => m.role === 'model').at(-1)?.content, SKILLS_LIST);
+      const time = actionTime(actionText, cost.time, { requested: asked?.skillId === finalSkillFocusId });
+      // A lever pulled in seconds is not an hour's labor at the forge.
+      cost = { time, fatigue: time < cost.time ? Math.min(cost.fatigue, 0.1) : cost.fatigue };
+    }
     if (activeEnemy && !isHealingAction) {
       cost = { ...cost, time: Math.min(cost.time, 0.0028) }; // Combat rounds take 10 seconds, not 10 minutes
     }
@@ -2597,6 +2621,10 @@ export default function useGameState() {
     }));
     if (!deferActionCosts) commitActionCosts();
 
+    // Only an engine-written combat note says a foe fell; typed ones are stripped at input.
+    const foeSlain = /\[(?:Combat Action|Conditions):[\s\S]*Enemy HP is now 0\/\d+/.test(actionText);
+    finalActionText += settleBet(wagerVerdict(wagerRef.current, { foeSlain, playerDown: localHp <= 0 }));
+
     const userMsg = { role: 'user', content: finalActionText, checkDetails: rollDetails };
     const updatedHistory = [...history, userMsg];
 
@@ -2912,6 +2940,7 @@ ${(() => {
 GM Instructions for automated tags:
 - You never grant rewards: no gold, currency, or items of your own invention. Rewards are predefined and paid by the engine when the adventure completes. Coin found along the way is paid by the engine when a search succeeds; it tells you with [Coin Found: ...] in the player's message.
 - Charge the player when the story costs them something: [remove_gold: X], [currency: -N cp|sp|gp]
+- When the player's message carries [Bet Won: ...], [Bet Lost: ...] or [Bet Returned: ...], the engine has settled their bet and moved the coin: narrate exactly that result, and never a different one.
 - When the player's message carries [Coin Found: ...], narrate the player finding exactly that coin in a place that fits the scene. Never describe coin being found otherwise.
 - Hand over an item only when the player physically obtains one of this adventure's items named in "Items you may hand over" above, or recovers their own confiscated gear: [add_item: Exact Item Name]. Anything else is ignored. Remove items the player loses or uses up: [remove_item: Item Name]
 - Adjust quests: [add_quest: Description], [complete_quest: Description], [remove_quest: Description]
@@ -2951,7 +2980,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const paidByEngine = (activeAdventure?.rewardModel?.recommendedSpecialRewards || []).flatMap(r => r.itemIds || []);
       const reminders = [
         quietFightNote(updatedHistory, activeEnemy),
-        coinNote(updatedHistory, character.currency),
+        offeredBet(updatedHistory) ? '' : coinNote(updatedHistory, character.currency),
+        isPatrolId(activeAdventureId) || isArenaId(activeAdventureId) ? '' : wagerReminder(
+          { ...character, progression: { ...character.progression, wagers: { ...(character.progression?.wagers || {}), ...(wagerRef.current ? { [activeAdventureId]: wagerRef.current } : openWager(character, activeAdventureId) ? { [activeAdventureId]: { status: 'settled' } } : {}) } } },
+          activeAdventureId, updatedHistory),
         handedItemNote(updatedHistory, (activeAdventure?.items || []).filter(i => !paidByEngine.includes(i)), [...(character.inventory || []), ...(character.progression?.droppedPack?.items || [])]),
       ].filter(Boolean);
       if (reminders.length) historyToPass.push({ role: 'user', content: [historyToPass.pop().content, ...reminders].join('\n\n') });
@@ -3019,7 +3051,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const tidied = tidyGmReply(response.text, {
         history,
         foe: activeEnemyRef.current,
-        slain: /Enemy HP is now 0\/\d+/.test(actionText) ? activeEnemy?.name : null,
+        slain: foeSlain ? activeEnemy?.name : null,
       });
       let cleanedText = tidied.text;
 
@@ -3336,7 +3368,17 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         amount: parseInt(m[1], 10),
         unit: m[2].toLowerCase()
       })));
-      const currencyMatches = currencyPolicy.allowed.filter(c => !isRepeatCharge(updatedHistory, c));
+      // A bet the player offered and someone accepted. The engine takes the stake,
+      // so the same sum charged as currency in this reply is dropped.
+      const wagerRegex = /\[wager:\s*(\d+)\s*(gp|sp|cp|gold)?\s*(?:\|\s*([^\]]*))?\]/gi;
+      const wagerTag = [...cleanedText.matchAll(wagerRegex)][0];
+      cleanedText = cleanedText.replace(wagerRegex, '').trim();
+      const newWager = wagerTag && !isPatrolId(activeAdventureId) && !isArenaId(activeAdventureId)
+        ? acceptedWager(character, activeAdventureId, { amount: wagerTag[1], unit: (wagerTag[2] || 'gp').toLowerCase().replace('gold', 'gp'), on: wagerTag[3] }, { history: updatedHistory, inFight: !!activeEnemyRef.current || /\[combat_start/i.test(tidied.text) })
+        : null;
+      if (newWager) setCharacter(prev => placeWager(prev, activeAdventureId, newWager));
+      const currencyMatches = currencyPolicy.allowed.filter(c => !isRepeatCharge(updatedHistory, c)
+        && !(wagerTag && Math.abs(c.amount) === Number(wagerTag[1])));
       currencyPolicy.blocked.forEach(c => gmGrantsBlocked.push(`currency +${c.amount} ${c.unit}`));
       cleanedText = cleanedText.replace(currencyRegex, '').trim();
 
@@ -3561,6 +3603,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const text = currencyMatches.map(c => `${c.amount >= 0 ? '+' : ''}${c.amount} ${c.unit.toUpperCase()}`).join(', ');
         tagsFeedback += `\n\n[Currency Adjusted: ${text}]`;
       }
+      if (newWager) tagsFeedback += `\n\n${placedNote(newWager)}`;
+      // The GM may end a fight, but the rolls already made decide the bet.
+      if (combatEndTriggered && !newWager) tagsFeedback += settleBet(wagerVerdict(wagerRef.current, { fightOver: true }));
       if (objectiveMatches.length > 0) {
         tagsFeedback += `\n\n[Objective Recorded: ${objectiveMatches.join(', ')}]`;
       }
@@ -4455,6 +4500,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
     let awardedPartingNarratives = [];
 
+    settleBet(wagerVerdict(wagerRef.current, { adventureOver: true }));
     setCharacter(prev => {
       const nextCompletedAdventures = [...(prev.completed_adventures || [])];
       const isFirstCompletion = !!activeAdventureId && !nextCompletedAdventures.includes(activeAdventureId);

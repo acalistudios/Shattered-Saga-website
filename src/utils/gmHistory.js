@@ -4,7 +4,7 @@
 // Sent back as the GM's own words, they taught it to write the note instead of the
 // real tag: in the 2026-12-25 playtest a foe "attacked" twice and nothing happened.
 
-const NOTE = '(?:Quest Added|Quest Completed|Item Added|Item Removed|Gold Gained|Gold Lost|Currency Adjusted|Objective Recorded|Ending Recorded|Combat|Elemental Ability Unlocked|Elemental Ability Used|Supply Depot|Pack Dropped|Pack Recovered)';
+const NOTE = '(?:Quest Added|Quest Completed|Item Added|Item Removed|Gold Gained|Gold Lost|Currency Adjusted|Objective Recorded|Ending Recorded|Combat|Elemental Ability Unlocked|Elemental Ability Used|Supply Depot|Pack Dropped|Pack Recovered|Bet Placed|Bet Won|Bet Lost|Bet Returned)';
 const NOTE_RE = new RegExp(`\\s*\\[${NOTE}\\s*:[^\\]]*\\]`, 'gi');
 const ATTACK_NOTE_RE = /\s*\[Combat:\s*Enemy is attacking[^\]]*\]/gi;
 const ATTACK_TAG_RE = /\[enemy_attack:\s*([^|\]]+)\|[^\]]*\]/gi;

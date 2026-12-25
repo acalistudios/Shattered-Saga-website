@@ -20,7 +20,7 @@ export const ENGINE_TAG_NAMES = [
   'quest_step_complete', 'recruit_companion',
   'region_fact', 'remove_gold', 'remove_item', 'remove_quest', 'rest',
   'roleplay_modifier', 'scene_end', 'secret_danger_cleared', 'side_quest_complete', 'skill_up', 'sp', 'status',
-  'suggest', 'treasure_found', 'unlock_room', 'victory',
+  'suggest', 'treasure_found', 'unlock_room', 'victory', 'wager',
 ];
 
 // Matches "[name]" or "[name: anything]" for engine tag names only, so
@@ -29,6 +29,11 @@ const ENGINE_TAG_RE = new RegExp(
   `\\[\\s*(?:${ENGINE_TAG_NAMES.join('|')})\\s*(?::[^\\]]*)?\\]`,
   'gi'
 );
+
+// Results only the engine may state. A player who typed "[Check: ... Success]" was
+// handing the GM a dice result that was never rolled. The closing bracket is
+// optional so leaving it off does not help.
+const ENGINE_NOTE_RE = /\[\s*(?:Engine|Check|Combat Action|Combat|Conditions?|Defense Check|Coin Found|Notice|Healing Applied|Bet (?:Placed|Won|Lost|Returned))\s*:[^\]]*\]?/gi;
 
 // Music cue tags stay in chat history for useAudioPlayer, but should never
 // appear in the Adventure Journal summary or recent turns.
@@ -51,7 +56,7 @@ const GM_IF_PLAYER_RE = /(?:^|\s)If the player\b[^.\n]*\.?/gi;
  */
 export function stripEngineTags(text) {
   if (typeof text !== 'string') return text;
-  return text.replace(ENGINE_TAG_RE, '').replace(/[ \t]{2,}/g, ' ').trim();
+  return text.replace(ENGINE_TAG_RE, '').replace(ENGINE_NOTE_RE, '').replace(/[ \t]{2,}/g, ' ').trim();
 }
 
 /**
