@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drainsFatigue, requestedCheck, shortName, stripCheckRequests, typedSpellSkill, withArticle, healsSomeoneElse, isHealingDeed, freshNames } from './gmChecks';
+import { drainsFatigue, requestedCheck, shortName, speaksForCheck, stripCheckRequests, typedSpellSkill, withArticle, healsSomeoneElse, isHealingDeed, freshNames } from './gmChecks';
 import * as DATA from '../data/adventures';
 
 const ADVENTURES = Object.values(DATA).find((v) => Array.isArray(v) && v[0]?.npcs);
@@ -32,6 +32,14 @@ describe('checks the GM asks for', () => {
   it('ignores unknown skills, plain narration and engine check results', () => {
     expect(requestedCheck('[Check required: Basket Weaving vs Goose]', SKILLS_LIST)).toBeNull();
     expect(requestedCheck('[Check: Lore vs Veteran Challenge. Success]', SKILLS_LIST)).toBeNull();
+  });
+  it('lets spoken words answer a social roll in a fight, and nothing else', () => {
+    const talk = requestedCheck('[Check required: Negotiation vs professional]', SKILLS_LIST);
+    expect(speaksForCheck('"Stand down, Matron." I lower my shield.', talk)).toBe(true);
+    expect(speaksForCheck('“Stand down.”', talk)).toBe(true);
+    expect(speaksForCheck('I swing my hammer.', talk)).toBe(false);
+    expect(speaksForCheck('"Die!"', requestedCheck('[Check required: Athletics vs veteran]', SKILLS_LIST))).toBe(false);
+    expect(speaksForCheck('"Stand down."', null)).toBe(false);
   });
 });
 

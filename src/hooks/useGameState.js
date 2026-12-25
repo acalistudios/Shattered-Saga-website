@@ -102,6 +102,7 @@ import {
   judgeCompletion,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
+import { needsBothHands, questGear } from '../utils/questGear';
 import { requestedCheck, drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
 import { GM_LIMITS, limitGm, expandItemCounts, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
 import { capEnemyAttacks } from '../utils/enemyAttackCaps';
@@ -2897,7 +2898,7 @@ ${(() => {
   if (activeAdventure?.sideQuests?.length) {
     const doneSq = new Set(character.progression?.completedSideQuests?.[activeAdventureId] || []);
     const boons = character.progression?.sideQuestBoons?.[activeAdventureId] || [];
-    parts.push(`[OPTIONAL SIDE QUESTS — foreshadow organically, never spoil upfront; emit [side_quest_complete: id] once earned]\n${activeAdventure.sideQuests.map(q => `- ${q.id}: ${q.title} (${doneSq.has(q.id) ? 'COMPLETED' : 'AVAILABLE'}) — ${q.hint}`).join('\n')}${boons.length ? `\nActive Side Quest Boons earned by player: ${boons.join('; ')}` : ''}`);
+    parts.push(`[OPTIONAL SIDE QUESTS — foreshadow organically, never spoil upfront; emit [side_quest_complete: id] once earned. Whoever or whatever a hint places in a named room is found only there: before that room show traces, voices or rumors, never the person or thing itself. Someone the player has already rescued stays rescued]\n${activeAdventure.sideQuests.map(q => `- ${q.id}: ${q.title} (${doneSq.has(q.id) ? 'COMPLETED' : 'AVAILABLE'}) — ${q.hint}`).join('\n')}${boons.length ? `\nActive Side Quest Boons earned by player: ${boons.join('; ')}` : ''}`);
   }
   if (activeAdventure?.secretRooms && Object.keys(activeAdventure.secretRooms).length > 0) {
     const clearedDangers = new Set(character.progression?.clearedSecretDangers?.[activeAdventureId] || []);
@@ -5182,36 +5183,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         nextProgression.boons = [...nextProgression.boons, ...openingBoons];
       }
 
-      const nextEquipment = { ...emptyEquipment, backpack: 'Small Backpack' };
-      nextInventory.forEach(item => {
-        const details = getItemDetails(item);
-        const slot = details.slot;
-        if (!slot) return;
-
-        if (slot === 'hand') {
-          if (!nextEquipment.hand_right) {
-            nextEquipment.hand_right = item;
-          } else if (!nextEquipment.hand_left) {
-            nextEquipment.hand_left = item;
-          }
-        } else if (slot === 'ring') {
-          if (!nextEquipment.ring_left) {
-            nextEquipment.ring_left = item;
-          } else if (!nextEquipment.ring_right) {
-            nextEquipment.ring_right = item;
-          }
-        } else if (slot === 'hip') {
-          if (!nextEquipment.hip_left) {
-            nextEquipment.hip_left = item;
-          } else if (!nextEquipment.hip_right) {
-            nextEquipment.hip_right = item;
-          }
-        } else {
-          if (nextEquipment[slot] === null) {
-            nextEquipment[slot] = item;
-          }
-        }
-      });
+      const nextEquipment = questGear(prev.equipment, nextInventory, emptyEquipment);
 
       return {
         ...prev,
@@ -5613,8 +5585,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         // Try to auto-equip it to a valid slot
         let slotName;
         if (slot === 'hand') {
-          const is2H = Boolean(details.twoHanded || /\b(greatsword|greataxe|halberd|glaive|maul|sledge|warhammer|polearm|quarterstaff|longbow|shortbow|composite bow|crossbow)\b/i.test(itemName));
-          if (is2H) {
+          if (needsBothHands(itemName)) {
             slotName = 'hand_right';
             nextEquipment.hand_left = null;
           } else {

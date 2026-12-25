@@ -25,7 +25,7 @@ import { calculateWeightAndVolume, getItemDetails, getItemSlot, getEquippedDefen
 import AccountStatusPills from '../components/AccountStatusPills';
 import ResurrectionModal from '../components/ResurrectionModal';
 import SlowNotice from '../components/SlowNotice';
-import { requestedCheck, shortName, stripCheckRequests, typedSpellSkill } from '../utils/gmChecks';
+import { requestedCheck, shortName, speaksForCheck, stripCheckRequests, typedSpellSkill } from '../utils/gmChecks';
 import { formatCoin } from '../data/payouts';
 import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePlayerNpcDesc } from '../utils/playerInput';
 import { getToken } from '../utils/authApi';
@@ -458,7 +458,7 @@ export default function PlayScreen({
           effectiveSkill = spell;
           const pool = { divine_manifestation: 'divineSP', arcane_shaping: 'arcaneSP' }[spell];
           effectiveSp = pool && (character.stats?.[pool] || 0) > 0 && (character.skills?.[spell] || 0) > 0 ? 1 : 0;
-        } else if (gmCheck && !checkDeclined && !activeEnemy) {
+        } else if (gmCheck && !checkDeclined && (!activeEnemy || speaksForCheck(sanitizedInput, gmCheck))) {
           effectiveSkill = gmCheck.skillId;
           effectiveDifficulty = gmCheck.difficulty;
         }

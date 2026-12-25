@@ -32,6 +32,16 @@ export function requestedCheck(text, skills) {
   return { skillId: skill.id, skillName: skill.name, target, difficulty: LEVELS[level] || 'professional' };
 }
 
+const SPOKEN_SKILLS = ['negotiation', 'deception', 'intimidation', 'leadership', 'performance'];
+
+/**
+ * True when the player answers a requested social roll by speaking. In a fight a
+ * requested roll waits for a tap, so a swing or a dodge never becomes one; but
+ * words said to the foe are the attempt itself, and used to loop without a roll.
+ */
+export const speaksForCheck = (text, check) =>
+  Boolean(check) && SPOKEN_SKILLS.includes(check.skillId) && /["“][^"”]*\w[^"”]*["”]/.test(String(text || ''));
+
 const CAST = '(?:channel|call(?:s|ing)?\\s+(?:up)?on|cast|pour|draw|invoke|summon|unleash|focus|weave|shape|conjure|wield|use)\\w*';
 const FORCE = '(?:power|light|magic|energy|force|might|fire|grace|spells?|workings?|wards?|blessings?|miracles?|bolts?)';
 // "I draw my dagger and step past the holy ward" casts nothing.
