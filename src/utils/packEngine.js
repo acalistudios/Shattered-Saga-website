@@ -120,6 +120,30 @@ export function wantsPackBack(text) {
   return !/\b(?:don't|do not|not|never|without|instead of|before I|leave|leaving)\b[^.!?;]{0,20}$/i.test(said.slice(0, m.index));
 }
 
+const PACK_DOWN_RE = /\b(?:set|put|drop|lay|lean|rest|lower|dump|toss|throw|leave|unshoulder|shrug off|slip off|take off|sling off)\b([^.!?;]{0,25}?)\b(?:my|the) (?:heavy |whole )?(?:back)?pack\b(?! (?:horse|mule|animal|pony|donkey|strap))([^.!?;]{0,30})/i;
+const MOVES_RE = /\b(?:enter|go|walk|step|cross|climb|follow|head|move|run|hurry|slip) (?!off\b)/i;
+
+/**
+ * True when the player's own words set the pack down, as { moving } when they walk
+ * somewhere first. The story agreed while the engine went on counting the weight.
+ */
+export function wantsPackDown(text) {
+  const said = String(text || '').replace(/"[^"]*"|\u201c[^\u201d]*\u201d/g, ' ');
+  const m = said.match(PACK_DOWN_RE);
+  if (!m || /\b(?:from|out of|of|in|into|inside|behind|near|by|beside|at|to|past|over|under|against|on)\s*$/i.test(m[1])) return null;
+  if (/^\s*(?:back )?on\b(?! (?:the|a|my) )/i.test(m[2])) return null; // "I put my pack back on"
+  const before = said.slice(0, m.index);
+  if (/\b(?:don't|do not|not|never|without|instead of|won't|cannot|can't)\b[^.!?;]{0,20}$/i.test(before)) return null;
+  return { moving: MOVES_RE.test(before) };
+}
+
+/** Move a pack just set down to the room the hero has walked into. */
+export function movePackTo(character, location) {
+  const pack = character?.progression?.droppedPack;
+  if (!pack || !location) return character;
+  return { ...character, progression: { ...character.progression, droppedPack: { ...pack, location } } };
+}
+
 export function forfeitDroppedPack(character) {
   const pack = character?.progression?.droppedPack;
   if (!pack) return { character, lost: null };

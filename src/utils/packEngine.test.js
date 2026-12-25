@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, wantsPackBack } from './packEngine';
+import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, movePackTo, wantsPackBack, wantsPackDown } from './packEngine';
 import { calculateWeightAndVolume } from './items';
 
 describe('packEngine (Drop Pack / Pick Up Pack)', () => {
@@ -99,6 +99,20 @@ describe('packEngine (Drop Pack / Pick Up Pack)', () => {
     const enc = calculateWeightAndVolume(heavilyOverloaded);
     expect(enc.isOverloaded).toBe(true);
     expect(enc.rollModifier).toBe(-6);
+  });
+});
+
+describe('wantsPackDown', () => {
+  it('knows when the player sets the pack down, and whether they walked first', () => {
+    expect(wantsPackDown('I go into the feast hall, set my pack by the door and greet the room.')).toEqual({ moving: true });
+    for (const yes of ['I drop my pack and draw.', 'I lean my heavy pack against the wall.', 'I shrug off my pack.', 'I put the pack on the floor.', 'I set my pack down by the rail.']) expect(wantsPackDown(yes), yes).toEqual({ moving: false });
+  });
+  it('leaves it alone otherwise', () => {
+    for (const no of ['I put my pack back on.', 'I put my pack on and go.', 'I drop the key into my pack.', 'I put the rope in my pack.', 'I never set my pack down.', 'I lead the pack horse.', '"Drop your pack!"', 'I look around.']) expect(wantsPackDown(no), no).toBeNull();
+  });
+  it('moves the pack to the room walked into', () => {
+    const { character } = dropCharacterPack({ inventory: ['Rope'], equipment: { backpack: 'Small Backpack' } }, { adventureId: 'a', location: 'Road' });
+    expect(pickUpCharacterPack(movePackTo(character, 'Hall'), { adventureId: 'a', location: 'Hall' }).recovered.items).toEqual(['Rope']);
   });
 });
 

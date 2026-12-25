@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { acceptedWager, countRoll, offeredBet, placeWager, settleWager, wagerLimitCp, wagerReminder, wagerVerdict } from './wager';
+import { acceptedWager, countRoll, isBetCharge, offeredBet, placeWager, raiseContest, settleWager, untaggedStake, wagerLimitCp, wagerReminder, wagerVerdict } from './wager';
 
 const hero = (gp = 200, level = 16) => ({ stats: { level }, currency: { gp, sp: 0, cp: 0 }, progression: {}, completed_adventures: [] });
 const said = (content) => [{ role: 'user', content }];
@@ -43,6 +43,27 @@ describe('bets', () => {
     expect(wagerVerdict(open({ inFight: true }), { fightOver: true })).toBe('returned');
     expect(wagerVerdict(open({ inFight: true, bad: 3 }), { foeSlain: true })).toBe('won');
     expect(wagerVerdict(w, { playerDown: true })).toBe('lost');
+  });
+  it('knows a bet in plain words, and leaves ordinary payments alone', () => {
+    for (const yes of ['"Five gold says I can put your arm to the wood."', 'I will arm-wrestle you for ten silver', 'I put 5 gp on her', 'Double or nothing!']) expect(offeredBet(said(yes)), yes).toBe(true);
+    for (const no of ['I pay him five gold for the room', 'I put five gold on the table', 'I offer two silver for the map', 'I race for the door']) expect(offeredBet(said(no)), no).toBe(false);
+  });
+  it('never lets the GM charge the stake itself', () => {
+    const history = [...said('"Five gold says I win."'), { role: 'model', content: 'Done.' }, { role: 'user', content: 'I push. [Check: Athletics]' }];
+    expect(isBetCharge(history, { amount: -5, unit: 'gp' })).toBe(true);
+    expect(isBetCharge(history, { amount: -50, unit: 'sp' })).toBe(true);
+    expect(isBetCharge(history, { amount: -2, unit: 'gp' })).toBe(false);
+    expect(isBetCharge(said('I pay five gold'), { amount: -5, unit: 'gp' })).toBe(false);
+  });
+  it('reads a stake charged at once as the bet being taken, but not after the roll', () => {
+    const charge = [{ amount: -5, unit: 'gp' }];
+    expect(untaggedStake(said('Five gold says I win.'), charge)).toMatchObject({ amount: 5, unit: 'gp' });
+    expect(untaggedStake(said('Five gold says I win. [Check: Athletics vs Novice]'), charge)).toBeNull();
+    expect(untaggedStake(said('Five gold says I win.'), [])).toBeNull();
+  });
+  it('asks for a contest at professional or harder', () => {
+    expect(raiseContest('Go. [Check required: Athletics vs novice]')).toBe('Go. [Check required: Athletics vs professional]');
+    expect(raiseContest('[Check required: Athletics vs veteran]')).toBe('[Check required: Athletics vs veteran]');
   });
   it('tells the GM the rules only when betting comes up', () => {
     expect(wagerReminder(hero(), 'a', said('I open the door'))).toBe('');

@@ -10,7 +10,14 @@ import { completionPayoutCp, formatCoin } from '../data/payouts';
 
 const ROLLS_TO_SETTLE = 2;
 const LEVEL_CAP = 18; // the payout curve is defined for 18 adventures
-const BET_RE = /\b(?:bets?|betting|wagers?|wagering|stakes?|staking|gambl(?:e|es|ing))\b/i;
+const NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100 };
+const COIN = `(\\d+|${Object.keys(NUMBERS).join('|')})\\s+(gold|silver|copper|gp|sp|cp)(?:\\s+(?:pieces?|coins?))?`;
+// "Five gold says I win" and "I'll wrestle you for five gold" are bets too.
+const BET_RE = new RegExp([
+  '\\b(?:bets?|betting|wagers?|wagering|stakes?|staking|gambl(?:e|es|ing)|double or nothing|loser pays)\\b',
+  `\\b${COIN}\\s+(?:says?|on (?:me|myself|you|him|her|them))\\b`,
+  `\\b(?:wrestl|rac|play|duel|fight|box|dice)\\w*\\b[^.!?]{0,40}?\\bfor ${COIN}`,
+].join('|'), 'i');
 const UNIT_CP = { gp: 100, sp: 10, cp: 1 };
 
 /** The most a player may stake: half an adventure's payout at their level. */
@@ -36,6 +43,29 @@ export const openWager = (character, adventureId) => {
 const words = (m) => String(m?.content || '').replace(/\[[^\]]*\]/g, ' ');
 /** Did the player themselves offer a bet in their last two messages? */
 export const offeredBet = (history) => (history || []).filter((m) => m.role === 'user').slice(-2).some((m) => BET_RE.test(words(m)));
+
+const inCp = ({ amount, unit = 'gp' }) => Math.abs(Number(amount) || 0) * (UNIT_CP[unit] || 100);
+const sumsNamed = (m) => [...words(m).matchAll(new RegExp(`\\b${COIN}`, 'gi'))]
+  .map(([, n, coin]) => (NUMBERS[n.toLowerCase()] ?? Number(n)) * ({ g: 100, s: 10, c: 1 }[coin[0].toLowerCase()]));
+
+/**
+ * True for a charge that is really the stake of a bet the player offered. The GM
+ * charged a winner five gold after an arm-wrestling match (2026-12-25): only the
+ * engine takes or pays a stake, so such a charge is dropped.
+ */
+export const isBetCharge = (history, charge) => charge.amount < 0
+  && (history || []).filter((m) => m.role === 'user').slice(-4).some((m) => BET_RE.test(words(m)) && sumsNamed(m).includes(inCp(charge)));
+
+/** The GM took the bet by charging its stake at once instead of using the tag: the same thing. */
+export function untaggedStake(history, charges = []) {
+  const last = (history || []).filter((m) => m.role === 'user').at(-1);
+  if (!last || !BET_RE.test(words(last)) || /\[Check:/.test(last.content)) return null;
+  const stake = charges.find((c) => isBetCharge([last], c));
+  return stake ? { amount: Math.abs(stake.amount), unit: stake.unit, on: '' } : null;
+}
+
+/** Easy checks prove nothing, so a contest for coin is never asked for at novice. */
+export const raiseContest = (text) => String(text || '').replace(/(\[\s*check\s+(?:required|needed|requested)\s*:[^\]]*?\bvs\.?\s+)(?:novice|easy)\b/gi, '$1professional');
 
 /** The bet a GM reply accepts, as { stakeCp, on }, or null when the rules forbid it. */
 export function acceptedWager(character, adventureId, { amount, unit = 'gp', on = '' }, { history, inFight = false } = {}) {
@@ -98,7 +128,7 @@ export function wagerReminder(character, adventureId, history) {
   if (!adventureId) return '';
   const wager = wagerFor(character, adventureId);
   if (wager?.status === 'open') {
-    return `[Engine: a bet of ${formatCoin(wager.stakeCp)}${wager.on ? ` on ${wager.on}` : ''} is open. The engine holds the stake and settles it by the player's rolls. Do not say who won it, and never charge or pay for it.]`;
+    return `[Engine: a bet of ${formatCoin(wager.stakeCp)}${wager.on ? ` on ${wager.on}` : ''} is open. The engine holds the stake and settles it by the player's rolls. A contest for it is rolled at professional or harder. Do not say who won it, and never charge or pay for it.]`;
   }
   if (!offeredBet(history)) return '';
   if (wager || (character?.completed_adventures || []).includes(adventureId)) {

@@ -1,6 +1,6 @@
 import { describeSpecialRewards } from '../data/rewardConditions';
 import { endingItemsOwed, knownEnding } from '../data/endingItems';
-import { acceptedWager, countRoll, countRollOn, offeredBet, openWager, placedNote, placeWager, settledNote, settleWager, wagerReminder, wagerVerdict } from '../utils/wager';
+import { acceptedWager, countRoll, countRollOn, isBetCharge, offeredBet, openWager, placedNote, placeWager, raiseContest, settledNote, settleWager, untaggedStake, wagerReminder, wagerVerdict } from '../utils/wager';
 import { actionTime } from '../utils/actionTime';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import storage from '../utils/storage';
@@ -54,7 +54,7 @@ import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
 import { historyForGm, latestSuggestions, tidyGmReply, quietFightNote, coinNote, handedItemNote, isRepeatCharge } from '../utils/gmHistory';
-import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, wantsPackBack } from '../utils/packEngine';
+import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, movePackTo, wantsPackBack, wantsPackDown } from '../utils/packEngine';
 import {
   fleePackAnimalOnCombat,
   rejoinPackAnimal,
@@ -2587,7 +2587,11 @@ export default function useGameState() {
     const packPlace = { adventureId: activeAdventureId, location: currentLocation || getAdventureById(activeAdventureId)?.settings?.[0] };
     const packBack = activeAdventureId && wantsPackBack(actionText) ? pickUpCharacterPack(character, packPlace) : null;
     if (packBack?.recovered) finalActionText += `\n\n[Notice: You put your pack back on (${(packBack.recovered.backpack ? 1 : 0) + packBack.recovered.items.length} items).]`;
-    const withPack = (c) => (packBack?.recovered ? pickUpCharacterPack(c, packPlace).character : c);
+    const downWords = activeAdventureId && !packBack ? wantsPackDown(actionText) : null;
+    const packDown = downWords ? dropCharacterPack(character, packPlace) : null;
+    if (packDown?.dropped) finalActionText += `\n\n[Notice: You set your pack down (${(packDown.dropped.backpack ? 1 : 0) + packDown.dropped.items.length} items). Pick it up before you leave.]`;
+    const withPack = (c) => (packBack?.recovered ? pickUpCharacterPack(c, packPlace).character
+      : packDown?.dropped ? dropCharacterPack(c, packPlace).character : c);
     const commitActionCosts = () => setCharacter(prev => withPack({
       ...prev,
       inventory: inventoryChanged ? finalInventory : prev.inventory,
@@ -2734,7 +2738,7 @@ ${relContext}
 
 [CURRENT LOCATION & PERSISTENT WORLD GROUND STATE]
 Active Location: ${currentLocation || activeAdventure.settings[0] || 'Unknown'}
-Items lying on the ground in this room: ${(droppedItems[activeAdventureId]?.[currentLocation || activeAdventure.settings[0]] || []).join(', ') || 'None'}${droppedPackNote(packBack?.recovered ? packBack.character : character, activeAdventureId, currentLocation || activeAdventure.settings[0])}
+Items lying on the ground in this room: ${(droppedItems[activeAdventureId]?.[currentLocation || activeAdventure.settings[0]] || []).join(', ') || 'None'}${droppedPackNote(packBack?.recovered ? packBack.character : packDown?.dropped ? packDown.character : character, activeAdventureId, currentLocation || activeAdventure.settings[0])}
 People who came here with the player, or were fighting or talking beside them in the latest messages, are still here until the story shows them leave. The location in an NPC's profile is only where they are first met.
 (Rules: Whenever the player successfully moves to a different area, you MUST output the exact tag: [location: Room Name], where 'Room Name' matches one of the settings defined above. If the player drops items here, narrate them on the ground.)
 `;
@@ -3372,14 +3376,19 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // A bet the player offered and someone accepted. The engine takes the stake,
       // so the same sum charged as currency in this reply is dropped.
       const wagerRegex = /\[wager:\s*(\d+)\s*(gp|sp|cp|gold)?\s*(?:\|\s*([^\]]*))?\]/gi;
-      const wagerTag = [...cleanedText.matchAll(wagerRegex)][0];
+      const taggedWager = [...cleanedText.matchAll(wagerRegex)][0];
       cleanedText = cleanedText.replace(wagerRegex, '').trim();
+      const wagerTag = taggedWager
+        ? { amount: taggedWager[1], unit: (taggedWager[2] || 'gp').toLowerCase().replace('gold', 'gp'), on: taggedWager[3] }
+        : untaggedStake(updatedHistory, currencyPolicy.allowed);
       const newWager = wagerTag && !isPatrolId(activeAdventureId) && !isArenaId(activeAdventureId)
-        ? acceptedWager(character, activeAdventureId, { amount: wagerTag[1], unit: (wagerTag[2] || 'gp').toLowerCase().replace('gold', 'gp'), on: wagerTag[3] }, { history: updatedHistory, inFight: !!activeEnemyRef.current || /\[combat_start/i.test(tidied.text) })
+        ? acceptedWager(character, activeAdventureId, wagerTag, { history: updatedHistory, inFight: !!activeEnemyRef.current || /\[combat_start/i.test(tidied.text) })
         : null;
       if (newWager) setCharacter(prev => placeWager(prev, activeAdventureId, newWager));
       const currencyMatches = currencyPolicy.allowed.filter(c => !isRepeatCharge(updatedHistory, c)
-        && !(wagerTag && Math.abs(c.amount) === Number(wagerTag[1])));
+        && !(wagerTag && Math.abs(c.amount) === Number(wagerTag.amount)) && !isBetCharge(updatedHistory, c));
+      const contest = newWager || wagerRef.current;
+      if (contest && !contest.inFight) cleanedText = raiseContest(cleanedText);
       currencyPolicy.blocked.forEach(c => gmGrantsBlocked.push(`currency +${c.amount} ${c.unit}`));
       cleanedText = cleanedText.replace(currencyRegex, '').trim();
 
@@ -3663,6 +3672,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         // 2026-10-21): a foe pursues unless the player escapes or hinders it,
         // and only then does the GM end the fight with [combat_end].
         setCurrentLocation(newLocation);
+        // "I go into the hall and set my pack by the door": it lies in the hall.
+        if (packDown?.dropped && downWords.moving) setCharacter(prev => movePackTo(prev, newLocation));
       }
 
       if (npcTrustMatches.length > 0 || npcFearMatches.length > 0 || npcFactMatches.length > 0) {
