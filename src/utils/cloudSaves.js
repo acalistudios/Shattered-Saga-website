@@ -99,7 +99,16 @@ export function clearLocalSlot(slotIndex) {
   storage.remove(`slot_${slotIndex}_cloud_synced_at`);
 }
 
+// A player's own AI keys spend their money, so they leave with the player.
+function forgetByokKeys() {
+  const saved = storage.get('settings');
+  if (!saved) return;
+  storage.set('settings', { ...saved, keys: {}, userApiKey: '', byokKeys: {}, engineTier: saved.engineTier === 'byok' ? 'free' : saved.engineTier });
+}
+
+/** Sign-out, or a different account on this device: nothing of the last player's stays. */
 export function clearLocalSlots() {
+  forgetByokKeys();
   for (let i = 1; i <= MAX_SLOTS; i++) clearLocalSlot(i);
   storage.remove('active_slot_index');
   storage.remove('shatteredsaga_active_slot_index');

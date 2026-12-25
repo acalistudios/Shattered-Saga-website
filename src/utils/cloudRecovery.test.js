@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import storage from './storage';
 import {
-  applySlot, clearLocalSlot, collectSlot, deleteCloudSlot, flushSync, hasSaveConflict,
+  applySlot, clearLocalSlot, clearLocalSlots, collectSlot, deleteCloudSlot, flushSync, hasSaveConflict,
   pullSlot, reconcileOnLogin, retryPendingSaves, saveFailures, setLocalSaveOwner,
 } from './cloudSaves';
 
@@ -133,4 +133,10 @@ it('does not ask about its own upload at sign-in, but still asks about another d
   fetch.mockResolvedValueOnce(list).mockResolvedValueOnce(response({ownerId:'alice',updatedAt:101,data:{...lost,_upload:'other device'}}));
   await reconcileOnLogin({confirm});
   expect(confirm).toHaveBeenCalledOnce();
+});
+
+it('clearing the device for the next player erases AI keys but not other settings', () => {
+  storage.set('settings', { engineTier: 'byok', byokProvider: 'openai', userApiKey: 'x', keys: { oracle: 'x' }, byokKeys: { openai: 'x' }, strongholdChest: ['Rope'] });
+  clearLocalSlots();
+  expect(storage.get('settings')).toEqual({ engineTier: 'free', byokProvider: 'openai', userApiKey: '', keys: {}, byokKeys: {}, strongholdChest: ['Rope'] });
 });

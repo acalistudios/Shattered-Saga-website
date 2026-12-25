@@ -1442,8 +1442,6 @@ function App() {
           initializeMerchantStock={initializeMerchantStock}
           trainSkillWithMerchant={trainSkillWithMerchant}
           forgePlateArmorAt={forgePlateArmorAt}
-          strongholdChest={settings.strongholdChest || []}
-          onUpdateStrongholdChest={updateStrongholdChest}
           onUpdateCharacterStats={updateCharacterStats}
         />
       </>

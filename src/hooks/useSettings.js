@@ -131,17 +131,6 @@ export default function useSettings() {
     });
   };
 
-  const addToStrongholdChest = (items) => {
-    setSettings((prev) => {
-      const updated = {
-        ...prev,
-        strongholdChest: [...(prev.strongholdChest || []), ...items]
-      };
-      storage.set('settings', updated);
-      return updated;
-    });
-  };
-
   const updateStrongholdChest = (newChest) => {
     setSettings((prev) => {
       const updated = {
@@ -164,7 +153,6 @@ export default function useSettings() {
     setByokModel,
     setByokKey,
     clearByokKeys,
-    addToStrongholdChest,
     updateStrongholdChest,
   };
 }

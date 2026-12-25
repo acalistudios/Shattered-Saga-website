@@ -8,7 +8,7 @@ import {
   isSecretRoomHidden,
   unlockAdventureRoom,
   applySideQuestCompletion,
-  applySecretDangerCleared,
+  applySecretDangerCleared, judgeCompletion,
 } from './adventureDepth';
 
 const sampleAdventure = {
@@ -102,4 +102,15 @@ describe('adventureDepth engine', () => {
     expect(applySecretDangerCleared(cleared.character, sampleAdventure, 'Hidden Crypt').newlyCleared).toBe(false);
     expect(applySecretDangerCleared(cleared.character, sampleAdventure, 'Quiet Cache').newlyCleared).toBe(false);
   });
+});
+
+it('an adventure ends only with most main steps recorded, or when the GM says so twice', () => {
+  const quest = { id: 'q', questSteps: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id })) };
+  const progress = (done, extra) => ({ completedQuestSteps: { q: done }, ...extra });
+  expect(judgeCompletion(quest, progress(['a', 'b']))).toEqual({ accepted: false, count: 2, total: 5 });
+  expect(judgeCompletion(quest, progress(['a', 'b', 'c'])).accepted).toBe(true);
+  expect(judgeCompletion(quest, progress(['a', 'b']), ['C']).accepted).toBe(true); // marked in the same reply
+  expect(judgeCompletion(quest, progress(['a']), ['a', 'made_up'])).toMatchObject({ accepted: false, count: 1 });
+  expect(judgeCompletion(quest, progress([], { heldCompletions: { q: true } })).accepted).toBe(true);
+  expect(judgeCompletion({ id: 'none' }, {}).accepted).toBe(true);
 });

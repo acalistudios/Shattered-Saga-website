@@ -94,6 +94,7 @@ import {
   unlockAdventureRoom,
   applySideQuestCompletion,
   applySecretDangerCleared,
+  judgeCompletion,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
 import { drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
@@ -2849,6 +2850,9 @@ ${(() => {
     const prog = getQuestStepProgress(activeAdventure, character.progression);
     parts.push(`[MAIN QUEST STEPS — emit [quest_step_complete: id] as each step is genuinely achieved]\n${activeAdventure.questSteps.map(s => `- ${s.id}: ${s.title} (${prog.completed.some(c => c.id === s.id) ? 'DONE' : prog.active?.id === s.id ? 'CURRENT STEP' : 'UPCOMING — do not spoil'}) — ${s.summary}`).join('\n')}`);
   }
+  if (character.progression?.heldCompletions?.[activeAdventureId]) {
+    parts.push('[COMPLETION HELD] You ended this adventure before most main steps were recorded. If the story already achieved a step, emit its [quest_step_complete: id] now. If the adventure is truly over, including by failure, emit [milestone: adventure_complete] once more. Otherwise keep playing and do not end it early.');
+  }
   if (activeAdventure?.roomLocks) {
     const lockLines = Object.entries(activeAdventure.roomLocks).map(([r, cfg]) => `- ${r}: ${isRoomLocked(activeAdventure, r, character.progression) ? `LOCKED (${cfg.reason}) — emit [unlock_room: ${r}] once opened` : 'UNLOCKED'}`);
     parts.push(`[ROOM LOCKS]\n${lockLines.join('\n')}`);
@@ -3072,7 +3076,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const onPatrol = isPatrolId(activeAdventureId);
       const onArena = isArenaId(activeAdventureId);
       // A patrol or arena bout is never an adventure completion, whatever the GM emits.
-      const milestoneReached = [...cleanedText.matchAll(milestoneTagRegex)].some(m => isCompletionMilestone(m[1])) && !onPatrol && !onArena;
+      const milestoneClaimed = [...cleanedText.matchAll(milestoneTagRegex)].some(m => isCompletionMilestone(m[1])) && !onPatrol && !onArena;
       cleanedText = cleanedText.replace(milestoneTagRegex, '').trim();
 
       const patrolEndRegex = /\[patrol_end:\s*([^\]]*)\]/gi;
@@ -4254,6 +4258,16 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         }
       }
 
+      const completion = judgeCompletion(activeAdventure, character.progression, questStepMatches);
+      const milestoneReached = milestoneClaimed && completion.accepted;
+      if (milestoneClaimed && !milestoneReached) {
+        cleanedText += `\n\n*This adventure is not finished yet: ${completion.count} of its ${completion.total} main steps are recorded. Play on, or if the story really is over, say so.*`;
+        setCharacter(prev => ({
+          ...prev,
+          progression: { ...(prev.progression || {}), heldCompletions: { ...(prev.progression?.heldCompletions || {}), [activeAdventureId]: true } },
+        }));
+      }
+
       // Extract dynamic mystery-safe [suggest: ...] tags from the GM reply.
       const validSkillIds = new Set(SKILLS_LIST.map((s) => s.id));
       const extracted = extractSuggestedActions(cleanedText, validSkillIds);
@@ -4328,6 +4342,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (milestoneReached) {
         // Trigger the upgrade screen for completing an adventure step!
         setIsUpgradeScreenVisible(true);
+        // A foe who was talked down is still listed until something ends the fight.
+        setActiveEnemy(null);
+        setCombatStance(null);
+        setCounterOpportunities(null);
+        setEnemyAttacksQueue([]);
       } else {
         generateJournalSummary(nextHistory, engineTier, apiKey, sandbox);
       }

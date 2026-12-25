@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { GMS } from '../data/gms';
-import { clearLostEquipment, getItemDetails } from '../utils/items';
+import { getItemDetails } from '../utils/items';
 import { sellBaseCp } from '../utils/resale';
+import { MAX_WITHDRAW_PACK, adoptItems, depositToStash, sellFromStash, stashOf, withdrawFromStash } from '../utils/stash';
 import { coinValue } from '../data/economy';
 import { WORLD_REGIONS, MAP_NODES, MAP_IMAGES, REGION_TRANSIT_CHALLENGES } from '../data/cartography';
 import AccountStatusPills from '../components/AccountStatusPills';
@@ -279,79 +280,28 @@ export default function AdventureSelection({
     return parts.join(' ');
   };
 
-  const handleDepositToChest = (itemName) => {
-    if (onUpdateCharacterStats) {
-      onUpdateCharacterStats(prev => {
-        const idx = prev.inventory.indexOf(itemName);
-        if (idx === -1) return prev;
-        const nextInv = [...prev.inventory];
-        nextInv.splice(idx, 1);
-        return { ...prev, inventory: nextInv, equipment: clearLostEquipment(prev.equipment, nextInv, itemName) };
-      });
-    }
-    if (onUpdateStrongholdChest) {
-      onUpdateStrongholdChest([...strongholdChest, itemName]);
-    }
-  };
+  const stash = stashOf(character);
 
-  const handleWithdrawFromChest = (chestIdx) => {
-    const itemName = strongholdChest[chestIdx];
-    if (!itemName) return;
+  const handleDepositToChest = (itemName) => onUpdateCharacterStats?.(prev => depositToStash(prev, itemName));
 
-    if (character.inventory.length >= 20) {
+  const handleWithdrawFromChest = (index) => {
+    if (character.inventory.length >= MAX_WITHDRAW_PACK) {
       alert("Your character backpack is full (Max 20 items). Deposit or sell other items first!");
       return;
     }
-
-    if (onUpdateCharacterStats) {
-      onUpdateCharacterStats(prev => {
-        return { ...prev, inventory: [...prev.inventory, itemName] };
-      });
-    }
-    if (onUpdateStrongholdChest) {
-      const nextChest = [...strongholdChest];
-      nextChest.splice(chestIdx, 1);
-      onUpdateStrongholdChest(nextChest);
-    }
+    onUpdateCharacterStats?.(prev => withdrawFromStash(prev, index, stash[index]));
   };
 
-  const handleSellFromChest = (chestIdx, sellPriceCp, displayPrice) => {
-    const itemName = strongholdChest[chestIdx];
-    if (!itemName) return;
+  const handleSellFromChest = (index, sellPriceCp, displayPrice) => {
+    if (!window.confirm(`Are you sure you want to sell your ${stash[index]} for ${displayPrice}?`)) return;
+    onUpdateCharacterStats?.(prev => sellFromStash(prev, index, stash[index], sellPriceCp));
+  };
 
-    if (!window.confirm(`Are you sure you want to sell your ${itemName} for ${displayPrice}?`)) {
-      return;
-    }
-
-    if (onUpdateCharacterStats) {
-      onUpdateCharacterStats(prev => {
-        const currGp = prev.currency?.gp ?? prev.currency?.gold ?? 0;
-        const currSp = prev.currency?.sp ?? 0;
-        const currCp = prev.currency?.cp ?? 0;
-        
-        const totalCp = currGp * 100 + currSp * 10 + currCp + sellPriceCp;
-        
-        const newGp = Math.floor(totalCp / 100);
-        const newSp = Math.floor((totalCp % 100) / 10);
-        const newCp = totalCp % 10;
-        
-        return {
-          ...prev,
-          currency: {
-            gp: newGp,
-            sp: newSp,
-            cp: newCp,
-            gold: newGp,
-            fateCoins: prev.currency?.fateCoins ?? 0
-          }
-        };
-      });
-    }
-    if (onUpdateStrongholdChest) {
-      const nextChest = [...strongholdChest];
-      nextChest.splice(chestIdx, 1);
-      onUpdateStrongholdChest(nextChest);
-    }
+  // Items left in the old chest, which every hero in this browser shared.
+  const handleAdoptOldChest = () => {
+    if (!onUpdateCharacterStats || !onUpdateStrongholdChest) return;
+    onUpdateCharacterStats(prev => adoptItems(prev, strongholdChest));
+    onUpdateStrongholdChest([]);
   };
 
   const handleEmbarkWithWarning = (adventureId, isReplay) => {
@@ -506,7 +456,7 @@ export default function AdventureSelection({
               title="Open Stronghold Stash Chest"
             >
               <span>📦</span>
-              <span>Stash ({strongholdChest.length})</span>
+              <span>Stash ({stash.length + strongholdChest.length})</span>
             </button>
 
             <button
@@ -1358,17 +1308,33 @@ export default function AdventureSelection({
               <div className="flex flex-col border border-slate-850 rounded-lg bg-slate-950 p-4">
                 <div className="flex justify-between items-center border-b border-slate-900 pb-2 mb-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-350 flex items-center gap-1.5">
-                    <span>📦 Stashed Items ({strongholdChest.length})</span>
+                    <span>📦 Stashed Items ({stash.length})</span>
                   </h4>
                 </div>
                 
-                {strongholdChest.length === 0 ? (
+                {strongholdChest.length > 0 && (
+                  <div className="mb-3 p-2.5 rounded border border-amber-800/50 bg-amber-950/30 text-3xs text-slate-300">
+                    <p>
+                      <strong>Older items in this browser ({strongholdChest.length}):</strong> {strongholdChest.join(', ')}. They are not saved to your
+                      account yet, and any hero played here can take them.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleAdoptOldChest}
+                      className="mt-2 px-2.5 py-1 rounded bg-amber-950 border border-amber-800/40 text-amber-400 hover:bg-amber-600/25 font-extrabold uppercase cursor-pointer"
+                    >
+                      Move to {character?.name || 'this hero'}'s stash
+                    </button>
+                  </div>
+                )}
+
+                {stash.length === 0 ? (
                   <div className="flex-1 flex items-center justify-center text-3xs text-slate-500 italic py-12">
-                    Stash chest is empty. Items left on the ground during quests will appear here.
+                    {character?.name || 'This hero'}'s stash is empty.
                   </div>
                 ) : (
                   <ul className="space-y-1.5 max-h-[40vh] overflow-y-auto pr-1">
-                    {strongholdChest.map((item, idx) => {
+                    {stash.map((item, idx) => {
                       const details = getItemDetails(item);
                       const basePrice = formatCoin(details.value);
                       const sellPriceCp = Math.floor(sellBaseCp(item) * 0.5) || 1;

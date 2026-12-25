@@ -20,6 +20,19 @@ export function getQuestStepProgress(adventure, progression = {}) {
 }
 
 /**
+ * May the GM's "adventure complete" stand? Most main steps must be recorded,
+ * counting those marked in the same reply. The way out, for a GM that forgot a
+ * tag or a quest that truly failed, is saying it again on a later turn.
+ */
+export function judgeCompletion(adventure, progression, stepIds = []) {
+  const steps = adventure?.questSteps || [];
+  const done = new Set([...(progression?.completedQuestSteps?.[adventure?.id] || []), ...stepIds].map(norm));
+  const count = steps.filter(s => done.has(norm(s.id))).length;
+  const held = !!progression?.heldCompletions?.[adventure?.id];
+  return { accepted: held || count >= Math.ceil(steps.length * 0.6), count, total: steps.length };
+}
+
+/**
  * Marks a validated quest step complete on character.progression.
  * Unknown step IDs or already-completed IDs are ignored safely.
  */

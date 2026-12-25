@@ -48,8 +48,6 @@ export default function DowntimeMarketModal({
   initializeMerchantStock,
   trainSkillWithMerchant,
   forgePlateArmorAt,
-  strongholdChest = [],
-  onUpdateStrongholdChest,
   onUpdateCharacterStats
 }) {
   const [selectedHubId, setSelectedHubId] = useState(null);
@@ -96,27 +94,6 @@ export default function DowntimeMarketModal({
       initializeMerchantStock(selectedMerchant.name, standing);
     }
   }, [isOpen, selectedMerchant]);
-
-  const handleStashWithdraw = (chestIdx) => {
-    const itemName = strongholdChest[chestIdx];
-    if (!itemName) return;
-    if (character.inventory.length >= 20) {
-      setInteractMessage("Your backpack is full! Free some slots first.");
-      return;
-    }
-    if (onUpdateCharacterStats) {
-      onUpdateCharacterStats(prev => ({
-        ...prev,
-        inventory: [...prev.inventory, itemName]
-      }));
-    }
-    if (onUpdateStrongholdChest) {
-      const nextChest = [...strongholdChest];
-      nextChest.splice(chestIdx, 1);
-      onUpdateStrongholdChest(nextChest);
-    }
-    setInteractMessage(`Withdrew 🎒 ${itemName} into active inventory.`);
-  };
 
   if (!isOpen) return null;
 
@@ -1257,27 +1234,6 @@ export default function DowntimeMarketModal({
                               );
                             })()}
 
-                            {/* Legacy global strongholdChest items (if any from older saves) */}
-                            {strongholdChest.length > 0 && (
-                              <div className="border border-slate-850 bg-slate-950/20 rounded-lg p-3">
-                                <h4 className="text-3xs font-bold text-slate-400 mb-2">📦 Legacy Stronghold Chest ({strongholdChest.length})</h4>
-                                <ul className="space-y-1.5 max-h-[20vh] overflow-y-auto pr-1">
-                                  {strongholdChest.map((item, idx) => (
-                                    <li key={idx} className="flex justify-between items-center p-1.5 rounded bg-slate-900/60 border border-slate-850 text-3xs">
-                                      <span className="font-semibold text-slate-250 capitalize">{item}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleStashWithdraw(idx)}
-                                        disabled={character.inventory.length >= 20}
-                                        className="px-2 py-0.5 rounded bg-emerald-955 border border-emerald-800/40 text-emerald-400 hover:bg-emerald-600/20 text-4xs font-bold cursor-pointer disabled:opacity-40"
-                                      >
-                                        Withdraw 📤
-                                      </button>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
                           </div>
                         );
                       })()}

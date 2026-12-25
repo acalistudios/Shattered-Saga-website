@@ -586,7 +586,7 @@ export default function AccountScreen({
             <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-amber-500 to-emerald-500 rounded-t-lg" />
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">BYOK Connection</h3>
             <p className="text-4xs text-slate-500 leading-relaxed mb-4">
-              Bring your own API keys. Keys are saved only in this browser, never synced to your Shattered Saga account.
+              Bring your own API keys. Keys are saved only in this browser, never synced to your Shattered Saga account, and erased when you sign out.
             </p>
 
             <div className="space-y-4">
@@ -915,7 +915,7 @@ export default function AccountScreen({
                     <li>• The Chronicler: 1 turn per action · The Loremaster: 8</li>
                     <li>• Top up anytime with turn packs from the Store</li>
                     <li>• 10 turns at sign-up, +65 once your email is verified (75 total)</li>
-                    <li>• Rewarded ad refills (+3 turns each, up to 10 a day)</li>
+                    {rewardedAdsEnabled && <li>• Rewarded ad refills (+3 turns each, up to 10 a day)</li>}
                   </ul>
                 </div>
                 {currentTier === 'free' ? (
