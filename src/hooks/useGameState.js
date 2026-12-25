@@ -102,6 +102,7 @@ import {
   judgeCompletion,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
+import { objectiveIdFor } from '../utils/outcomeClaims';
 import { needsBothHands, questGear } from '../utils/questGear';
 import { requestedCheck, drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
 import { GM_LIMITS, limitGm, expandItemCounts, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
@@ -3478,12 +3479,12 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const rewardModel = getAdventureRewardModel(activeAdventureId);
       const knownOutcomeIds = new Set((rewardModel?.recommendedSpecialRewards || []).flatMap(r => r.requires || []));
 
-      const objectiveRegex = /\[objective_complete:\s*([a-z0-9_-]+)\]/gi;
+      const objectiveRegex = /\[objective_complete:\s*([^\]]+)\]/gi;
       const objectiveClaims = [...cleanedText.matchAll(objectiveRegex)].map(m => m[1].trim().toLowerCase());
-      const objectiveMatches = objectiveClaims.filter(id => knownOutcomeIds.has(id));
+      const objectiveMatches = [...new Set(objectiveClaims.map(claim => objectiveIdFor(rewardModel, claim)).filter(Boolean))];
       cleanedText = cleanedText.replace(objectiveRegex, '').trim();
 
-      const questStepRegex = /\[quest_step_complete:\s*([a-z0-9_-]+)\]/gi;
+      const questStepRegex = /\[quest_step_complete:\s*([^\]]+)\]/gi;
       // The GM sometimes reports a main step as an objective (2026-12-25 playtest); count it as the step it is.
       const stepIds = new Set((getAdventureById(activeAdventureId)?.questSteps || []).map(step => step.id));
       const questStepMatches = [...new Set([
@@ -3492,7 +3493,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       ])];
       cleanedText = cleanedText.replace(questStepRegex, '').trim();
 
-      const sideQuestRegex = /\[side_quest_complete:\s*([a-z0-9_-]+)\]/gi;
+      const sideQuestRegex = /\[side_quest_complete:\s*([^\]]+)\]/gi;
       const sideQuestMatches = [...cleanedText.matchAll(sideQuestRegex)].map(m => m[1].trim().toLowerCase());
       cleanedText = cleanedText.replace(sideQuestRegex, '').trim();
 
@@ -3511,7 +3512,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         setEnemyAttacksQueue([]);
       }
 
-      const endingRegex = /\[ending_selected:\s*([a-z0-9_-]+)\]/gi;
+      const endingRegex = /\[ending_selected:\s*([^\]]+)\]/gi;
       const endingMatches = [...cleanedText.matchAll(endingRegex)]
         .map(m => m[1].trim().toLowerCase())
         .map(id => knownEnding(getAdventureById(activeAdventureId), id) || id)
