@@ -58,3 +58,25 @@ export function healsSomeoneElse(text) {
   if (/\b(?:myself|me|us|our|ourselves|my\s+(?:own|wounds?|injur\w+|bleeding|arm|leg|side|chest|shoulder|ribs?|cuts?|burns?|body|self))\b/i.test(deed)) return false;
   return /\b(?:him|her|hers|his|them|their|theirs)\b/i.test(deed) || /\b(?:heal|tend|treat|mend|cure|bandage|on|to)\s+(?:the\s+(?!(?:bleeding|worst|pain|herbs?|bandages?|poultice|salve|ground|floor)\b|[a-z]*\s*(?:wounds?|injur\w+|cuts?|gash\w*|burns?|damage)\b)[a-z]+|[A-Z][a-z]+)/.test(deed);
 }
+
+const HEAL_RE = /\b(heal|cure\s*bleed|lay\s*on\s*hands|mend\s*(?:my|the|this)?\s*wound|close\s*(?:my|the)?\s*(?:bleeding\s*)?wound|staunch|stop\s*(?:the\s*)?bleed)/i;
+const DRESS_RE = /\b(?:bind|bandage|dress|treat|tend|patch(?:\s+up)?|clean|stitch)\s+(?:up\s+)?(?:[a-z]+\s+){0,3}(?:wounds?|cuts?|gash(?:es)?|injur(?:y|ies)|bleeding|myself|burns?)\b/i;
+
+/**
+ * Whether an action is meant to heal. "I bind my own cut" used to pass its
+ * roll and be narrated as a held bandage while the bleeding went on.
+ */
+export const isHealingDeed = (text) => HEAL_RE.test(text || '') || DRESS_RE.test(text || '');
+
+/**
+ * First names of authored people (adventures, companions, merchants), which the
+ * GM must not give to characters it invents. In the 2026-12-24 playtest it named
+ * an assassin Mara and a seal-warden Mira; both belong to someone else.
+ */
+export const TAKEN_NAMES = [
+  'Aldric', 'Aria', 'Bram', 'Breka', 'Briar', 'Cassia', 'Corwin', 'Dermot', 'Durn', 'Eamon', 'Eleanor', 'Elian',
+  'Elowen', 'Elsbet', 'Etta', 'Hale', 'Hedda', 'Huld', 'Ilyra', 'Istra', 'Jannik', 'Joren', 'Jory', 'Kael', 'Kaelen',
+  'Kessa', 'Krag', 'Lothar', 'Maelia', 'Malachar', 'Malrec', 'Mara', 'Maren', 'Martha', 'Mira', 'Mirra',
+  'Naelia', 'Nell', 'Nera', 'Neris', 'Oron', 'Pell', 'Pip', 'Sella', 'Sera', 'Silas', 'Skritt', 'Tamsin',
+  'Theron', 'Vaelin', 'Vance', 'Varro',
+];

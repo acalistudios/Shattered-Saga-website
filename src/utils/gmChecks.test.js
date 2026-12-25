@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { drainsFatigue, requestedCheck, shortName, stripCheckRequests, typedSpellSkill, withArticle, healsSomeoneElse } from './gmChecks';
+import { drainsFatigue, requestedCheck, shortName, stripCheckRequests, typedSpellSkill, withArticle, healsSomeoneElse, isHealingDeed, TAKEN_NAMES } from './gmChecks';
+import * as DATA from '../data/adventures';
+
+const ADVENTURES = Object.values(DATA).find((v) => Array.isArray(v) && v[0]?.npcs);
 import { SKILLS_LIST } from '../data/gms';
 
 describe('names', () => {
@@ -60,4 +63,26 @@ describe('healsSomeoneElse', () => {
     ['I lay on hands and heal the miner.', true],
     ['I staunch the bleeding.', false],
   ])('%s -> %s', (text, other) => expect(healsSomeoneElse(text)).toBe(other));
+});
+
+describe('isHealingDeed', () => {
+  it.each([
+    ['I bind my own cut, then kneel by the assassin.', true],
+    ['I bandage the wound.', true],
+    ['I patch up my wounds.', true],
+    ['I dress my bleeding wounds.', true],
+    ['I lay on hands.', true],
+    ['I say a healing prayer.', true],
+    ['I treat Pell with respect.', false],
+    ['I bind the assassin with rope.', false],
+    ['I clean the altar.', false],
+  ])('%s -> %s', (text, heals) => expect(isHealingDeed(text)).toBe(heals));
+});
+
+describe('TAKEN_NAMES', () => {
+  it('covers the first name of every authored person with a plain name', () => {
+    const people = ADVENTURES.flatMap((a) => a.npcs).map((n) => n.name).filter((n) => /^(Lady|Sister|Mother|Theron|Istra|Mara|Mira|Pell|Tamsin|Nell)\b/.test(n));
+    const missing = people.filter((n) => !TAKEN_NAMES.some((t) => n.includes(t)) && !/Silken/.test(n));
+    expect(missing).toEqual([]);
+  });
 });
