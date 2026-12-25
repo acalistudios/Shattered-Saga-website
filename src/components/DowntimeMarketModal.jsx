@@ -3,14 +3,13 @@ import { TAVERNS, EXCLUSIVE_STOCK, getTrainerConfig } from '../data/downtimeMerc
 import { countPlateMetal, forgeBlocker, isForgeMerchant, PLATE_RECIPE } from '../utils/forging';
 import { ADVENTURE_ECONOMY_METADATA } from '../data/adventureEconomy';
 import { describeGear } from '../data/gearStats';
-import { getItemDetails } from '../utils/items';
+import { calculateWeightAndVolume, clearLostEquipment, getItemDetails, resaleValueCp } from '../utils/items';
 import { GENERIC_ITEM_VALUE_BY_NAME, coinValue } from '../data/economy';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { SKILLS_LIST } from '../data/gms';
 import artManifest from '../data/artManifest.json';
 import { discoveredPeopleHubs } from '../data/peoples';
 import { merchantPortraitPath } from '../utils/artMoments';
-import { calculateWeightAndVolume } from '../utils/items';
 import {
   HOUSE_BUY_PRICE_CP,
   HOUSE_RENT_PRICE_CP,
@@ -388,8 +387,7 @@ export default function DowntimeMarketModal({
     const itemIdx = character.inventory.indexOf(giftItemName);
     if (itemIdx === -1) return;
 
-    const itemInfo = GENERIC_ITEM_VALUE_BY_NAME[giftItemName] || { valueCp: 100 };
-    const giftValue = itemInfo.valueCp;
+    const giftValue = resaleValueCp(giftItemName);
 
     // Gift relation points: 1 point per 50 cp value (min 2, max 10)
     const points = Math.max(2, Math.min(10, Math.floor(giftValue / 50)));
@@ -400,7 +398,7 @@ export default function DowntimeMarketModal({
         const nextInv = [...(prev.inventory || [])];
         const idx = nextInv.indexOf(giftItemName);
         if (idx !== -1) nextInv.splice(idx, 1);
-        return { ...prev, inventory: nextInv };
+        return { ...prev, inventory: nextInv, equipment: clearLostEquipment(prev.equipment, nextInv, giftItemName) };
       });
     }
     adjustStanding(points);
@@ -757,8 +755,7 @@ export default function DowntimeMarketModal({
                             <p className="text-3xs text-slate-500 italic">Your inventory is empty.</p>
                           ) : (
                             character.inventory.map((invItem, idx) => {
-                              const itemVal = GENERIC_ITEM_VALUE_BY_NAME[invItem] || { valueCp: 100 };
-                              const baseCost = itemVal.valueCp;
+                              const baseCost = resaleValueCp(invItem);
                               const sellVal = calculateSellPrice(invItem, baseCost);
 
                               return (
@@ -1387,7 +1384,7 @@ export default function DowntimeMarketModal({
                                   {isEvil && <span className="text-4xs px-1.5 py-0.5 rounded bg-red-950/80 border border-red-800 text-red-300 font-sans font-bold">Underworld Mentor</span>}
                                 </h4>
                                 <p className="text-[10px] text-slate-400 mt-1 max-w-lg leading-relaxed">
-                                  Train under-leveled skills up to Rank 3 (Journeyman). Training costs gold and requires active study time plus equal downtime integration. HP & Fatigue are fully restored upon completion.
+                                  Train under-leveled skills up to Rank 3 (Journeyman). Training costs gold and requires active study time plus equal downtime integration. HP, Fatigue and Spell Points are fully restored, and bleeding stops.
                                 </p>
                               </div>
                               <div className="flex items-center gap-2">

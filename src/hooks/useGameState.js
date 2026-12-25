@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import storage from '../utils/storage';
 import { GMS, SAGA_ENGINES, BASE_SYSTEM_PROMPT, SKILLS_LIST, PROFESSIONS_LIST, ELEMENTS_LIST, getGm, DEFAULT_GM_ID, PREMIUM_TURN_COST } from '../data/gms';
 import { getArmorType, getShieldSoakDie, getShieldRollBonus, getDualWield, getDualWieldPenalty, getParryDie, isShieldName, getPlayerFightingStyle, getMatchupModifiers, inferFightingStyle, getArmorPieces, traitDamageMods, getWeaponType } from '../data/gearStats';
-import { calculateWeightAndVolume, getItemDetails, getEquippedDefenseGear } from '../utils/items';
+import { calculateWeightAndVolume, clearLostEquipment, getItemDetails, getEquippedDefenseGear } from '../utils/items';
 import { generateCompletion, executeOpposedCheck, rollDie, rollAttributePrimary, rollAttributeSecondary, rollSkillRanks } from '../utils/ai';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { renameMerchantKeys, renameAdventureTrades } from '../utils/merchantRenames';
@@ -3895,7 +3895,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         parsedItemsToRemove.forEach(item => {
           const idx = nextInventory.findIndex(i => i.toLowerCase() === item.toLowerCase());
           if (idx !== -1) {
-            nextInventory.splice(idx, 1);
+            const [lost] = nextInventory.splice(idx, 1);
+            updated.equipment = clearLostEquipment(updated.equipment, nextInventory, lost);
             return;
           }
           // Handle counted stacks like "Rations (5)" when GM emits [remove_item: Rations] / "Ration" / "1 Ration"
@@ -6924,6 +6925,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       return {
         ...prev,
         inventory: nextInventory,
+        equipment: clearLostEquipment(prev.equipment, nextInventory, itemName),
         currency: { ...prev.currency, gp, sp, cp, gold: gp },
         localEconomy: { ...(prev.localEconomy || {}), decay: nextDecay, regionDecay: nextRegionDecay, relationships: rels }
       };
@@ -7096,6 +7098,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const stats = { ...prev.stats };
       stats.hp = stats.maxHp || 10;
       stats.fatigue = stats.maxFatigue || 15;
+      // Days of study are days of rest: wounds close and spell points return.
+      stats.bleedingTier = 0;
+      stats.arcaneSP = stats.maxArcaneSP ?? stats.arcaneSP ?? 0;
+      stats.divineSP = stats.maxDivineSP ?? stats.divineSP ?? 0;
+      stats.elementalAbilityUsed = false;
 
       // Active study time = targetRank^2 days, Equal downtime = targetRank^2 days -> Total = 2 * targetRank^2 days
       const totalHours = 2 * (targetRank * targetRank) * 24;

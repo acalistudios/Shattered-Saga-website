@@ -216,6 +216,33 @@ function getGenericValue(itemName) {
   return { valueCp: 0, value: coinValue(0), valueCategory: 'misc' };
 }
 
+/**
+ * What a downtime merchant values an item at before their rate. Items the price
+ * tables don't know are keepsakes worth 1 gp. Counted stacks must go through
+ * getItemDetails: a table miss once priced "Rations (1)" at 1 gp, more than a
+ * whole fresh pack cost.
+ */
+export function resaleValueCp(itemName) {
+  return GENERIC_ITEM_VALUE_BY_NAME[itemName]?.valueCp || getItemDetails(itemName).valueCp || 100;
+}
+
+/**
+ * Take an item that left the pack off the body too. Worn gear is listed in both
+ * places, so selling worn armor used to keep its protection. One worn copy is
+ * cleared for each copy the pack no longer holds.
+ */
+export function clearLostEquipment(equipment, inventory, itemName) {
+  const next = { ...(equipment || {}) };
+  const held = (inventory || []).filter((i) => i === itemName).length;
+  const worn = Object.keys(next).filter((slot) => next[slot] === itemName);
+  for (const slot of worn.slice(0, Math.max(0, worn.length - held))) {
+    next[slot] = null;
+    // Losing a scabbard also empties it, as in unequipItem.
+    if (`${slot}_sheathed` in next) next[`${slot}_sheathed`] = null;
+  }
+  return next;
+}
+
 // Get weight, volume, slot and properties for any item
 export function getItemDetails(itemName) {
   if (!itemName) return { name: '', weight: 0, volume: 0, slot: null, subslot: null, properties: '', valueCp: 0, value: coinValue(0), valueCategory: 'misc' };
