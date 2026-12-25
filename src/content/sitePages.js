@@ -123,6 +123,7 @@ const playable = () => ADVENTURES_LIST.filter(a => a.settings?.length && !a.isPa
 export function homeContent() {
   const advs = playable();
   return `<div style="max-width:960px;margin:0 auto;padding:24px 16px;font-family:'Outfit',sans-serif;color:#e2e8f0">
+<p role="status" style="color:#fcd34d;font-weight:700">Loading the game…</p>
 <h1 style="font-family:'Cinzel',serif;color:#fcd34d">Shattered Saga: a dark fantasy RPG with an AI Game Master</h1>
 <p>Shattered Saga is a text role-playing game set in a world broken by the Shattering. You create a character, choose an elemental affinity, and play through hand-written adventures while an AI Game Master narrates every scene. The game's own rules engine rolls the dice and tracks health, fatigue, gear, wounds and rewards, so the story stays fair.</p>
 <h2 style="font-family:'Cinzel',serif;color:#fcd34d">What you will find</h2>
