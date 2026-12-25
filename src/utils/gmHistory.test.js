@@ -58,6 +58,10 @@ describe('tidyGmReply', () => {
     expect(tidyGmReply('He yields.\n[ सुझाव: Pin him to the bars | Athletics | professional]').text).toBe('He yields.\n[suggest: Pin him to the bars | Athletics | professional]');
     for (const other of [TAG, '[suggest: Wait | none | novice]', '[café: closed]', 'A sign reads [Ærun: a | b | c].']) expect(tidyGmReply(other).text).toBe(other);
   });
+  it('mends a tag name spoiled by look-alike letters or stray spaces', () => {
+    expect(tidyGmReply('Go. [ mor\u0430lity: +3] [ combat_end ] [\u0455uggest: Wait | none | novice]').text).toBe('Go. [morality: +3] [combat_end] [suggest: Wait | none | novice]');
+    for (const same of ['[morality: +2]', '[Check required: Healing vs novice]', 'She writes [\u041c\u0438\u0440\u0430: friend].', TAG]) expect(tidyGmReply(same).text).toBe(same);
+  });
   it('does not let a foe killed this turn come back, but lets another join', () => {
     const other = '[enemy_attack: Ash Hound | 2d4 | vs Dodge | dmg 1d4 | piercing]';
     const r = tidyGmReply(`It falls. [combat_start: Volcanic Warden] ${TAG} ${other}`, { slain: 'Volcanic Warden' });

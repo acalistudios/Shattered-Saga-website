@@ -89,6 +89,16 @@ export function handedItemNote(history, items = [], owned = []) {
   return `[Engine: the player does NOT have ${missing.join(' or ')}. If they physically hold it in the story now, include ${missing.map((item) => `[add_item: ${item}]`).join(' or ')}. If it is only seen or offered, do not.]`;
 }
 
+// Cyrillic letters that look like Latin ones. The GM once wrote "[ mor\u0430lity: +3]".
+const LOOKALIKES = { \u0430: 'a', \u0435: 'e', \u043e: 'o', \u0440: 'p', \u0441: 'c', \u0443: 'y', \u0445: 'x', \u0456: 'i', \u043a: 'k', \u043c: 'm', \u0442: 't', \u043d: 'n', \u0455: 's' };
+
+/** Mend a tag's name when only look-alike letters or stray spaces spoil it. */
+const mendTagNames = (text) => text.replace(/\[(\s*)([^\][:|\n]{2,40}?)(\s*)(?=[:\]])/g, (whole, before, name, after) => {
+  const mended = [...name].map((ch) => LOOKALIKES[ch.toLowerCase()] || ch).join('');
+  if (!/^[a-z]+(?:_[a-z]+)*$/i.test(mended)) return whole;
+  return mended !== name || before || after ? `[${mended}` : whole;
+});
+
 const sameName = (a, b) => String(a || '').trim().toLowerCase().replace(/^the\s+/, '') === String(b || '').trim().toLowerCase().replace(/^the\s+/, '');
 
 /**
@@ -98,7 +108,7 @@ const sameName = (a, b) => String(a || '').trim().toLowerCase().replace(/^the\s+
  * Returns { text, attackTags }.
  */
 export function tidyGmReply(raw, { history = [], foe = null, slain = null } = {}) {
-  let text = String(raw || '').replace(FOREIGN_SUGGEST_RE, '[suggest: $1]');
+  let text = mendTagNames(String(raw || '')).replace(FOREIGN_SUGGEST_RE, '[suggest: $1]');
   const extra = [];
   const has = (re) => text.search(re) !== -1;
   if (foe?.hp > 0 && !slain && has(/\[Combat:\s*Enemy is attacking/i) && !has(/\[enemy_attack:/i)) {
