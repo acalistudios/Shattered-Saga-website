@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drainsFatigue, requestedCheck, shortName, stripCheckRequests, typedSpellSkill, withArticle } from './gmChecks';
+import { drainsFatigue, requestedCheck, shortName, stripCheckRequests, typedSpellSkill, withArticle, healsSomeoneElse } from './gmChecks';
 import { SKILLS_LIST } from '../data/gms';
 
 describe('names', () => {
@@ -44,4 +44,20 @@ describe('typed spells', () => {
 it('tells a fatigue drain from a wound', () => {
   expect(drainsFatigue('2 Fatigue')).toBe(true);
   expect(drainsFatigue('1d6+1')).toBe(false);
+});
+
+describe('healsSomeoneElse', () => {
+  it.each([
+    ['I hold out Healing Herbs and tend the frost on her hands.', true],
+    ['I heal the novices one by one.', true],
+    ['I say a healing prayer over Theron and heal Theron.', true],
+    ['I use healing herbs to close my wound.', false],
+    ['I heal myself, then look at her.', false],
+    ['I say a healing prayer.', false],
+    ['I heal us both.', false],
+    ['I mend the wound with healing herbs.', false],
+    ['I heal the deep gash.', false],
+    ['I lay on hands and heal the miner.', true],
+    ['I staunch the bleeding.', false],
+  ])('%s -> %s', (text, other) => expect(healsSomeoneElse(text)).toBe(other));
 });

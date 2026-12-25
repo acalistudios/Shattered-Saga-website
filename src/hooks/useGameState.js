@@ -96,7 +96,8 @@ import {
   applySecretDangerCleared,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
-import { drainsFatigue, withArticle } from '../utils/gmChecks';
+import { drainsFatigue, healsSomeoneElse, withArticle } from '../utils/gmChecks';
+import { capEnemyAttacks } from '../utils/enemyAttackCaps';
 
 function addCopperToCurrency(currency = {}, amountCp = 0) {
   const currentCp = (currency.gp || currency.gold || 0) * 100 + (currency.sp || 0) * 10 + (currency.cp || 0);
@@ -2255,12 +2256,16 @@ export default function useGameState() {
           ['divine_manifestation', 'healing'].includes(finalSkillFocusId) &&
           /\b(heal|healing\s*prayer|cure\s*bleed|lay\s*on\s*hands|mend\s*wound|close\s*(?:my|the)?\s*(?:bleeding\s*)?wound|staunch|stop\s*(?:the\s*)?bleed)/i.test(actionText)
         ) {
+          if (healsSomeoneElse(actionText)) {
+            rollDetails.text += ' [Healing Applied: to the patient; the player\'s own HP is unchanged.]';
+          } else {
           const spellPwr = finalSkillFocusId === 'divine_manifestation' ? (getKeystoneStatModifiers(character).spellPowerBonus || 0) : 0;
           const healAmt = Math.max(2, rollDie(6) + Math.max(0, skillRanks) + spellPwr);
           const maxHpCap = character.stats?.maxHp ?? localHp;
           localHp = Math.min(maxHpCap, localHp + healAmt);
           bleedingTier = 0;
           rollDetails.text += ` [Healing Applied: +${healAmt} HP and bleeding stopped.]`;
+          }
         }
 
         // Record in persistent Dice Roll Log
@@ -3145,14 +3150,15 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // The sixth field (the weapon, e.g. "mace and shield") is optional; it
       // sets the attacker's fighting style (data/gearStats.js).
       const enemyAttackRegex = /\[enemy_attack:\s*([^|\]]+)\|\s*([^|\]]+)\|\s*vs\s*([^|\]]+)\|\s*dmg\s*([^|\]]+)\|\s*([^|\]]+)(?:\|\s*([^|\]]+))?\]/gi;
-      const parsedEnemyAttacks = [...cleanedText.matchAll(enemyAttackRegex)].map(m => ({
+      // The GM's dice are capped at the foe's own sheet (utils/enemyAttackCaps.js).
+      const parsedEnemyAttacks = capEnemyAttacks([...cleanedText.matchAll(enemyAttackRegex)].map(m => ({
         name: m[1].trim(),
         diceExpr: m[2].trim(),
         vsSkill: m[3].trim(),
         damageExpr: m[4].trim(),
         damageType: m[5].trim(),
         weapon: m[6] ? m[6].trim() : null
-      }));
+      })), { npcs: getAdventureById(activeAdventureId)?.npcs || [], skills: SKILLS_LIST });
       cleanedText = cleanedText.replace(enemyAttackRegex, '').trim();
 
       if (parsedEnemyAttacks.length > 0) {

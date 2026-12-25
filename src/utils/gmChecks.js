@@ -47,3 +47,14 @@ export function typedSpellSkill(text) {
 
 /** "2 Fatigue" tires the target; it is not lost health. */
 export const drainsFatigue = (damageExpr) => /\bfatigue\b/i.test(damageExpr || '');
+
+/**
+ * True when a healing action treats another person. The engine heals the player
+ * on a good roll, so tending a stranger used to close the player's own wounds.
+ * Naming oneself anywhere ("my wound", "us both") keeps the player's healing.
+ */
+export function healsSomeoneElse(text) {
+  const deed = String(text || '').replace(/"[^"]*"|“[^”]*”/g, ' ');
+  if (/\b(?:myself|me|us|our|ourselves|my\s+(?:own|wounds?|injur\w+|bleeding|arm|leg|side|chest|shoulder|ribs?|cuts?|burns?|body|self))\b/i.test(deed)) return false;
+  return /\b(?:him|her|hers|his|them|their|theirs)\b/i.test(deed) || /\b(?:heal|tend|treat|mend|cure|bandage|on|to)\s+(?:the\s+(?!(?:bleeding|worst|pain|herbs?|bandages?|poultice|salve|ground|floor)\b|[a-z]*\s*(?:wounds?|injur\w+|cuts?|gash\w*|burns?|damage)\b)[a-z]+|[A-Z][a-z]+)/.test(deed);
+}
