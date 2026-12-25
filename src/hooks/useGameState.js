@@ -1,4 +1,5 @@
 import { describeSpecialRewards } from '../data/rewardConditions';
+import { endingItemsOwed, knownEnding } from '../data/endingItems';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import storage from '../utils/storage';
 import { GMS, SAGA_ENGINES, BASE_SYSTEM_PROMPT, SKILLS_LIST, PROFESSIONS_LIST, ELEMENTS_LIST, getGm, DEFAULT_GM_ID, PREMIUM_TURN_COST } from '../data/gms';
@@ -2670,7 +2671,7 @@ Opening Rewards: ${(activeAdventure.rewardModel.openingRewards || []).map(r => `
 Special Rewards (id = what the player must do): ${describeSpecialRewards(activeAdventure.rewardModel.recommendedSpecialRewards)}
 Judge these by what happened in the story, not by exact words. The moment one is met, emit [objective_complete: id]. When you emit [milestone: adventure_complete], first check this list again and emit every one that was met and not yet recorded: an unrecorded reward is lost for good. Never tell the player about this list or steer them toward a reward.
 Disallowed Permanent Rewards: ${(activeAdventure.rewardModel.disallowedRewards || []).join(', ') || 'none listed'}.
-The engine owns permanent rewards. Do not invent permanent items, currency, skill points, skill ranks, attribute increases, abilities, gems, premium turns, subscriptions, or other lasting character power. You may emit [objective_complete: id] or [ending_selected: id] only for IDs listed above when the player's actions clearly earn them. Unknown IDs are ignored by the client.
+The engine owns permanent rewards. Do not invent permanent items, currency, skill points, skill ranks, attribute increases, abilities, gems, premium turns, subscriptions, or other lasting character power. You may emit [objective_complete: id] or [ending_selected: id] only for listed IDs when the player's actions clearly earn them. Unknown IDs are ignored by the client.
 ` : ''}
 
 ${isUndead(character) ? `[RISEN CHARACTER]
@@ -2691,7 +2692,7 @@ Apply bounded scaling only to normal combat threats. Do not scale civilians, all
 
 ${activeAdventure.playabilityGuidance ? `[PLAYABILITY GUIDANCE]\n${activeAdventure.playabilityGuidance}\n` : `[PLAYABILITY GUIDANCE]\nRun this adventure as a branching scenario, not a checklist. Surface at least two viable approaches to major obstacles, let NPC motives complicate simple combat, foreshadow the ending choices before the finale, and award the listed rewards only when the player's actions justify them.\n`}
 
-${activeAdventure.rewards ? `[ENDING REWARDS]\n${Object.entries(activeAdventure.rewards).map(([ending, rewards]) => `- ${ending}: ${(Array.isArray(rewards) ? rewards : [rewards]).join(' ')}`).join('\n')}\n` : ''}
+${activeAdventure.rewards ? `[ENDING REWARDS] (ending id: what it brings)\nWhen you emit [milestone: adventure_complete], also emit [ending_selected: id] for the one ending below that truly happened. The engine then hands over the items it names, so do not add them yourself.\n${Object.entries(activeAdventure.rewards).map(([ending, rewards]) => `- ${ending}: ${(Array.isArray(rewards) ? rewards : [rewards]).join(' ')}`).join('\n')}\n` : ''}
 
 ${activeAdventure.elementalAbilities ? `[ELEMENTAL AWAKENING REWARDS]\n${Object.entries(activeAdventure.elementalAbilities).map(([element, ability]) => `- ${element}: ${ability.name} - ${ability.properties}`).join('\n')}\n` : ''}
 
@@ -3461,7 +3462,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const endingRegex = /\[ending_selected:\s*([a-z0-9_-]+)\]/gi;
       const endingMatches = [...cleanedText.matchAll(endingRegex)]
         .map(m => m[1].trim().toLowerCase())
-        .filter(id => knownOutcomeIds.has(id));
+        .map(id => knownEnding(getAdventureById(activeAdventureId), id) || id)
+        .filter(id => knownOutcomeIds.has(id) || knownEnding(getAdventureById(activeAdventureId), id));
       cleanedText = cleanedText.replace(endingRegex, '').trim();
 
       // Calculate HP damage mitigation details for feedback
@@ -4586,6 +4588,15 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             });
           }
         });
+      }
+
+      // The items the reached ending promises by name.
+      if (isFirstCompletion) {
+        const endingItems = endingItemsOwed(getAdventureById(activeAdventureId), nextProgression.completedEndings[activeAdventureId], nextInventory);
+        if (endingItems.length > 0) {
+          nextInventory = [...nextInventory, ...endingItems];
+          nextEvents.push(`Received for how the adventure ended: ${endingItems.join(', ')}.`);
+        }
       }
 
       // Parting boons for local adventure allies (Model A)
