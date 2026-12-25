@@ -2,6 +2,7 @@ import { describeSpecialRewards } from '../data/rewardConditions';
 import { endingItemsOwed, knownEnding } from '../data/endingItems';
 import { acceptedWager, countRoll, countRollOn, isBetCharge, offeredBet, openWager, placedNote, placeWager, raiseContest, settledNote, settleWager, untaggedStake, wagerReminder, wagerVerdict } from '../utils/wager';
 import { actionTime } from '../utils/actionTime';
+import { applyKeepsake, claimKeepsake, roadKeepsake } from '../utils/trustGifts';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import storage from '../utils/storage';
 import { GMS, SAGA_ENGINES, BASE_SYSTEM_PROMPT, SKILLS_LIST, PROFESSIONS_LIST, ELEMENTS_LIST, getGm, DEFAULT_GM_ID, PREMIUM_TURN_COST } from '../data/gms';
@@ -2338,6 +2339,13 @@ export default function useGameState() {
           setCharacter(prev => applySearchFind(prev, activeAdventureId, searchFind));
           finalActionText += `\n\n[Coin Found: the search turns up ${formatCoin(searchFind.amountCp)} (find ${searchFind.count} of ${TREASURE_FINDS_PER_ADVENTURE}). The engine has already added it to the player's purse. Narrate where the coin was found; do not change the amount.]`;
         }
+        const keepsake = !isPatrolId(activeAdventureId) && !isArenaId(activeAdventureId) && activeAdventureId
+          ? claimKeepsake(character, { adventureId: activeAdventureId, skillId: finalSkillFocusId, success: rollDetails.success, actionText, location: currentLocation })
+          : null;
+        if (keepsake) {
+          setCharacter(prev => applyKeepsake(prev, keepsake));
+          finalActionText += `\n\n[Keepsake Found: ${keepsake.item}. Somebody would treasure it. The engine has already added it to the pack; describe finding it, and do not add or remove it.]`;
+        }
         if (starvationPenalty > 0) {
           finalActionText += `\n\n[Notice: Player is Starving! Day ${starvationPenalty} of hunger. A -${starvationPenalty} penalty has been applied to this check.]`;
         }
@@ -4198,8 +4206,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const loot = rollPatrolOutcomeLoot(activePatrol.encounterId, outcome, Math.random, character.stats.level);
         const pending = character.progression?.pendingGearRecovery;
         const recovered = outcome === 'victory' && pending?.patrolEncounterId === activePatrol.encounterId ? (pending.items || []) : [];
-        setCharacter(prev => applyPatrolFinish(prev, { outcome, loot }).character);
-        cleanedText += `\n\n${describePatrolResult({ outcome, loot, recovered })}`;
+        const roadFind = outcome === 'escaped' ? null : roadKeepsake(character);
+        setCharacter(prev => applyKeepsake(applyPatrolFinish(prev, { outcome, loot }).character, roadFind));
+        cleanedText += `\n\n${describePatrolResult({ outcome, loot, recovered })}${roadFind ? `\n\nYou also found a keepsake: ${roadFind.item}. Somebody would treasure it.` : ''}`;
         setActiveEnemy(null);
         setCombatStance(null);
         setCounterOpportunities(null);

@@ -2,6 +2,7 @@
 import { GENERIC_ITEM_VALUE_BY_NAME, coinValue } from '../data/economy';
 import { parseStrungBow, STARFALL_BOWSTRING } from './bowstring';
 import { gearValue } from '../data/gearStats';
+import { isKeepsake } from '../data/trustGifts';
 
 export const ITEMS_DATABASE = {
   // Backpacks (Gear Slot: backpack)
@@ -223,6 +224,7 @@ function getGenericValue(itemName) {
  * whole fresh pack cost.
  */
 export function resaleValueCp(itemName) {
+  if (isKeepsake(itemName)) return 0; // found to be given, never sold
   return GENERIC_ITEM_VALUE_BY_NAME[itemName]?.valueCp || getItemDetails(itemName).valueCp || 100;
 }
 
@@ -246,6 +248,10 @@ export function clearLostEquipment(equipment, inventory, itemName) {
 // Get weight, volume, slot and properties for any item
 export function getItemDetails(itemName) {
   if (!itemName) return { name: '', weight: 0, volume: 0, slot: null, subslot: null, properties: '', valueCp: 0, value: coinValue(0), valueCategory: 'misc' };
+
+  if (isKeepsake(itemName)) {
+    return { weight: 0.1, volume: 0.1, slot: null, subslot: null, desc: 'A keepsake. Somebody would treasure this.', properties: 'Gift for a trainer', valueCp: 0, value: coinValue(0), valueCategory: 'keepsake' };
+  }
 
   // A Starfall-strung bow is its base bow plus the installed string.
   const strung = parseStrungBow(itemName);

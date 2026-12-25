@@ -5,6 +5,8 @@ import { ADVENTURE_ECONOMY_METADATA } from '../data/adventureEconomy';
 import { describeGear } from '../data/gearStats';
 import { calculateWeightAndVolume, clearLostEquipment, getItemDetails } from '../utils/items';
 import { sellBaseCp } from '../utils/resale';
+import { isKeepsake } from '../data/trustGifts';
+import { canChatToday, giftHint, isTrustGiftTrainer, keepsakeStanding, lovesGift, recordChat, townHints } from '../utils/trustGifts';
 import { GENERIC_ITEM_VALUE_BY_NAME, coinValue } from '../data/economy';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { SKILLS_LIST } from '../data/gms';
@@ -343,7 +345,8 @@ export default function DowntimeMarketModal({
 
   // Handle interaction actions
   const handleChat = () => {
-    if (isBanned) return;
+    if (isBanned || !canChatToday(character, selectedMerchant.name)) return;
+    onUpdateCharacterStats?.(prev => recordChat(prev, selectedMerchant.name));
     
     const roll = Math.floor(Math.random() * 20) + 1;
     const charisma = character.attributes?.charisma || 1;
@@ -351,7 +354,7 @@ export default function DowntimeMarketModal({
     
     if (totalRoll >= 12) {
       adjustStanding(2);
-      setInteractMessage(`Success! You engage in pleasant conversation and compliment their wares. (Roll: ${totalRoll} vs 12). Standing +2.`);
+      setInteractMessage(`Success! You engage in pleasant conversation and compliment their wares. (Roll: ${totalRoll} vs 12). Standing +2.${isTrustGiftTrainer(selectedMerchant.name) ? ` You learn something: ${giftHint(selectedMerchant.name)}` : ''}`);
     } else {
       adjustStanding(-1);
       setInteractMessage(`Oops! You accidentally say something awkward and annoy them. (Roll: ${totalRoll} vs 12). Standing -1.`);
@@ -365,10 +368,20 @@ export default function DowntimeMarketModal({
     const itemIdx = character.inventory.indexOf(giftItemName);
     if (itemIdx === -1) return;
 
+    // Trainers care for particular things; a keepsake meant for someone else is kept too.
+    const trainer = isTrustGiftTrainer(selectedMerchant.name);
+    const loved = lovesGift(selectedMerchant.name, giftItemName);
+    if (!loved && (trainer || isKeepsake(giftItemName))) {
+      setInteractMessage(trainer
+        ? `${selectedMerchant.name} thanks you, but hands the ${giftItemName} back. Something more personal would mean more.`
+        : `${selectedMerchant.name} hands the ${giftItemName} back: "Somebody out there would treasure this."`);
+      return;
+    }
+
     const giftValue = sellBaseCp(giftItemName);
 
     // Gift relation points: 1 point per 50 cp value (min 2, max 10)
-    const points = Math.max(2, Math.min(10, Math.floor(giftValue / 50)));
+    const points = loved ? keepsakeStanding(selectedMerchant.name) : Math.max(2, Math.min(10, Math.floor(giftValue / 50)));
 
     // Consume the item immutably via state updater
     if (onUpdateCharacterStats) {
@@ -381,7 +394,9 @@ export default function DowntimeMarketModal({
     }
     adjustStanding(points);
 
-    setInteractMessage(`You gift a ${giftItemName} to ${selectedMerchant.name}. They accept it warmly! Standing +${points}.`);
+    setInteractMessage(loved
+      ? `${selectedMerchant.name} goes quiet, then holds the ${giftItemName} close. You have earned real trust. Standing +${points}.`
+      : `You gift a ${giftItemName} to ${selectedMerchant.name}. They accept it warmly! Standing +${points}.`);
     setGiftItemName('');
   };
 
@@ -734,6 +749,7 @@ export default function DowntimeMarketModal({
                             <p className="text-3xs text-slate-500 italic">Your inventory is empty.</p>
                           ) : (
                             character.inventory.map((invItem, idx) => {
+                              if (isKeepsake(invItem)) return null;
                               const baseCost = sellBaseCp(invItem);
                               const sellVal = calculateSellPrice(invItem, baseCost);
 
@@ -884,7 +900,9 @@ export default function DowntimeMarketModal({
                                   if (walletCp < 50) return;
                                   buyTavernService(selectedMerchant.name, 'rumor', 50, 0, 0);
                                   
-                                  const rumorList = tavernDef.rumors || ["Nothing new in the tavern today."];
+                                  // Half the talk is about what the town's trainers miss.
+                                  const hints = townHints(activeHub.id);
+                                  const rumorList = hints.length && Math.random() < 0.5 ? hints : tavernDef.rumors || ["Nothing new in the tavern today."];
                                   const randomRumor = rumorList[Math.floor(Math.random() * rumorList.length)];
                                   setInteractMessage(`You slide some coins to ${selectedMerchant.name} who leans in and whispers: "${randomRumor}"`);
                                 }}
@@ -906,20 +924,21 @@ export default function DowntimeMarketModal({
                           <div className="p-4 rounded-lg border border-slate-850 bg-slate-950/20 flex justify-between items-center">
                             <div>
                               <h4 className="text-3xs font-bold text-slate-200">💬 Compliment & Socialize</h4>
-                              <p className="text-[10px] text-slate-450 mt-1">Chat up the merchant. Rolls Charisma (Difficulty 12). Success adds +2 reputation; fail subtracts -1.</p>
+                              <p className="text-[10px] text-slate-450 mt-1">Chat up the merchant. Rolls Charisma (Difficulty 12). Success adds +2 reputation; fail subtracts -1. Once a day.</p>
                             </div>
                             <button
                               onClick={handleChat}
+                              disabled={!canChatToday(character, selectedMerchant.name)}
                               className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 border border-slate-750 hover:border-amber-505 text-[10px] font-bold text-slate-200 hover:text-amber-305 transition-colors cursor-pointer"
                             >
-                              Engage Conversation
+                              {canChatToday(character, selectedMerchant.name) ? 'Engage Conversation' : 'Come back tomorrow'}
                             </button>
                           </div>
 
                           {/* Give Gift */}
                           <div className="p-4 rounded-lg border border-slate-850 bg-slate-950/20">
                             <h4 className="text-3xs font-bold text-slate-200">🎁 Give a Gift</h4>
-                            <p className="text-[10px] text-slate-450 mt-1">Offer an item from your pack. Generates relationship points (+2 to +10) based on item value.</p>
+                            <p className="text-[10px] text-slate-450 mt-1">{isTrustGiftTrainer(selectedMerchant.name) ? 'Trainers care for two particular keepsakes, found by searching on adventures and on the road. A chat or a tavern rumor may tell you which.' : 'Offer an item from your pack. Generates relationship points (+2 to +10) based on item value.'}</p>
                             
                             <div className="flex gap-2 mt-3">
                               <select
@@ -1361,7 +1380,7 @@ export default function DowntimeMarketModal({
                                   <span className="font-bold">Tutelage Locked:</span>{' '}
                                   {isEvil
                                     ? `${selectedMerchant.name} refuses lawful characters and requires an Outlaw / Criminal Infamy of ≤ ${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}).`
-                                    : `${selectedMerchant.name} only teaches trusted allies and requires a minimum standing of +${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}). Earn it under Interact & Influence: a valuable gift counts most.`}
+                                    : `${selectedMerchant.name} only teaches trusted allies and requires a minimum standing of +${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}). Earn it under Interact & Influence: the right keepsake counts most.`}
                                 </div>
                               </div>
                             )}

@@ -33,7 +33,7 @@ const ENGINE_TAG_RE = new RegExp(
 // Results only the engine may state. A player who typed "[Check: ... Success]" was
 // handing the GM a dice result that was never rolled. The closing bracket is
 // optional so leaving it off does not help.
-const ENGINE_NOTE_RE = /\[\s*(?:Engine|Check|Combat Action|Combat|Conditions?|Defense Check|Coin Found|Notice|Healing Applied|Bet (?:Placed|Won|Lost|Returned))\s*:[^\]]*\]?/gi;
+const ENGINE_NOTE_RE = /\[\s*(?:Engine|Check|Combat Action|Combat|Conditions?|Defense Check|Coin Found|Keepsake Found|Notice|Healing Applied|Bet (?:Placed|Won|Lost|Returned))\s*:[^\]]*\]?/gi;
 
 // Music cue tags stay in chat history for useAudioPlayer, but should never
 // appear in the Adventure Journal summary or recent turns.
