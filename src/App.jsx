@@ -1268,6 +1268,7 @@ function App() {
               if (startArenaBout(bracketId)) setScreen('play');
             }}
             onReclaimDepot={reclaimDepotGear}
+            claimPendingRewardChoice={claimPendingRewardChoice}
             onSelectAdventure={handleSelectAdventure}
             onBack={() => setScreen('splash')}
             gems={gems}

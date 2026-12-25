@@ -8,6 +8,7 @@ import { coinValue } from '../data/economy';
 import { WORLD_REGIONS, MAP_NODES, MAP_IMAGES, REGION_TRANSIT_CHALLENGES } from '../data/cartography';
 import AccountStatusPills from '../components/AccountStatusPills';
 import KeystoneFontTracker from '../components/KeystoneFontTracker';
+import PendingStoryRewards from '../components/PendingStoryRewards';
 import { getRandomTravelEncounter, TRAVEL_ENCOUNTERS } from '../data/travelEncounters';
 import { getDepotHold, DEPOT_HOLD_DAYS } from '../utils/depotEngine';
 import { keptLoans, lateReturnTerms, returnLoan, getLoan } from '../utils/discoveries';
@@ -120,7 +121,8 @@ export default function AdventureSelection({
   onOpenAccount,
   onStartPatrol,
   onStartArena,
-  onReclaimDepot
+  onReclaimDepot,
+  claimPendingRewardChoice
 }) {
   const isDesktopLayout = layoutMode === 'desktop';
   const completedAdventures = character?.completed_adventures || [];
@@ -517,6 +519,8 @@ export default function AdventureSelection({
       {/* Main Campaign Screen */}
       <div className="flex-1 flex flex-col justify-start">
         
+        <PendingStoryRewards character={character} onClaim={claimPendingRewardChoice} className="mb-5" />
+
         {/* Fivefold Font Keystone Shard Tracker */}
         <div className="mb-5">
           <KeystoneFontTracker

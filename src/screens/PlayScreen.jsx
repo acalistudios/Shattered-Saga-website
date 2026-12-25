@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import AdSlot from '../components/AdSlot';
+import PendingStoryRewards from '../components/PendingStoryRewards';
 import TradeModal from '../components/TradeModal';
 import GmPickerModal from '../components/GmPicker';
 import { describeGear, getDualWield, getDualWieldPenalty, FIGHTING_STYLES, getWeaponType } from '../data/gearStats';
@@ -362,7 +363,6 @@ export default function PlayScreen({
   const [galleryGenderFilter, setGalleryGenderFilter] = useState('All');
   const [galleryAgeFilter, setGalleryAgeFilter] = useState('All');
   const [skillSpendMessage, setSkillSpendMessage] = useState('');
-  const [rewardChoiceMessage, setRewardChoiceMessage] = useState('');
 
   // Sync filters when opening gallery
   useEffect(() => {
@@ -1167,51 +1167,7 @@ export default function PlayScreen({
             </div>
           </div>
 
-          {(character.progression?.pendingRewardChoices || []).length > 0 && (
-            <div className="rounded border border-emerald-700/35 bg-emerald-950/10 p-4">
-              <h3 className="text-2xs uppercase tracking-widest text-emerald-300 font-bold mb-2">Pending Story Rewards</h3>
-              {rewardChoiceMessage && (
-                <p className="mb-2 text-4xs text-amber-300 bg-slate-950/70 border border-amber-800/30 rounded px-2 py-1">
-                  {rewardChoiceMessage}
-                </p>
-              )}
-              <div className="space-y-2">
-                {character.progression.pendingRewardChoices.map(choice => (
-                  <div key={`${choice.adventureId}:${choice.rewardId}`} className="rounded bg-slate-950/60 border border-slate-800 p-2">
-                    <div className="text-3xs font-bold text-slate-200">{choice.name}</div>
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {(choice.attributeOptions || []).map(attributeId => (
-                        <button
-                          key={attributeId}
-                          type="button"
-                          onClick={() => {
-                            const result = claimPendingRewardChoice?.(choice.rewardId, 'attribute', attributeId);
-                            setRewardChoiceMessage(result?.ok ? `${choice.name}: ${attributeId} increased.` : `Could not claim ${choice.name}.`);
-                          }}
-                          className="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-slate-950 text-4xs font-extrabold uppercase"
-                        >
-                          +1 {attributeId}
-                        </button>
-                      ))}
-                      {(choice.itemOptions || []).map(itemName => (
-                        <button
-                          key={itemName}
-                          type="button"
-                          onClick={() => {
-                            const result = claimPendingRewardChoice?.(choice.rewardId, 'item', itemName);
-                            setRewardChoiceMessage(result?.ok ? `${choice.name}: ${itemName} added.` : `Could not claim ${choice.name}.`);
-                          }}
-                          className="px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-slate-950 text-4xs font-extrabold uppercase"
-                        >
-                          Claim {itemName}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          <PendingStoryRewards character={character} onClaim={claimPendingRewardChoice} />
 
           {/* Equipped Items Card */}
           <div className="rounded border border-amber-500/20 bg-slate-950/45 p-4">
@@ -3407,7 +3363,7 @@ export default function PlayScreen({
             {(character.progression?.pendingRewardChoices || []).length > 0 && (
               <div className="mb-4 p-3 rounded bg-amber-950/35 border border-amber-500/40 text-xs text-amber-200 text-center">
                 <strong className="text-amber-300 uppercase tracking-wider">Special Story Reward Unlocked:</strong>{' '}
-                You have {character.progression.pendingRewardChoices.length} signature reward choice{character.progression.pendingRewardChoices.length > 1 ? 's' : ''} ready to claim on your Hero sheet!
+                You have {character.progression.pendingRewardChoices.length} signature reward choice{character.progression.pendingRewardChoices.length > 1 ? 's' : ''} ready to claim on the continent map or your Hero sheet!
               </div>
             )}
 
