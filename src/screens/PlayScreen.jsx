@@ -24,6 +24,7 @@ import storage from '../utils/storage';
 import { calculateWeightAndVolume, getItemDetails, getItemSlot, getEquippedDefenseGear } from '../utils/items';
 import AccountStatusPills from '../components/AccountStatusPills';
 import ResurrectionModal from '../components/ResurrectionModal';
+import SlowNotice from '../components/SlowNotice';
 import { requestedCheck, shortName, stripCheckRequests, typedSpellSkill } from '../utils/gmChecks';
 import { formatCoin } from '../data/payouts';
 import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePlayerNpcDesc } from '../utils/playerInput';
@@ -2136,6 +2137,7 @@ export default function PlayScreen({
                 </span>
                 <div className="h-4 bg-slate-850 rounded w-64" />
                 <div className="h-4 bg-slate-850 rounded w-80" />
+                <SlowNotice />
               </div>
             </div>
           )}

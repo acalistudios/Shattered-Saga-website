@@ -16,6 +16,31 @@
   </head>
   <body class="bg-slate-950 text-slate-200 overflow-x-hidden antialiased">
     <div id="root"></div>
+    <script>
+      // A dropped connection can cut the game's script short. It then never runs, and the
+      // page said "Loading" forever. Retry once, then offer a button. The game replaces
+      // #boot-status when it starts, so none of this shows in normal play.
+      (function () {
+        function offerReload(text) {
+          var status = document.getElementById('boot-status');
+          if (!status) return;
+          status.textContent = text + ' ';
+          var button = document.createElement('button');
+          button.textContent = 'Reload';
+          button.style.cssText = 'padding:6px 14px;border-radius:6px;border:1px solid #f59e0b;background:#78350f;color:#fff;font-weight:700;cursor:pointer';
+          button.onclick = function () { location.reload(); };
+          status.appendChild(button);
+        }
+        window.addEventListener('error', function (event) {
+          if (!event.target || event.target.tagName !== 'SCRIPT' || event.target.type !== 'module') return;
+          var last = 0;
+          try { last = Number(sessionStorage.getItem('boot_retry')) || 0; sessionStorage.setItem('boot_retry', Date.now()); } catch (e) { last = Date.now(); }
+          if (Date.now() - last > 120000) location.reload();
+          else offerReload('The game did not finish downloading.');
+        }, true);
+        setTimeout(function () { offerReload('Still loading. Your connection may be slow.'); }, 45000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
