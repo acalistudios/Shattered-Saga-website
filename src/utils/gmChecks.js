@@ -15,6 +15,8 @@ export const withArticle = (name, article = 'the') =>
 // The GM sometimes asks for a roll with [Check required: Divine Communion vs Bell Grief].
 const CHECK_REQUEST_RE = /[ \t]*\[\s*check\s+(?:required|needed|requested)\s*:\s*([^\]]+)\]/gi;
 
+const LEVELS = { novice: 'novice', easy: 'novice', veteran: 'veteran', hard: 'veteran', legendary: 'legendary', extreme: 'legendary' };
+
 export const stripCheckRequests = (text) => String(text || '').replace(CHECK_REQUEST_RE, '');
 
 /** The last check the GM asked for in this message, or null if it names no real skill. */
@@ -24,7 +26,10 @@ export function requestedCheck(text, skills) {
   const [skillPart, ...rest] = last[1].split(/\s+vs\.?\s+/i);
   const wanted = skillPart.trim().toLowerCase();
   const skill = skills.find((s) => s.name.toLowerCase() === wanted || s.id === wanted.replace(/\s+/g, '_'));
-  return skill ? { skillId: skill.id, skillName: skill.name, target: rest.join(' vs ').trim() } : null;
+  if (!skill) return null;
+  const target = rest.join(' vs ').trim();
+  const level = target.match(/\b(novice|easy|professional|moderate|veteran|hard|legendary|extreme)\b/i)?.[1].toLowerCase();
+  return { skillId: skill.id, skillName: skill.name, target, difficulty: LEVELS[level] || 'professional' };
 }
 
 const CAST = '(?:channel|call(?:s|ing)?\\s+(?:up)?on|cast|pour|draw|invoke|summon|unleash|focus|weave|shape|conjure|wield|use)\\w*';

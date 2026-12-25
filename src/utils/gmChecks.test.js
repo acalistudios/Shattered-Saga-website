@@ -20,8 +20,14 @@ describe('names', () => {
 describe('checks the GM asks for', () => {
   const text = "The dead are listening.\n\n[Check required: Divine Communion vs Bell Grief's Final Release]";
   it('finds the skill and hides the raw tag', () => {
-    expect(requestedCheck(text, SKILLS_LIST)).toEqual({ skillId: 'divine_communion', skillName: 'Divine Communion', target: "Bell Grief's Final Release" });
+    expect(requestedCheck(text, SKILLS_LIST)).toEqual({ skillId: 'divine_communion', skillName: 'Divine Communion', target: "Bell Grief's Final Release", difficulty: 'professional' });
     expect(stripCheckRequests(text)).not.toContain('[');
+  });
+  it('reads the difficulty the GM names', () => {
+    const level = (t) => requestedCheck(`[Check required: Athletics vs ${t}]`, SKILLS_LIST).difficulty;
+    expect(level('veteran')).toBe('veteran');
+    expect(level('Novice climb')).toBe('novice');
+    expect(level('the Gale')).toBe('professional');
   });
   it('ignores unknown skills, plain narration and engine check results', () => {
     expect(requestedCheck('[Check required: Basket Weaving vs Goose]', SKILLS_LIST)).toBeNull();

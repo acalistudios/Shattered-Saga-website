@@ -455,6 +455,9 @@ export default function PlayScreen({
           effectiveSkill = spell;
           const pool = { divine_manifestation: 'divineSP', arcane_shaping: 'arcaneSP' }[spell];
           effectiveSp = pool && (character.stats?.[pool] || 0) > 0 && (character.skills?.[spell] || 0) > 0 ? 1 : 0;
+        } else if (gmCheck && !checkDeclined && !activeEnemy) {
+          effectiveSkill = gmCheck.skillId;
+          effectiveDifficulty = gmCheck.difficulty;
         }
       }
     }
@@ -696,6 +699,9 @@ export default function PlayScreen({
   // A roll the GM asked for in its latest reply, offered as a button above the text box.
   const lastMessage = history[history.length - 1];
   const gmCheck = lastMessage?.role === 'model' ? requestedCheck(lastMessage.content, SKILLS_LIST) : null;
+  // The next typed action rolls it, unless the player taps to do something else instead.
+  const [declinedCheck, setDeclinedCheck] = useState(null);
+  const checkDeclined = declinedCheck === lastMessage;
 
   const handleSuggestedChoice = (choice) => {
     if (!choice || isLoading) return;
@@ -3203,10 +3209,18 @@ export default function PlayScreen({
           {gmCheck && !skillFocus && inputMode !== 'ooc' && !isLoading && (
             <button
               type="button"
-              onClick={() => { setSkillFocus(gmCheck.skillId); inputRef.current?.focus(); }}
+              onClick={() => {
+                if (activeEnemy) setSkillFocus(gmCheck.skillId);
+                else setDeclinedCheck(checkDeclined ? null : lastMessage);
+                inputRef.current?.focus();
+              }}
               className="w-full text-left px-3 py-2 rounded bg-amber-950/40 border border-amber-500/50 hover:border-amber-400 text-xs font-bold text-amber-200 cursor-pointer transition-colors"
             >
-              🎲 The GM calls for a {gmCheck.skillName} roll{gmCheck.target ? ` (${gmCheck.target})` : ''}. Tap to use it, then say how.
+              {activeEnemy
+                ? `🎲 The GM calls for a ${gmCheck.skillName} roll${gmCheck.target ? ` (${gmCheck.target})` : ''}. Tap to use it, then say how.`
+                : checkDeclined
+                  ? `No roll: do something else. Tap to attempt the ${gmCheck.skillName} roll after all.`
+                  : `🎲 This is risky. Say how you do it, and the engine rolls ${gmCheck.skillName} (${gmCheck.difficulty}). Tap to do something else instead.`}
             </button>
           )}
 
