@@ -96,7 +96,7 @@ import {
   applySecretDangerCleared,
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
-import { TAKEN_NAMES, drainsFatigue, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
+import { drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
 import { capEnemyAttacks } from '../utils/enemyAttackCaps';
 
 function addCopperToCurrency(currency = {}, amountCp = 0) {
@@ -2881,7 +2881,7 @@ ${(() => {
 })()}
 - UNFOLDING STORY & FIRST NPC CONVERSATION (ALL ADVENTURES): Treat every adventure as a living story that unfolds through real conversation and discovery. On the player's first conversation with ANY local NPC in the starting area, vividly describe the NPC's posture, expression, and voice, have them share the local crisis and stakes in-character, and ask for the player's help or offer a concrete lead. NEVER act like a vending machine: do NOT hand over key quest items, relics, or protective gear (e.g., Vance's keystone, keys, or charms) on a single casual question—require genuine back-and-forth dialogue, learning the stakes, or agreeing to help before an NPC entrusts something vital.
 - CLEAR NPC INTRODUCTIONS BEFORE RECRUITMENT: Whenever the player enters a room containing an unmet story NPC or recruitable companion (such as Skritt, Kaelen, Silas, Sister Maren, Cogtail, or any local NPC), ALWAYS introduce them clearly first—describe where they are, what they look like, and what they are doing, and give them an opening line or reaction. NEVER jump straight to recruiting a companion without description and dialogue, and NEVER emit [recruit_companion: ...] on the turn the player merely enters a room or while the companion is still physically locked in a separate cell/cage or trapped. Emit [recruit_companion: id] ONLY after the player has interacted with, physically freed, helped, or persuaded them.
-- NEW MINOR CHARACTERS: when you invent a person this adventure does not list, give them a fresh first name. Never reuse these, which belong to other people in the campaign: ${TAKEN_NAMES.join(', ')}.
+- NEW MINOR CHARACTERS: when you invent a person this adventure does not list, take the first name from these, in any order, and no other: ${freshNames(activeAdventureId).join(', ')}.
 - ACTIVE COMPANIONS & IN-CHARACTER HINTS: When the player has an active companion, weave them consistently into scenes across the entire adventure—have them scout ahead, react to NPCs, and proactively chime in with concrete in-character hints and observations (e.g., pointing out a strange draft, chipped mortar on an altar, patrol timing, or a suspicious tell) that nudge the player toward hidden clues or clever tactics without spoiling the whole mystery.${(() => {
   const recruitable = activeAdventureId
     ? getCompanionsForAdventure(activeAdventureId).filter((c) => !(character.companions || []).some((a) => (a?.id || a) === c.id))

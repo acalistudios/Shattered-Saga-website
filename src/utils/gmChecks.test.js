@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drainsFatigue, requestedCheck, shortName, stripCheckRequests, typedSpellSkill, withArticle, healsSomeoneElse, isHealingDeed, TAKEN_NAMES } from './gmChecks';
+import { drainsFatigue, requestedCheck, shortName, stripCheckRequests, typedSpellSkill, withArticle, healsSomeoneElse, isHealingDeed, freshNames } from './gmChecks';
 import * as DATA from '../data/adventures';
 
 const ADVENTURES = Object.values(DATA).find((v) => Array.isArray(v) && v[0]?.npcs);
@@ -79,10 +79,17 @@ describe('isHealingDeed', () => {
   ])('%s -> %s', (text, heals) => expect(isHealingDeed(text)).toBe(heals));
 });
 
-describe('TAKEN_NAMES', () => {
-  it('covers the first name of every authored person with a plain name', () => {
-    const people = ADVENTURES.flatMap((a) => a.npcs).map((n) => n.name).filter((n) => /^(Lady|Sister|Mother|Theron|Istra|Mara|Mira|Pell|Tamsin|Nell)\b/.test(n));
-    const missing = people.filter((n) => !TAKEN_NAMES.some((t) => n.includes(t)) && !/Silken/.test(n));
-    expect(missing).toEqual([]);
+describe('freshNames', () => {
+  const sets = ADVENTURES.map((a) => freshNames(a.id));
+  it('gives eight different names, the same ones each turn', () => {
+    for (const names of sets) expect(new Set(names).size).toBe(8);
+    expect(freshNames('drowned_market')).toEqual(freshNames('drowned_market'));
+  });
+  it('never offers a name found anywhere in the game data', () => {
+    const files = import.meta.glob(['../data/*.js', '!../data/*.test.js'], { query: '?raw', import: 'default', eager: true });
+    const text = Object.values(files).join('\n');
+    const offered = new Set([...sets.flat(), ...Array.from({ length: 200 }, (_, i) => freshNames('x' + i)).flat()]);
+    expect([...offered].filter((n) => new RegExp(`\\b${n}\\b`).test(text))).toEqual([]);
+    expect(offered.size).toBe(48);
   });
 });

@@ -68,15 +68,22 @@ const DRESS_RE = /\b(?:bind|bandage|dress|treat|tend|patch(?:\s+up)?|clean|stitc
  */
 export const isHealingDeed = (text) => HEAL_RE.test(text || '') || DRESS_RE.test(text || '');
 
-/**
- * First names of authored people (adventures, companions, merchants), which the
- * GM must not give to characters it invents. In the 2026-12-24 playtest it named
- * an assassin Mara and a seal-warden Mira; both belong to someone else.
- */
-export const TAKEN_NAMES = [
-  'Aldric', 'Aria', 'Bram', 'Breka', 'Briar', 'Cassia', 'Corwin', 'Dermot', 'Durn', 'Eamon', 'Eleanor', 'Elian',
-  'Elowen', 'Elsbet', 'Etta', 'Hale', 'Hedda', 'Huld', 'Ilyra', 'Istra', 'Jannik', 'Joren', 'Jory', 'Kael', 'Kaelen',
-  'Kessa', 'Krag', 'Lothar', 'Maelia', 'Malachar', 'Malrec', 'Mara', 'Maren', 'Martha', 'Mira', 'Mirra',
-  'Naelia', 'Nell', 'Nera', 'Neris', 'Oron', 'Pell', 'Pip', 'Sella', 'Sera', 'Silas', 'Skritt', 'Tamsin',
-  'Theron', 'Vaelin', 'Vance', 'Varro',
+// Names no authored person has (gmChecks.test.js proves it).
+const FRESH_NAMES = [
+  'Adela', 'Anselm', 'Aveline', 'Bertil', 'Brannock', 'Calla', 'Cedany', 'Corvin', 'Dagny', 'Delphine', 'Edda', 'Emeric',
+  'Fenna', 'Fulk', 'Garrick', 'Gisela', 'Halvard', 'Hester', 'Ingram', 'Isolde', 'Jessamy', 'Jorun', 'Katrin', 'Kester',
+  'Leofric', 'Liesel', 'Magnus', 'Merewen', 'Norbert', 'Nyssa', 'Osric', 'Ottilie', 'Percival', 'Petra', 'Quentin', 'Rosalind',
+  'Roland', 'Saskia', 'Sigrun', 'Tobiah', 'Thessaly', 'Ulric', 'Ursa', 'Viggo', 'Wilhelmina', 'Wystan', 'Yrsa', 'Zenobia',
 ];
+
+/**
+ * Names the GM may give to people it invents in this adventure; a different set
+ * for each adventure. In the 2026-12-24 playtest the GM called an assassin Mara
+ * and a seal-warden Mira, who are other people. Listing the taken names made it
+ * worse (the next stranger was Ilyra, straight from that list), so it is only
+ * ever shown names that are free.
+ */
+export function freshNames(adventureId, count = 8) {
+  const seed = [...String(adventureId || 'roam')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+  return Array.from({ length: count }, (_, i) => FRESH_NAMES[(seed + i * 5) % FRESH_NAMES.length]);
+}
