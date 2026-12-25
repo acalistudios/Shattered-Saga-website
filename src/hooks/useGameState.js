@@ -50,7 +50,7 @@ import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../
 import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
-import { historyForGm, latestSuggestions, tidyGmReply, quietFightNote, coinNote, handedItemNote } from '../utils/gmHistory';
+import { historyForGm, latestSuggestions, tidyGmReply, quietFightNote, coinNote, handedItemNote, isRepeatCharge } from '../utils/gmHistory';
 import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, wantsPackBack } from '../utils/packEngine';
 import {
   fleePackAnimalOnCombat,
@@ -3335,7 +3335,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         amount: parseInt(m[1], 10),
         unit: m[2].toLowerCase()
       })));
-      const currencyMatches = currencyPolicy.allowed;
+      const currencyMatches = currencyPolicy.allowed.filter(c => !isRepeatCharge(updatedHistory, c));
       currencyPolicy.blocked.forEach(c => gmGrantsBlocked.push(`currency +${c.amount} ${c.unit}`));
       cleanedText = cleanedText.replace(currencyRegex, '').trim();
 

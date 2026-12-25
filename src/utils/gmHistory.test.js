@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coinNote, handedItemNote, historyForGm, latestSuggestions, quietFightNote, tidyGmReply } from './gmHistory';
+import { coinNote, handedItemNote, isRepeatCharge, historyForGm, latestSuggestions, quietFightNote, tidyGmReply } from './gmHistory';
 
 const NOTE = '[Combat: Enemy is attacking! Defense roll required. Attacks queued: 1]';
 const TAG = '[enemy_attack: Volcanic Warden | 2d6 | vs Block | dmg 1d8 | blunt | basalt fist]';
@@ -92,7 +92,17 @@ describe('coinNote and handedItemNote', () => {
   it('reminds the GM to charge coin that was offered this turn or last', () => {
     expect(coinNote([offer], { gp: 262, sp: 7, cp: 8 })).toMatch(/\[currency: -N gp\].*262 gp, 7 sp, 8 cp/);
     expect(coinNote([offer, { role: 'model', content: 'He nods.' }, { role: 'user', content: 'I wait.' }], {})).not.toBe('');
+    expect(coinNote([{ role: 'user', content: 'I read out every bribe. "What do they pay you?"' }], {})).toBe('');
+    expect(coinNote([{ role: 'user', content: 'I pay the ferryman.' }], {})).not.toBe('');
     expect(coinNote([{ role: 'user', content: 'I search the golden altar.\n\n[Coin Found: 6 gp 1 sp]' }], {})).toBe('');
+  });
+  it('neither asks for nor allows the same charge twice', () => {
+    const paid = [offer, { role: 'model', content: 'He takes it.\n\n[Currency Adjusted: -10 GP]' }, { role: 'user', content: 'I read the book aloud.' }];
+    expect(coinNote(paid, {})).toBe('');
+    expect(isRepeatCharge(paid, { amount: -10, unit: 'gp' })).toBe(true);
+    expect(isRepeatCharge(paid, { amount: -1, unit: 'gp' })).toBe(false);
+    expect(isRepeatCharge([...paid.slice(0, 2), offer], { amount: -10, unit: 'gp' })).toBe(false);
+    expect(coinNote([...paid.slice(0, 2), offer], {})).not.toBe('');
   });
   it('asks about a highlighted adventure item the player does not have', () => {
     const history = [{ role: 'model', content: 'A rusted key: the **Underworks Key**.' }, { role: 'model', content: '[Pack Dropped: You set it down.]' }, { role: 'user', content: 'I take it.' }];

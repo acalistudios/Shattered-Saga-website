@@ -70,13 +70,30 @@ export function quietFightNote(history, foe) {
   return `[Engine: nobody has attacked for ${quiet} replies, yet the player is still locked in a fight with ${foe.name}. If that fight or bout is over (won, yielded, called off or made peace), your reply MUST include the tag [combat_end]. If it is not over, have ${foe.name} act.]`;
 }
 
-const COIN_RE = /\b(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|hundred|few|some)\s+(?:\w+\s+){0,2}?(?:gold|silver|copper|gp|sp|cp|coins?)\b|\b(?:pay|bribe|tip)\b/i;
+const COIN_RE = /\b(?:\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty|forty|fifty|hundred|few|some)\s+(?:\w+\s+){0,2}?(?:gold|silver|copper|gp|sp|cp|coins?)\b|\bI(?:'ll| will)? (?:pay|bribe|tip)\b/i;
 const typed = (m) => String(m?.content || '').replace(/\[[^\]]*\]/g, ' ');
+
+const CHARGE_RE = /\[Currency Adjusted:[^\]]*-\d/i;
+const lastReply = (history) => String((history || []).filter((m) => m.role === 'model' && !DEFENSE_RE.test(String(m.content || ''))).at(-1)?.content || '');
+const chargedLast = (history) => CHARGE_RE.test(lastReply(history));
+
+/**
+ * True when the GM charges again for coin it already took in its last reply:
+ * the same sum, and the player has not spoken of paying anything new.
+ */
+export function isRepeatCharge(history, { amount, unit }) {
+  if (!(amount < 0) || COIN_RE.test(typed((history || []).filter((m) => m.role === 'user').at(-1)))) return false;
+  const note = lastReply(history).match(/\[Currency Adjusted:[^\]]*\]/i)?.[0] || '';
+  return new RegExp(`${amount}\\s*${unit}\\b`, 'i').test(note);
+}
 
 /** The GM took ten gold in the story and never charged it: remind it when coin is on offer. */
 export function coinNote(history, currency = {}) {
-  const lastTwo = (history || []).filter((m) => m.role === 'user').slice(-2);
-  if (!lastTwo.some((m) => COIN_RE.test(typed(m)))) return '';
+  const said = (history || []).filter((m) => m.role === 'user').slice(-2);
+  const offeredNow = COIN_RE.test(typed(said.at(-1)));
+  // An offer made last turn counts only while it is unpaid: reminding again made the GM charge 200 gp twice.
+  const offeredBefore = said.length > 1 && COIN_RE.test(typed(said[0])) && !chargedLast(history);
+  if (!offeredNow && !offeredBefore) return '';
   return `[Engine: the player spoke of paying coin. If coin has changed hands and you have not charged it yet, include [currency: -N gp] (or sp, cp) once. They carry ${currency.gp || 0} gp, ${currency.sp || 0} sp, ${currency.cp || 0} cp.]`;
 }
 
