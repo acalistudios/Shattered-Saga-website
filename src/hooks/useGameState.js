@@ -50,7 +50,8 @@ import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../
 import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
-import { dropCharacterPack, pickUpCharacterPack, forfeitDroppedPack } from '../utils/packEngine';
+import { historyForGm, tidyGmReply } from '../utils/gmHistory';
+import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack } from '../utils/packEngine';
 import {
   fleePackAnimalOnCombat,
   rejoinPackAnimal,
@@ -66,7 +67,7 @@ import { resolveThrow, isIncorporeal, SMOKE_ROUNDS } from '../utils/throwing';
 import { critBonus, isFumble, foeFumbled, CRIT_NOTE, FUMBLE_NOTE } from '../utils/criticals';
 import { getCoating, coatingDamage, getScroll, isThrowOnly, isMajorPotion, MAJOR_POTION } from '../utils/itemUses';
 import { forgeBlocker, forgePlateArmor, PLATE_RECIPE } from '../utils/forging';
-import { cannotAttack, conditionMods, conditionText, addCondition, normalizeCondition, tickEnemyConditions, resolveCinderbreath, CINDERBREATH_BURN_ROUNDS, CONDITIONS, MAX_GM_DURATION, resolveTideMend, stoneMantleRounds } from '../utils/conditions';
+import { cannotAttack, conditionMods, conditionText, addCondition, normalizeCondition, tickEnemyConditions, resolveCinderbreath, CINDERBREATH_BURN_ROUNDS, CONDITIONS, MAX_GM_DURATION, STATUS_TAG_RE, resolveTideMend, stoneMantleRounds } from '../utils/conditions';
 import { claimSearchFind, applySearchFind, formatCoin, TREASURE_FINDS_PER_ADVENTURE } from '../data/payouts';
 import { merchantsAtLocation, detectMentionedMerchants, buyFromMerchant, sellToMerchant, recordHaggle, haggleToday, merchantOffer, undoTrade } from '../utils/adventureTrade';
 import { recordDiscoveries, resolveLoanRemovals, returnLoan, settleLoansOnLeave, settleMissingLoans, getLoan } from '../utils/discoveries';
@@ -2191,7 +2192,7 @@ export default function useGameState() {
         }
         if (persistenceBonus > 0) {
           rollDetails.persistenceBonus = persistenceBonus;
-          rollDetails.text += ` [Persistence: +${persistenceBonus} on retry]`;
+          rollDetails.text += ` [Persistence: +${persistenceBonus} after a failed roll here]`;
         }
         setSceneFailStreak(
           rollDetails.success
@@ -2699,7 +2700,8 @@ ${relContext}
 
 [CURRENT LOCATION & PERSISTENT WORLD GROUND STATE]
 Active Location: ${currentLocation || activeAdventure.settings[0] || 'Unknown'}
-Items lying on the ground in this room: ${(droppedItems[activeAdventureId]?.[currentLocation || activeAdventure.settings[0]] || []).join(', ') || 'None'}
+Items lying on the ground in this room: ${(droppedItems[activeAdventureId]?.[currentLocation || activeAdventure.settings[0]] || []).join(', ') || 'None'}${droppedPackNote(character, activeAdventureId, currentLocation || activeAdventure.settings[0])}
+People who came here with the player, or were fighting or talking beside them in the latest messages, are still here until the story shows them leave. The location in an NPC's profile is only where they are first met.
 (Rules: Whenever the player successfully moves to a different area, you MUST output the exact tag: [location: Room Name], where 'Room Name' matches one of the settings defined above. If the player drops items here, narrate them on the ground.)
 `;
 
@@ -2896,7 +2898,7 @@ ${(() => {
   * Close failure (margin -1 to -2): A clean, grounded miss with NO permanent item loss and NO invented threat (e.g. the lock resists, the trail fades, or the NPC stays guarded). Normal time/fatigue passes, and the player can try another angle or retry with their Persistence bonus.
   * Clear failure (margin -3 to -5): A concrete setback tied to something that ACTUALLY exists in this room/adventure (e.g. alerting a real patrolling guard/goblin, a minor scrape [damage: 1] on a physical hazard, or a suspicious NPC clamming up).
   * Critical failure (margin -6 or worse): A significant consequence—such as breaking a carried tool ([remove_item: Lockpicks] ONLY if the player actually has one), springing a real trap ([damage: 2] or [damage: 3]), or triggering an immediate encounter with a real foe.
-- ROLLS FOR RISKY TYPED ACTIONS: The engine rolls the dice, but only you can see when an action the player typed in their own words is risky. When it could plainly fail AND failing would matter (a dangerous climb or leap, forcing or repairing something under pressure, sneaking past a watcher, swaying someone who has a reason to refuse), and the player's message carries no [Check: ...] result, do not decide it yourself. Narrate up to the decisive moment, giving the player something new for their turn, then end the prose with exactly one [Check required: Skill Name vs novice|professional|veteran]. Their next message is rolled with that skill. A clever plan, the right tool or help earns an easier level, or no roll at all when it removes the danger. NEVER ask for a roll for talking, looking, traveling, resting, ordinary tasks, moral choices or roleplay; never in combat; never twice for the same obstacle; and never when the message already carries a [Check: ...] result: narrate that result.
+- ROLLS FOR RISKY TYPED ACTIONS: The engine rolls the dice, but only you can see when an action the player typed in their own words is risky. When it could plainly fail AND failing would matter (a dangerous climb or leap, forcing or repairing something under pressure, sneaking past a watcher, swaying someone who has a reason to refuse), and the player's message carries no [Check: ...] result, do not decide it yourself. Narrate up to the decisive moment, giving the player something new for their turn, then end the prose with exactly one [Check required: Skill Name vs novice|professional|veteran]. Their next message is rolled with that skill. A clever plan, the right tool or help earns an easier level, or no roll at all when it removes the danger. NEVER ask for a roll just because the player looks, listens, studies tracks, reads or examines something: describe what is plainly there, and let a suggested action offer the deeper search. NEVER ask for one for talking, traveling, resting, ordinary tasks, moral choices or roleplay; never in combat; never twice for the same obstacle; and never when the message already carries a [Check: ...] result: narrate that result. One roll settles one danger: after a success, narrate the whole obstacle overcome and move on. Never ask for a second roll for the same lock, crossing, reading or rite unless the player failed or tries something new.
 - SUSPENSE & BOSS REVEALS: Build suspense gradually through clues, shadows, and tension. Never reveal a hidden boss's true form or launch the climactic ambush in an early room before the player reaches the climax chamber.
 - SATISFYING EPILOGUE: Before emitting [milestone: adventure_complete] and [ending_selected: ...], write a complete, vivid epilogue (2–3 paragraphs) resolving the rescued NPCs, companions, village/world reaction, and loose threads—never end abruptly.
 - DYNAMIC SUGGESTIONS: At the very end of each reply (unless the adventure just ended), emit 2 or 3 context-aware next-action tags: [suggest: Short observable action | skill_id | novice|professional|veteran]. Ground suggestions strictly in what the player has already seen or learned—NEVER spoil hidden bosses, secret doors, unrevealed NPC names, or unrevealed loot. NEVER suggest an action the player just completed (such as recovering gear that was just recovered), and NEVER suggest a weapon skill (heavy_weapons, light_weapons, marksmanship) unless the player has a matching weapon equipped.
@@ -2939,7 +2941,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       // Context History Capping (8 turns for Free, 25 turns for Paid/BYOK)
       const isPaidOrByok = engineTier === 'premium' || engineTier === 'byok';
       const capTurns = isPaidOrByok ? 25 : 8;
-      const historyToPass = updatedHistory.slice(-capTurns * 2);
+      const historyToPass = historyForGm(updatedHistory.slice(-capTurns * 2));
 
       const handleChunk = (chunkText) => {
         setHistory(prev => {
@@ -3000,7 +3002,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       setLastActionParams(null);
       if (deferActionCosts) commitActionCosts();
 
-      let cleanedText = response.text || '';
+      // Copied engine notes and a slain foe's tags are settled first (utils/gmHistory.js).
+      const tidied = tidyGmReply(response.text, {
+        history,
+        foe: activeEnemyRef.current,
+        slain: /Enemy HP is now 0\/\d+/.test(actionText) ? activeEnemy?.name : null,
+      });
+      let cleanedText = tidied.text;
 
       // A. Location tag parsing
       const locationRegex = /\[location:\s*([^\]]+)\]/gi;
@@ -3276,12 +3284,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const bleedMatches = [...cleanedText.matchAll(bleedRegex)];
       cleanedText = cleanedText.replace(bleedRegex, '').trim();
 
-      const healRegex = /\[heal:\s*(?:(player|enemy)\s+)?(\d+)\]/gi;
+      // The GM often writes the unit too ([heal: 4 HP]); without it here the tag was dropped.
+      const healRegex = /\[heal:\s*(?:(player|enemy)\s+)?(\d+)(?:\s*(?:hp|points?))?\]/gi;
       const healMatches = [...cleanedText.matchAll(healRegex)];
       cleanedText = cleanedText.replace(healRegex, '').trim();
 
       // 4. Rest tag
-      const restRegex = /\[rest:\s*(\d+)\]/gi;
+      const restRegex = /\[rest:\s*(\d+)(?:\s*(?:hours?|hrs?|h))?\]/gi;
       const restMatches = [...cleanedText.matchAll(restRegex)];
       cleanedText = cleanedText.replace(restRegex, '').trim();
       let restHours = 0;
@@ -3329,12 +3338,12 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const goldToAdd = 0;
       cleanedText = cleanedText.replace(addGoldRegex, '').trim();
 
-      const removeGoldRegex = /\[remove_gold:\s*(\d+)\]/gi;
+      const removeGoldRegex = /\[remove_gold:\s*(\d+)(?:\s*(?:gp|gold))?\]/gi;
       const goldToRemove = [...cleanedText.matchAll(removeGoldRegex)].reduce((acc, m) => acc + parseInt(m[1], 10), 0);
       cleanedText = cleanedText.replace(removeGoldRegex, '').trim();
 
       // 7. Fatigue
-      const fatigueRegex = /\[fatigue:\s*(?:(player|enemy)\s+)?([+-]?\d+)\]/gi;
+      const fatigueRegex = /\[fatigue:\s*(?:(player|enemy)\s+)?([+-]?\d+)(?:\s*(?:points?|fatigue))?\]/gi;
       const fatigueMatches = [...cleanedText.matchAll(fatigueRegex)];
       cleanedText = cleanedText.replace(fatigueRegex, '').trim();
 
@@ -3354,9 +3363,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       cleanedText = cleanedText.replace(axisRegex, '').trim();
 
       // 11. Status
-      const statusRegex = /\[status:\s*(?:(player|enemy)\s+)?(\w+)\s+(\d+)\]/gi;
-      const statusMatches = [...cleanedText.matchAll(statusRegex)];
-      cleanedText = cleanedText.replace(statusRegex, '').trim();
+      const statusMatches = [...cleanedText.matchAll(STATUS_TAG_RE)];
+      cleanedText = cleanedText.replace(STATUS_TAG_RE, '').trim();
 
       // 12. Elemental ability unlock/use
       const elementalUnlockRegex = /\[elemental_ability_unlock:\s*(air|earth|fire|water|aether)\]/gi;
@@ -4300,6 +4308,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const assistantMsg = {
         role: 'model',
         content: cleanedText,
+        ...(tidied.attackTags.length ? { attackTags: tidied.attackTags } : {}),
         imagePrompt: null,
         imageUrl: null,
         checkDetails: rollDetails
@@ -5777,6 +5786,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       armorSoakBase += r;
       armorRollStr = `${armorName || armorPieces.soak > 0 ? armorRollStr : '0'} + ${condSoakDice.join('+')} (${r}) stone mantle`;
     }
+    // Name the damage-type adjustment, or the listed parts would not add up to the total.
+    if (typeModifier) armorRollStr += ` ${typeModifier > 0 ? '+' : '-'} ${Math.abs(typeModifier)} ${dt} vs ${armorType} armor`;
     // Armour does nothing against a curse or a terror: a failed Resist takes it all.
     const finalArmorSoak = isWard ? 0 : Math.max(0, armorSoakBase + typeModifier);
     if (isWard) armorRollStr = 'armour does not stop mental or magical harm';

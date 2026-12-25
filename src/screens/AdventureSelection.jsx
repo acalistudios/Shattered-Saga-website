@@ -16,6 +16,7 @@ import { ARENA_BRACKETS, isArenaUnlocked, isBracketOpen, arenaBlockReason, getAr
 import { pendingPatrolEncounterFor, canBeginPatrol, getPatrolAllowance, PATROL_FATIGUE, PATROL_HOURS } from '../utils/patrolEngine';
 import { getMapReadiness } from '../utils/mapReadiness';
 import { ADVENTURE_PROGRESSION_METADATA } from '../data/adventureProgression';
+import { attributeDice, crossingChance, whoSells } from '../utils/transit';
 import { getAdventurePowerBand } from '../data/difficultyScaling';
 import { isTier4Unlocked, getKeystoneCount } from '../data/keystoneShards';
 import { sanitizePlayerObjective } from '../utils/playerInput';
@@ -185,18 +186,7 @@ export default function AdventureSelection({
   };
 
   const rollDie = (s) => Math.floor(Math.random() * s) + 1;
-  const rollAttribute = (score) => {
-    if (score <= 1) return rollDie(4);
-    if (score === 2) return rollDie(6);
-    if (score === 3) return rollDie(8);
-    if (score === 4) return rollDie(10);
-    if (score === 5) return rollDie(12);
-    if (score === 6) return rollDie(20);
-    if (score === 7) return rollDie(20) + rollDie(4);
-    if (score === 8) return rollDie(20) + rollDie(6);
-    if (score === 9) return rollDie(20) + rollDie(8);
-    return rollDie(20) + rollDie(10);
-  };
+  const rollAttribute = (score) => attributeDice(score).reduce((sum, sides) => sum + rollDie(sides), 0);
 
   const handleTransitItemBypass = (challenge) => {
     const itemName = challenge.item;
@@ -699,6 +689,9 @@ export default function AdventureSelection({
                     const challenge = REGION_TRANSIT_CHALLENGES[activeTransitChallengeId];
                     if (!challenge) return null;
                     const hasItem = character.inventory.includes(challenge.item);
+                    const chance = crossingChance(challenge.attributes.map((a) => character.attributes[a] || 1), challenge.difficulty);
+                    // Only people in towns this hero has finished: naming others would send players somewhere closed.
+                    const sellers = whoSells(challenge.item).filter((s) => character.completed_adventures?.includes(s.adventureId));
 
                     return (
                       <div className="flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar">
@@ -758,7 +751,11 @@ export default function AdventureSelection({
                               >
                                 <span className="uppercase tracking-widest font-extrabold">Use {challenge.item}</span>
                                 <span className="text-4xs font-normal text-slate-400">
-                                  {hasItem ? '(Consumes 1 item from inventory)' : '(Requires item in inventory)'}
+                                  {hasItem
+                                    ? '(Safe crossing. Consumes 1 item from inventory)'
+                                    : sellers.length
+                                      ? `Sold by ${sellers.slice(0, 2).map((s) => `${s.merchant} (${s.place})`).join(' or ')}. See Visit Town.`
+                                      : '(Requires item in inventory. Nobody you know sells it yet)'}
                                 </span>
                               </button>
 
@@ -776,7 +773,7 @@ export default function AdventureSelection({
                                   Attempt Attribute Check
                                 </span>
                                 <span className="text-4xs font-normal text-amber-400/85">
-                                  Roll: {challenge.attributes.map(a => a.charAt(0).toUpperCase() + a.slice(1)).join(' + ')} (Diff {challenge.difficulty})
+                                  Roll: {challenge.attributes.map(a => a.charAt(0).toUpperCase() + a.slice(1)).join(' + ')} (Diff {challenge.difficulty}). {chance}% chance. Failing costs {challenge.failDamage} HP.
                                 </span>
                               </button>
                             </div>

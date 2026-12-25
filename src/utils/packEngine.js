@@ -121,3 +121,12 @@ export function forfeitDroppedPack(character) {
     },
   };
 }
+
+/** GM prompt line saying where the hero's dropped pack lies, or '' if none. */
+export function droppedPackNote(character, adventureId, location) {
+  const pack = character?.progression?.droppedPack;
+  if (!pack || pack.adventureId !== adventureId) return '';
+  return pack.location === location
+    ? "\nThe player's own pack lies here where they set it down. It is safe and in plain sight; they pick it up with the Pick Up Pack button."
+    : `\nThe player's own pack is not here: they set it down in ${pack.location}.`;
+}

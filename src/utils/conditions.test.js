@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONDITIONS, normalizeCondition, conditionMods, addCondition, tickEnemyConditions,
-  cinderbreathDice, resolveCinderbreath, fireAffinityOf, MAX_GM_DURATION,
+  cinderbreathDice, resolveCinderbreath, fireAffinityOf, MAX_GM_DURATION, STATUS_TAG_RE,
   stoneMantleRounds, tideMendDice, resolveTideMend,
 } from './conditions';
 import { getAttackPenalty } from './combatModifiers';
@@ -10,6 +10,15 @@ import { rollEnemyDefense } from './enemyDefense';
 const fixed = (n) => () => n;
 
 describe('combat conditions', () => {
+  it('reads the status tag the ways the GM writes it', () => {
+    const read = (text) => [...text.matchAll(STATUS_TAG_RE)].map((m) => [m[1], normalizeCondition(m[2]), Number(m[3])]);
+    expect(read('[status: enemy prone 2]')).toEqual([['enemy', 'prone', 2]]);
+    expect(read('[status: enemy prone 2 rounds]')).toEqual([['enemy', 'prone', 2]]); // 2026-12-25 playtest: was dropped
+    expect(read('[status: enemy knocked down for 1 round]')).toEqual([['enemy', 'prone', 1]]);
+    expect(read('[status: player stunned for 1 turn] and [status: burning 3]')).toEqual([['player', 'stunned', 1], [undefined, 'burning', 3]]);
+    expect(read('[status: enemy prone]')).toEqual([]);
+  });
+
   it('maps GM wording onto the six conditions and ignores story-only labels', () => {
     expect(normalizeCondition('Stunned')).toBe('stunned');
     expect(normalizeCondition('disoriented')).toBe('stunned');

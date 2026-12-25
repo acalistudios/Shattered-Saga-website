@@ -432,6 +432,8 @@ export default function PlayScreen({
     let effectiveSkill = skillFocus || null;
     let effectiveDifficulty = difficulty;
     let effectiveSp = spSpend;
+    // The player tapped the roll the GM asked for: use the GM's difficulty, not the menu's.
+    if (gmCheck && skillFocus === gmCheck.skillId) effectiveDifficulty = gmCheck.difficulty;
     if (!effectiveSkill && inputMode !== 'ooc') {
       if (/\b(heal|healing\s*prayer|cure\s*bleed|lay\s*on\s*hands|mend\s*wound|close\s*(?:my|the)?\s*(?:bleeding\s*)?wound)\b/i.test(sanitizedInput)) {
         if ((character.stats?.divineSP || 0) > 0 && (character.skills?.divine_manifestation || 0) > 0) {
@@ -698,7 +700,8 @@ export default function PlayScreen({
   );
 
   // A roll the GM asked for in its latest reply, offered as a button above the text box.
-  const lastMessage = history[history.length - 1];
+  // Setting down or picking up the pack adds an engine line; the GM's question still stands.
+  const lastMessage = history.findLast((m) => !/^\[Pack (?:Dropped|Recovered)/.test(m.content || ''));
   const gmCheck = lastMessage?.role === 'model' ? requestedCheck(lastMessage.content, SKILLS_LIST) : null;
   // The next typed action rolls it, unless the player taps to do something else instead.
   const [declinedCheck, setDeclinedCheck] = useState(null);
@@ -2222,7 +2225,9 @@ export default function PlayScreen({
           )}
 
           {/* Suggested Actions rendered at the bottom of the scrollable story feed (hidden during active combat, free roam, or after conclusion) */}
-          {!isLoading && !activeEnemy && !arenaOver && !patrolOver && !isUpgradeScreenVisible && !character.is_free_roaming && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && activeRoomChoices.length > 0 && (
+          {!isLoading && !activeEnemy && !arenaOver && !patrolOver && !isUpgradeScreenVisible && !character.is_free_roaming && character.stats.hp > -5 && enemyAttacksQueue.length === 0 && activeRoomChoices.length > 0
+            /* While a roll is pending, the room's stock choices would only distract from it. */
+            && !(gmCheck && !checkDeclined && dynamicSuggestions.length === 0) && (
             <div className="rounded border border-slate-850 bg-slate-900/40 overflow-hidden mt-2">
               {activeRoomChoices.length > 0 && (
                 <div className="p-3 space-y-2">
@@ -3219,7 +3224,7 @@ export default function PlayScreen({
               className="w-full text-left px-3 py-2 rounded bg-amber-950/40 border border-amber-500/50 hover:border-amber-400 text-xs font-bold text-amber-200 cursor-pointer transition-colors"
             >
               {activeEnemy
-                ? `🎲 The GM calls for a ${gmCheck.skillName} roll${gmCheck.target ? ` (${gmCheck.target})` : ''}. Tap to use it, then say how.`
+                ? `🎲 The GM calls for a roll: ${gmCheck.skillName} (${gmCheck.difficulty}). Tap to use it, then say how.`
                 : checkDeclined
                   ? `No roll: do something else. Tap to attempt the ${gmCheck.skillName} roll after all.`
                   : `🎲 This is risky. Say how you do it, and the engine rolls ${gmCheck.skillName} (${gmCheck.difficulty}). Tap to do something else instead.`}

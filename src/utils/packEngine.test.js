@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dropCharacterPack, pickUpCharacterPack, forfeitDroppedPack } from './packEngine';
+import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack } from './packEngine';
 import { calculateWeightAndVolume } from './items';
 
 describe('packEngine (Drop Pack / Pick Up Pack)', () => {
@@ -22,6 +22,14 @@ describe('packEngine (Drop Pack / Pick Up Pack)', () => {
       'Iron Ingot',
     ],
     progression: {},
+  });
+
+  it('tells the GM where the dropped pack lies', () => {
+    const { character: light } = dropCharacterPack(makeHero(), { adventureId: 'vault', location: 'Lava Tube' });
+    expect(droppedPackNote(light, 'vault', 'Lava Tube')).toMatch(/lies here/);
+    expect(droppedPackNote(light, 'vault', 'Altar')).toMatch(/not here: they set it down in Lava Tube/);
+    expect(droppedPackNote(light, 'mines', 'Lava Tube')).toBe('');
+    expect(droppedPackNote(makeHero(), 'vault', 'Lava Tube')).toBe('');
   });
 
   it('keeps equipped weapons and armor while moving backpack + unequipped items to droppedPack', () => {

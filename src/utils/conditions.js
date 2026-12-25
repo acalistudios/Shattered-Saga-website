@@ -49,6 +49,13 @@ export function normalizeCondition(name) {
   return ALIASES[key] || null;
 }
 
+/**
+ * The GM's [status: enemy prone 2] tag. It also writes "2 rounds", "for 2 turns"
+ * and two-word names; those used to be dropped, so the opening did nothing.
+ * Groups: 1 player|enemy, 2 condition name, 3 rounds.
+ */
+export const STATUS_TAG_RE = /\[status:\s*(?:(player|enemy)\s+)?([a-z][\w-]*(?:\s+(?!for\b)[a-z][\w-]*)?)\s+(?:for\s+)?(\d+)(?:\s*(?:rounds?|turns?))?\s*\]/gi;
+
 /** Sum the effects of a list of { id | name, duration } conditions. */
 export function conditionMods(list) {
   const mods = { attack: 0, defence: 0, resist: 0, soak: [], burn: [], labels: [] };
