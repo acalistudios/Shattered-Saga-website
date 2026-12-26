@@ -14,6 +14,7 @@
 // The GM never pays anything: it signals [arena_end: victory|defeat] and the
 // engine decides what that is worth.
 import { consumeRationFromInventory } from './restEngine';
+import { gatherPackFrom } from './packEngine';
 import { getMapReadiness } from './mapReadiness';
 import { arenaFeeGp, arenaPurseGp } from '../data/payouts';
 
@@ -149,9 +150,11 @@ export function normalizeArenaOutcome(claimed, { fought }) {
  * ARENA_HOURS (eating a ration at midnight), and never below 1 HP: bouts are
  * to yield.
  */
-export function finishArenaBout(character, { outcome }) {
-  const active = character?.progression?.activeArena;
-  if (!active) return character;
+export function finishArenaBout(before, { outcome }) {
+  const active = before?.progression?.activeArena;
+  if (!active) return before;
+  // Nobody robs a pack beside the ring: it comes along, won or lost.
+  const character = gatherPackFrom(before, ARENA_ID_PREFIX).character;
   const bracket = ARENA_BRACKETS[bracketIndex(active.bracketId)];
   const index = bracketIndex(active.bracketId);
 
@@ -217,7 +220,7 @@ export function buildArenaAdventure(arenaId) {
   const bracket = ARENA_BRACKETS[bracketIndex(arenaBracketIdOf(arenaId))];
   if (!bracket) return null;
   const setting = 'The Arena Sands';
-  const intro = `The gate grinds up and the noise of the Iron Colosseum hits you like heat. Across the sand, ${bracket.opponent.name} raises a weapon to the crowd. ${bracket.opponent.desc} This is a ${bracket.name} bout, fought to yield.`;
+  const intro = `The gate grinds up and the noise of the Iron Colosseum hits you like heat. Across the sand, ${bracket.opponent.name} raises a weapon to the crowd. ${bracket.opponent.desc} The bracket is ${bracket.name}, fought to yield.`;
   const adventure = {
     id: arenaId,
     isArena: true,

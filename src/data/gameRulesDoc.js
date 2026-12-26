@@ -1,6 +1,6 @@
 // Builds src/data/GAME_RULES.md from the rules the game actually uses
 // (Hans 2026-11-20). The manual used to be a hand-kept copy and drifted: wrong
-// profession skills, morality thresholds, armour dice, inn healing. Now:
+// profession skills, morality thresholds, armor dice, inn healing. Now:
 // - the rules text comes from the in-game Rules page (data/rulesHelp.js);
 // - professions, skills and attributes come from data/gms.js.
 // gameRulesDoc.test.js fails when the file is out of date; regenerate with

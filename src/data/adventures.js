@@ -33,11 +33,11 @@ const BASE_ADVENTURES_LIST = [
     elementalAbilities: {
       fire: {
         name: 'Cinderbreath',
-        properties: 'Once between rests, as one action, unleash a close cone of flame. In combat the player uses the Cinderbreath button and the engine resolves it: it cannot be dodged, only a shield can block it, it deals 2d6 fire damage (3d6 from level 5, 4d6 from level 9) past half the armour, and sets the foe Burning for 2 rounds; do not roll its damage yourself. Outside combat it can ignite a hazard or a barrier: narrate it and output [elemental_ability_used].'
+        properties: 'Once between rests, as one action, unleash a close cone of flame. In combat the player uses the Cinderbreath button and the engine resolves it: it cannot be dodged, only a shield can block it, it deals 2d6 fire damage (3d6 from level 5, 4d6 from level 9) past half the armor, and sets the foe Burning for 2 rounds; do not roll its damage yourself. Outside combat it can ignite a hazard or a barrier: narrate it and output [elemental_ability_used].'
       },
       earth: {
         name: 'Stone Mantle',
-        properties: 'Once between rests, as one action, turn skin to living stone: +1d6 soak against physical blows, stacking with armour, for 3 rounds (4 from level 5, 5 from level 9). In combat the player uses the Stone Mantle button and the engine applies it; do not output a tag for it. If the player calls on it some other way, output [status: player stone_mantle 3] and [elemental_ability_used].'
+        properties: 'Once between rests, as one action, turn skin to living stone: +1d6 soak against physical blows, stacking with armor, for 3 rounds (4 from level 5, 5 from level 9). In combat the player uses the Stone Mantle button and the engine applies it; do not output a tag for it. If the player calls on it some other way, output [status: player stone_mantle 3] and [elemental_ability_used].'
       },
       air: {
         name: 'Gale Flash',
@@ -161,7 +161,7 @@ const BASE_ADVENTURES_LIST = [
     artwork: ancientBanner,
     startingDay: 1,
     startingHour: 13.0, // 1:00 PM
-    startingPrompt: 'You stand in the quiet, dusty square of Ashveil Village in early afternoon. The looming grey stone walls of Ashveil Keep dominate the hill above, silhouetted against a pale sky. Shutters are drawn tight across most cottages, and villagers peer out from behind latched doors. Behind the shuttered window of a small provisions shop, you hear muffled weeping. Across the square, the slow, distracted rhythm of a hammer rings from an open forge. Beyond the last cottages, a muddy hill road winds upward toward a yew-screened graveyard and the keep above. Where do you go first?',
+    startingPrompt: 'You stand in the quiet, dusty square of Ashveil Village in early afternoon. The looming gray stone walls of Ashveil Keep dominate the hill above, silhouetted against a pale sky. Shutters are drawn tight across most cottages, and villagers peer out from behind latched doors. Behind the shuttered window of a small provisions shop, you hear muffled weeping. Across the square, the slow, distracted rhythm of a hammer rings from an open forge. Beyond the last cottages, a muddy hill road winds upward toward a yew-screened graveyard and the keep above. Where do you go first?',
     objectives: [
       'Investigate the trouble in Ashveil Village and learn who has gone missing.',
       'Find a way past the sealed gates or old graveyard passages into Ashveil Keep.',
@@ -190,9 +190,9 @@ const BASE_ADVENTURES_LIST = [
       {
         id: 'restore_aldric_honor',
         title: 'Restore Lord Aldric\'s Honor',
-        hint: 'Recover Aldric\'s signet ring or journal in the Lord\'s Study and honour his true oath at the Chapel altar.',
+        hint: 'Recover Aldric\'s signet ring or journal in the Lord\'s Study and honor his true oath at the Chapel altar.',
         rewardText: '+2 Morality & Aldric Voss lends his spectral shield in the finale.',
-        reward: { morality: 2, climaxNote: 'Lord Aldric Voss recognises his honoured oath and stands with you to shield the children against Malachar.' },
+        reward: { morality: 2, climaxNote: 'Lord Aldric Voss recognizes his honored oath and stands with you to shield the children against Malachar.' },
       },
       {
         id: 'soothe_trapped_children',
@@ -1265,7 +1265,7 @@ const BASE_ADVENTURES_LIST = [
     itemsDetail: [
       { name: 'Arena Champion Laurel', desc: 'A bronze-and-red laurel awarded before the crowd.', properties: 'Proof of legal arena victory. Grants social leverage in the city and +1 to Performance checks involving arena fame.' },
       { name: 'Gladiator Net', desc: 'A weighted fighting net used to entangle opponents on the sand.', properties: 'Thrown with the Thrown Weapons skill from the Throw panel: no damage, only a dodge avoids it, and a caught foe is entangled for 0-3 rounds, unable to attack. Picked up after the fight.' },
-      { name: "Durn's Arena Plate", desc: 'The champion\'s scarred black plate harness, fitted for a giant and refitted by the arena smiths for you.', properties: 'Heavy armour: absorbs 1d6 damage (+2 against blades, -2 against blunt blows), -2 to dodge, very heavy. Earned by defeating Durn Ashjaw or winning the championship ([objective_complete: defeat_durn_ashjaw]).' },
+      { name: "Durn's Arena Plate", desc: 'The champion\'s scarred black plate harness, fitted for a giant and refitted by the arena smiths for you.', properties: 'Heavy armor: absorbs 1d6 damage (+2 against blades, -2 against blunt blows), -2 to dodge, very heavy. Earned by defeating Durn Ashjaw or winning the championship ([objective_complete: defeat_durn_ashjaw]).' },
       { name: 'Ledger of Illegal Sales', desc: 'Varro\'s hidden record of unlawful enslavements, bribes, and noble buyers.', properties: 'Evidence item. Grants leverage with magistrates and can turn the crowd or city watch against Varro.' },
       { name: 'Underworks Key', desc: 'A rusted iron key stamped with a beast-gate number.', properties: 'Opens drain tunnels, beast pens, and one armory side door. Grants a major advantage to escape plans.' },
       { name: 'Champion Maul +2', desc: 'Durn Ashjaw\'s black iron maul, etched with victory marks and heavy enough to crater arena sand.', properties: 'Earth-aspected +2 Heavy Weapon. Deals 1d10+1 blunt damage and grants +2 to Two-Handed Weapons checks. Earth-affinity PCs knock targets prone on critical hits.' }
@@ -1280,7 +1280,7 @@ const BASE_ADVENTURES_LIST = [
     },
     rewards: {
       winFreedom: [
-        'Win the tournament and earn legal freedom: Champion Maul +2 or a chosen arena weapon +2, Durn\'s Arena Plate (heavy armour), moderate gold, arena fame, and morality gain if defeated foes were spared.',
+        'Win the tournament and earn legal freedom: Champion Maul +2 or a chosen arena weapon +2, Durn\'s Arena Plate (heavy armor), moderate gold, arena fame, and morality gain if defeated foes were spared.',
         'Gain 1 skill point for a skill used during the adventure; gain a second restricted point in Two-Handed Weapons, One-Handed Weapons, Blocking, Brawling, or Performance for an exceptional final match.'
       ],
       revolt: [

@@ -7,8 +7,8 @@ import { escapeDeep, escapeHtml } from './html';
 import { packSheet, qrImage } from './sheetScan';
 
 export const ELEMENTAL_ABILITIES = {
-  fire: { name: 'Cinderbreath', icon: '🔥', effect: 'Cone of flame: cannot be dodged, only a shield blocks it. 2d6 fire (3d6 from level 5, 4d6 from level 9) past half the armour, and the foe Burns for 2 rounds (1d4 each)' },
-  earth: { name: 'Stone Mantle', icon: '⛰️', effect: 'Skin of living stone: +1d6 soak against physical blows, on top of armour, for 3 rounds (4 from level 5, 5 from level 9)' },
+  fire: { name: 'Cinderbreath', icon: '🔥', effect: 'Cone of flame: cannot be dodged, only a shield blocks it. 2d6 fire (3d6 from level 5, 4d6 from level 9) past half the armor, and the foe Burns for 2 rounds (1d4 each)' },
+  earth: { name: 'Stone Mantle', icon: '⛰️', effect: 'Skin of living stone: +1d6 soak against physical blows, on top of armor, for 3 rounds (4 from level 5, 5 from level 9)' },
   air: { name: 'Gale Flash', icon: '🌪️', effect: 'Blinding spiral of wind/dust (a foe is Blinded for 2 rounds: -3 to attack, -2 to defend)' },
   water: { name: 'Tide Mend', icon: '🌊', effect: 'Heals 1d6+2 HP (2d6+2 from level 5, 3d6+2 from level 9), eases bleeding by 2 tiers, washes out burning and poison. Usable in or out of combat' },
   aether: { name: 'Threadstep', icon: '✨', effect: 'Teleport 15 yds along aether thread, escape restraint, or save roll' }

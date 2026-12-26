@@ -205,7 +205,7 @@ function reportSave(slot, message) {
 
 // Closing the tab mid-upload can leave the server holding this device's save
 // without this device knowing. Each upload therefore carries a random id, kept
-// here until the server confirms it, so the device can recognise its own save
+// here until the server confirms it, so the device can recognize its own save
 // instead of treating it as someone else's progress.
 const uploadsKey = slot => `slot_${slot}_unconfirmed_uploads`;
 async function adoptOwnUpload(slot) {
@@ -250,7 +250,7 @@ export async function pushSlot(slotIndex, mayRetry = true) {
     });
     if (res.ok) {
       // Record the server's timestamp for this upload, so the next sign-in
-      // recognises the cloud copy as the one this device sent and doesn't ask.
+      // recognizes the cloud copy as the one this device sent and doesn't ask.
       const d = await res.json().catch(() => ({}));
       if (storage.get(SAVE_OWNER_KEY)!==ownerId) return false;
       if (!Number.isSafeInteger(d.updatedAt)) throw new Error('Missing save revision');

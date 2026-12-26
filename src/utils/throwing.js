@@ -6,7 +6,7 @@
 // - Nothing thrown affects an incorporeal foe except holy water, which also
 //   weakens it (steel can harm it afterwards).
 // - Holy water deals its dice only to undead, demons and spirits; 1 otherwise.
-// - Acid and holy water ignore armour; other throws are soaked as usual.
+// - Acid and holy water ignore armor; other throws are soaked as usual.
 // - A shield that wins the defence still lets part through (same rule as
 //   arrows); a net cannot be blocked, only dodged.
 
@@ -68,7 +68,7 @@ export function resolveThrow({ profile, enemy, hit, blocked = false, blockDie = 
   const weakens = Boolean(profile.holy && hit && enemy?.mundaneImmunity && !enemy?.weakened);
   const note = [
     profile.holy && !unholy ? 'Holy water only stings the living: 1 damage' : '',
-    profile.ignoresArmor && !profile.holy ? 'Acid ignores armour' : '',
+    profile.ignoresArmor && !profile.holy ? 'Acid ignores armor' : '',
     weakens ? `The holy water burns ${enemy.name}: it is weakened, and steel can now harm it` : '',
     blocked ? `Caught on the shield (1d${blockDie}: ${shield})` : '',
   ].filter(Boolean).join('. ');

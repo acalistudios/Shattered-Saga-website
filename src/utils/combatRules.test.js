@@ -14,7 +14,7 @@ const hero = (over = {}) => ({
   ...over,
 });
 
-describe('armour pieces', () => {
+describe('armor pieces', () => {
   it('counts metal and leather pieces in the helm/legs/feet/hands slots only', () => {
     expect(getArmorPieceType('Iron Plate Helm')).toBe('metal');
     expect(getArmorPieceType('Leather Boots')).toBe('leather');
@@ -25,12 +25,12 @@ describe('armour pieces', () => {
     expect(getArmorPieces({ head: 'Leather Helmet', legs: 'Leather Pants', feet: 'Leather Boots', hands: 'Leather Gloves' }))
       .toMatchObject({ soak: 1, dodgePenalty: 0 });
     expect(getArmorPieces({ head: 'Iron Plate Helm' })).toMatchObject({ soak: 0, dodgePenalty: 0 });
-    expect(describeGear('Plate Greaves')).toContain('Metal armour piece');
+    expect(describeGear('Plate Greaves')).toContain('Metal armor piece');
   });
 });
 
 describe('mundane immunity', () => {
-  it('reads immune and resistant foes from their armour text', () => {
+  it('reads immune and resistant foes from their armor text', () => {
     expect(mundaneImmunityFromArmor('Incorporeal shadow; ignores mundane physical damage until weakened by the seal')).toBe('immune');
     expect(mundaneImmunityFromArmor('Projection; immune to physical damage.')).toBe('immune');
     expect(mundaneImmunityFromArmor('Incorporeal frostfire armor; mundane attacks are reduced unless braziers are lit')).toBe('resistant');
@@ -76,7 +76,7 @@ describe('weapon traits', () => {
     expect(getParryDie('Halberd')).toBe(6);
   });
 
-  it('applies crushing only against armoured foes, and pierce always', () => {
+  it('applies crushing only against armored foes, and pierce always', () => {
     expect(traitDamageMods(getWeaponType('Mace'), '1d3')).toEqual({ damage: 0, pierce: 0 });
     expect(traitDamageMods(getWeaponType('Mace'), '1d4')).toEqual({ damage: 2, pierce: 0 });
     expect(traitDamageMods(getWeaponType('Crossbow'), '1d3')).toEqual({ damage: 0, pierce: 2 });
@@ -110,7 +110,7 @@ describe('combat stats panel numbers', () => {
     const { createElement } = await import('react');
     const { default: CombatStatsPanel } = await import('../components/CombatStatsPanel.jsx');
     const html = renderToStaticMarkup(createElement(CombatStatsPanel, { character: hero({ daysWithoutFood: 1 }) }));
-    for (const text of ['Combat Stats', 'Shield fighter', 'Attacks per action', 'Steel Sword', 'to hit', 'Armour soak', 'Dodge', 'Block', 'Resist (Willpower)', 'Penalties now: hunger -1']) {
+    for (const text of ['Combat Stats', 'Shield fighter', 'Attacks per action', 'Steel Sword', 'to hit', 'Armor soak', 'Dodge', 'Block', 'Resist (Willpower)', 'Penalties now: hunger -1']) {
       expect(html).toContain(text);
     }
   });

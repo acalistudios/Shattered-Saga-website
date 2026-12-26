@@ -150,7 +150,7 @@ export function itemValuation(adventureId, itemName) {
 }
 
 /**
- * Whether a merchant buys this category. Jewellers and relic dealers also buy
+ * Whether a merchant buys this category. Jewelers and relic dealers also buy
  * "treasure" (mirrors, seal tiles, sealed letters...), which no merchant
  * listed on its own (Hans, 2026-11-12).
  */

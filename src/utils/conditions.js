@@ -16,7 +16,7 @@ export const CONDITIONS = {
   blinded: { label: 'Blinded', icon: '🙈', attack: -3, defence: -2, resist: 0, desc: '-3 to attacks, -2 to dodges and blocks.' },
   prone: { label: 'Prone', icon: '⬇️', attack: -1, defence: -2, resist: 0, desc: '-1 to attacks, -2 to dodges and blocks.' },
   frightened: { label: 'Frightened', icon: '😱', attack: -2, defence: 0, resist: -2, desc: '-2 to attacks and Resist.' },
-  burning: { label: 'Burning', icon: '🔥', attack: 0, defence: 0, resist: 0, burn: '1d4', desc: 'Takes 1d4 fire damage each round; armour does not help.' },
+  burning: { label: 'Burning', icon: '🔥', attack: 0, defence: 0, resist: 0, burn: '1d4', desc: 'Takes 1d4 fire damage each round; armor does not help.' },
   stone_mantle: { label: 'Stone Mantle', icon: '⛰️', attack: 0, defence: 0, resist: 0, soak: '1d6', playerOnly: true, desc: '+1d6 soak against physical blows (not curses or terror).' },
   off_balance: { label: 'Off Balance', icon: '🌀', attack: 0, defence: -2, resist: 0, desc: '-2 to dodges and blocks (after a fumbled attack).' },
   choking: { label: 'Choking Smoke', icon: '💨', attack: -3, defence: 0, resist: 0, desc: '-3 to attacks (acrid smoke stings the eyes and throat).' },
@@ -162,7 +162,7 @@ export function fireAffinityOf(enemy) {
  * so it always hits. Only a shield can stop it. When the foe's block wins,
  * the shield takes the brunt (its block die comes off the damage) and the
  * foe is not set alight. Otherwise it takes the full fire dice and Burns.
- * Fire slips past armour either way: only half the foe's soak counts.
+ * Fire slips past armor either way: only half the foe's soak counts.
  * `shieldBlock` is the rolled shield die when the block succeeded, else 0.
  */
 export function resolveCinderbreath({ level, enemy, blocked = false, shieldBlock = 0, roll = rollDiceExpression }) {

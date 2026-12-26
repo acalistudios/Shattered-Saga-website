@@ -123,6 +123,10 @@ export const settledNote = (wager, verdict) => ({
   returned: `[Bet Returned: nobody won, so your ${formatCoin(wager.stakeCp)} comes back.]`,
 }[verdict]);
 
+const NO_BETS = '[Engine: no more bets for coin in this adventure. If the player offers one, have it politely turned down, and charge nothing.]';
+/** Patrols and arena bouts have their own purse, so nobody there takes a side bet. */
+export const noBetsReminder = (history) => (offeredBet(history) ? NO_BETS.replace('no more bets for coin in this adventure', 'no side bets for coin here') : '');
+
 /** What the GM is told about betting this turn; sent, never stored or shown. */
 export function wagerReminder(character, adventureId, history) {
   if (!adventureId) return '';
@@ -132,7 +136,7 @@ export function wagerReminder(character, adventureId, history) {
   }
   if (!offeredBet(history)) return '';
   if (wager || (character?.completed_adventures || []).includes(adventureId)) {
-    return '[Engine: no more bets for coin in this adventure. If the player offers one, have it politely turned down, and charge nothing.]';
+    return NO_BETS;
   }
   return `[Engine: if the player is offering a bet for coin and someone accepts it now, include [wager: N gp | what it is on]. The house limit is ${formatCoin(wagerLimitCp(character?.stats?.level))}. Never use [currency] or [remove_gold] for a bet, and never decide or announce who wins it: the engine does.]`;
 }

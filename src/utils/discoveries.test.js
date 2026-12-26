@@ -140,7 +140,7 @@ describe('the other loans', () => {
 });
 
 describe('treasure', () => {
-  it('jewellers and relic dealers buy treasure; others still do not', () => {
+  it('jewelers and relic dealers buy treasure; others still do not', () => {
     const all = Object.keys({ ashveil_keep: 1, saltblood_mines: 1, iron_colosseum: 1 }).flatMap(getAdventureMerchants);
     const relicBuyer = all.find((m) => m.buys.includes('relics'));
     const provisioner = getAdventureMerchants(ADV).find((m) => m.name === 'Martha Greaves');

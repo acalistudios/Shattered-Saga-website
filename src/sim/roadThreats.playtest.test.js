@@ -31,8 +31,8 @@ const TYPICAL = [
   ['Short Bow', 'Leather', 'dodge-trained'],
   ['Spear + Iron Shield', 'Chainmail + helm & gauntlets', 'block-trained'],
 ];
-// A deliberately poor fit: no armour, no shield.
-const POOR = ['Sword alone', 'No armour', 'dodge-trained'];
+// A deliberately poor fit: no armor, no shield.
+const POOR = ['Sword alone', 'No armor', 'dodge-trained'];
 
 describe.skipIf(!RUN)('road threat scaling', () => {
   it('keeps road threats wearing but winnable at every level', () => {

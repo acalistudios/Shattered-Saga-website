@@ -72,7 +72,7 @@ export default function DowntimeMarketModal({
   const loadPct = Math.round(Math.max(load.weightRatio, load.volumeRatio));
   const relationships = character.localEconomy?.relationships || {};
   const currentRelation = selectedMerchant ? (relationships[selectedMerchant.name] || 0) : 0;
-  // Underworld mentors (Old Salk, Candle Nix, ...) favour outlaws: for them a
+  // Underworld mentors (Old Salk, Candle Nix, ...) favor outlaws: for them a
   // NEGATIVE reputation is good standing. The shop used the raw number, so a
   // character Old Salk would train at -15 was "Hostile" with a markup there,
   // and at -30 was banned from his shop. `standing` is reputation as THIS
@@ -334,6 +334,12 @@ export default function DowntimeMarketModal({
     }
   }
 
+  // The underworld counts trust downward, so say which way the number should go.
+  const standingText = (delta) => {
+    const shown = isUnderworldMerchant ? -delta : delta;
+    return `Standing ${shown > 0 ? '+' : ''}${shown}${isUnderworldMerchant ? ' (in the underworld, lower is more trusted)' : ''}.`;
+  };
+
   // Interactions change STANDING with this merchant. For underworld merchants
   // that means moving reputation the other way: a gift or good chat pushes it
   // negative (deeper in their circle), and being caught stealing pushes it
@@ -354,10 +360,10 @@ export default function DowntimeMarketModal({
     
     if (totalRoll >= 12) {
       adjustStanding(2);
-      setInteractMessage(`Success! You engage in pleasant conversation and compliment their wares. (Roll: ${totalRoll} vs 12). Standing +2.${isTrustGiftTrainer(selectedMerchant.name) ? ` You learn something: ${giftHint(selectedMerchant.name)}` : ''}`);
+      setInteractMessage(`Success! You engage in pleasant conversation and compliment their wares. (Roll: ${totalRoll} vs 12). ${standingText(2)}${isTrustGiftTrainer(selectedMerchant.name) ? ` You learn something: ${giftHint(selectedMerchant.name)}` : ''}`);
     } else {
       adjustStanding(-1);
-      setInteractMessage(`Oops! You accidentally say something awkward and annoy them. (Roll: ${totalRoll} vs 12). Standing -1.`);
+      setInteractMessage(`Oops! You accidentally say something awkward and annoy them. (Roll: ${totalRoll} vs 12). ${standingText(-1)}`);
     }
   };
 
@@ -395,8 +401,8 @@ export default function DowntimeMarketModal({
     adjustStanding(points);
 
     setInteractMessage(loved
-      ? `${selectedMerchant.name} goes quiet, then holds the ${giftItemName} close. You have earned real trust. Standing +${points}.`
-      : `You gift a ${giftItemName} to ${selectedMerchant.name}. They accept it warmly! Standing +${points}.`);
+      ? `${selectedMerchant.name} goes quiet, then holds the ${giftItemName} close. You have earned real trust. ${standingText(points)}`
+      : `You gift a ${giftItemName} to ${selectedMerchant.name}. They accept it warmly! ${standingText(points)}`);
     setGiftItemName('');
   };
 
@@ -1257,7 +1263,7 @@ export default function DowntimeMarketModal({
                         );
                       })()}
 
-                      {/* FORGE TAB: plate armour from Steel Plates / Iron Ingots (utils/forging.js) */}
+                      {/* FORGE TAB: plate armor from Steel Plates / Iron Ingots (utils/forging.js) */}
                       {activeTab === 'forge' && forgePlateArmorAt && (() => {
                         const metal = countPlateMetal(character.inventory);
                         const smithBlocker = forgeBlocker(character, { self: false });
@@ -1266,14 +1272,14 @@ export default function DowntimeMarketModal({
                           const err = forgePlateArmorAt(selectedMerchant.name, { self });
                           setInteractMessage(err || (self
                             ? `You spend ${PLATE_RECIPE.days} days at ${selectedMerchant.name}'s forge and finish a suit of Forged Plate Armor. It is in your pack.`
-                            : `${selectedMerchant.name} forges you a suit of plate armour over ${PLATE_RECIPE.days} days. Forged Plate Armor is in your pack.`));
+                            : `${selectedMerchant.name} forges you a suit of plate armor over ${PLATE_RECIPE.days} days. Forged Plate Armor is in your pack.`));
                         };
                         return (
                           <div className="flex flex-col gap-3">
                             <div className="p-4 rounded-lg bg-amber-955/10 border border-amber-500/20">
-                              <h4 className="text-3xs font-serif font-black text-amber-300">⚒️ Commission Plate Armour</h4>
+                              <h4 className="text-3xs font-serif font-black text-amber-300">⚒️ Commission Plate Armor</h4>
                               <p className="text-[10px] text-slate-400 mt-1 max-w-lg leading-relaxed">
-                                Bring {PLATE_RECIPE.pieces} Steel Plates or Iron Ingots in any mix. Plate armour is heavy armour: it absorbs 1d6 damage (+2 against blades, -2 against blunt blows), costs -2 to dodge, and weighs a lot. Steel Plates come from plate-armoured knights; travelling merchants sell Iron Ingots.
+                                Bring {PLATE_RECIPE.pieces} Steel Plates or Iron Ingots in any mix. Plate armor is heavy armor: it absorbs 1d6 damage (+2 against blades, -2 against blunt blows), costs -2 to dodge, and weighs a lot. Steel Plates come from plate-armored knights; traveling merchants sell Iron Ingots.
                               </p>
                               <p className="text-[10px] text-slate-300 mt-2">
                                 You carry <strong className="text-amber-300">{metal.plates}</strong> Steel Plate{metal.plates === 1 ? '' : 's'} and <strong className="text-amber-300">{metal.ingots}</strong> Iron Ingot{metal.ingots === 1 ? '' : 's'} ({metal.total}/{PLATE_RECIPE.pieces}).
@@ -1379,7 +1385,7 @@ export default function DowntimeMarketModal({
                                 <div>
                                   <span className="font-bold">Tutelage Locked:</span>{' '}
                                   {isEvil
-                                    ? `${selectedMerchant.name} refuses lawful characters and requires an Outlaw / Criminal Infamy of ≤ ${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}).`
+                                    ? `${selectedMerchant.name} only teaches those the underworld trusts, and there lower is better: standing must be ${reqRep} or below (yours is ${currentRelation > 0 ? '+' : ''}${currentRelation}). Lower it under Interact & Influence: the right keepsake counts most.`
                                     : `${selectedMerchant.name} only teaches trusted allies and requires a minimum standing of +${reqRep} (Your current standing: ${currentRelation >= 0 ? '+' : ''}${currentRelation}). Earn it under Interact & Influence: the right keepsake counts most.`}
                                 </div>
                               </div>

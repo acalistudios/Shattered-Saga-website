@@ -49,7 +49,7 @@ export default function CombatStatsPanel({ character }) {
           sub={`${SKILL_NAMES[a.skill] || a.skill} ${a.ranks}${mod(a.hitMod)} · avg damage ${a.damageAvg}${a.trait ? ` · ${a.trait}` : ''}`}
         />
       ))}
-      <Row label="Armour soak" value={`${s.soak.avg} avg`} sub={s.soak.text} />
+      <Row label="Armor soak" value={`${s.soak.avg} avg`} sub={s.soak.text} />
       <Row label="Dodge" value={`${s.dodge.avg} avg`} sub={`${s.dodge.note}${mod(s.dodge.mod)}`} />
       {s.block
         ? <Row label="Block" value={`${s.block.avg} avg`} sub={`${s.block.note}; ${s.block.soak}${mod(s.block.mod)}`} />
@@ -59,8 +59,8 @@ export default function CombatStatsPanel({ character }) {
         <p className="mt-1.5 text-[10px] text-rose-300/90">Penalties now: {s.penalties} (attacks, dodges and blocks)</p>
       )}
       <p className="mt-1.5 text-[10px] text-slate-500 leading-snug">
-        Averages of each roll. Your attack hits when it meets the enemy&apos;s defence; your defence works when it meets their attack.
-        A typical guard attacks around 9, a brute around 15. Each extra defence in a round is -2.
+        Averages of each roll. Your attack hits when it meets the enemy&apos;s defense; your defense works when it meets their attack.
+        A typical guard attacks around 9, a brute around 15. Each extra defense in a round is -2.
       </p>
     </section>
   );

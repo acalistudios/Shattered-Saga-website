@@ -719,7 +719,7 @@ export const ADVENTURE_ECONOMY_METADATA = {
         buys: ['lore', 'documents', 'relics', 'healing', 'jewelry'],
         buyRate: 0.5,
         negotiationMaxAdjustment: 0.25,
-        notes: 'Trades scrolls and old knowledge with those who honour the elven dead.',
+        notes: 'Trades scrolls and old knowledge with those who honor the elven dead.',
       },
     ],
   },
@@ -806,7 +806,7 @@ export const ADVENTURE_ECONOMY_METADATA = {
       {
         name: 'Shellwright Amarra',
         portrait: 'pearlgate_grotto/shellwright_amarra', // an elderly tide-folk woman: she/her
-        role: 'old tide-folk armourer',
+        role: 'old tide-folk armorer',
         location: 'Pearlgate Grotto',
         sells: [
           sell('Leather Armor', 300, 1),
@@ -818,7 +818,7 @@ export const ADVENTURE_ECONOMY_METADATA = {
         buys: ['armor', 'weapons', 'treasure', 'healing'],
         buyRate: 0.5,
         negotiationMaxAdjustment: 0.25,
-        notes: 'Makes shell-scale armour and harpoons. Buys pearls and anything from a wreck.',
+        notes: 'Makes shell-scale armor and harpoons. Buys pearls and anything from a wreck.',
       },
     ],
   },

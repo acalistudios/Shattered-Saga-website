@@ -43,17 +43,17 @@ export const ITEMS_DATABASE = {
   // Weapons with traits (Hans 2026-11-18; stats and traits in data/gearStats.js)
   'Short Bow': { weight: 2.0, volume: 2.5, slot: 'hand', subslot: 'large', properties: 'Quick: two shots per action' },
   'Longbow': { weight: 3.0, volume: 3.5, slot: 'hand', subslot: 'large', properties: 'Steady, powerful shots' },
-  'Crossbow': { weight: 6.0, volume: 4.0, slot: 'hand', subslot: 'large', properties: 'Hard-hitting, armour-piercing, slow to reload' },
+  'Crossbow': { weight: 6.0, volume: 4.0, slot: 'hand', subslot: 'large', properties: 'Hard-hitting, armor-piercing, slow to reload' },
   'Rapier': { weight: 2.5, volume: 2.0, slot: 'hand', subslot: 'medium', properties: 'Finesse blade' },
   'Spear': { weight: 4.0, volume: 4.0, slot: 'hand', subslot: 'large', properties: 'Reach' },
   'Throwing Knife': { weight: 0.5, volume: 0.3, slot: 'hand', subslot: 'small', properties: 'Made to throw' },
   'Throwing Axe': { weight: 1.5, volume: 1.0, slot: 'hand', subslot: 'medium', properties: 'Made to throw' },
   'Javelin': { weight: 2.0, volume: 3.0, slot: 'hand', subslot: 'medium', properties: 'Made to throw' },
-  // Heavy armour and its metal (Hans 2026-11-20; utils/forging.js).
-  'Steel Plate': { weight: 4.0, volume: 2.0, slot: null, subslot: null, properties: 'Armour plate stripped from a plate-armoured knight. A smith forges 4 Steel Plates or Iron Ingots into plate armour.' },
-  'Iron Ingot': { weight: 5.0, volume: 1.0, slot: null, subslot: null, properties: 'Smelted iron. A smith forges 4 Iron Ingots or Steel Plates into plate armour.' },
-  'Forged Plate Armor': { weight: 45.0, volume: 18.0, slot: 'body', properties: 'Heavy armour: absorbs 1d6 damage (+2 against blades, -2 against blunt blows), -2 to dodge, very heavy.' },
-  "Durn's Arena Plate": { weight: 45.0, volume: 18.0, slot: 'body', properties: 'Heavy armour from the arena champion: absorbs 1d6 damage (+2 against blades, -2 against blunt blows), -2 to dodge, very heavy.' },
+  // Heavy armor and its metal (Hans 2026-11-20; utils/forging.js).
+  'Steel Plate': { weight: 4.0, volume: 2.0, slot: null, subslot: null, properties: 'Armor plate stripped from a plate-armored knight. A smith forges 4 Steel Plates or Iron Ingots into plate armor.' },
+  'Iron Ingot': { weight: 5.0, volume: 1.0, slot: null, subslot: null, properties: 'Smelted iron. A smith forges 4 Iron Ingots or Steel Plates into plate armor.' },
+  'Forged Plate Armor': { weight: 45.0, volume: 18.0, slot: 'body', properties: 'Heavy armor: absorbs 1d6 damage (+2 against blades, -2 against blunt blows), -2 to dodge, very heavy.' },
+  "Durn's Arena Plate": { weight: 45.0, volume: 18.0, slot: 'body', properties: 'Heavy armor from the arena champion: absorbs 1d6 damage (+2 against blades, -2 against blunt blows), -2 to dodge, very heavy.' },
   'Darts': { weight: 0.5, volume: 0.3, slot: null, subslot: null, properties: 'Thrown two at a time, 1d3 each' },
   'Rocks': { weight: 3.0, volume: 1.5, slot: null, subslot: null, properties: 'Thrown: 1d2, -1 to hit' },
   'Flail': { weight: 5.0, volume: 3.0, slot: 'hand', subslot: 'medium', properties: 'Wraps around shields' },
@@ -109,7 +109,7 @@ export const ITEMS_DATABASE = {
   'Holy Water': { weight: 1.0, volume: 1.0, desc: 'Consecrated vial. Throw in combat for 2d6 radiant damage against unholy foes and to weaken incorporeal spirits.' },
   'Water-Breathing Elixir': { weight: 0.5, volume: 0.5, desc: 'Alchemical draught granting safe underwater breathing for one scene. Consumed on use.' },
   'Freezing Venom Vial': { weight: 0.5, volume: 0.5, desc: 'Coat a weapon before striking to add frost-venom damage on your next hit. Consumed on use.' },
-  'Alchemical Acid Flask': { weight: 1.0, volume: 1.0, desc: 'Throw in combat for 2d4 corrosive damage that ignores armour.' },
+  'Alchemical Acid Flask': { weight: 1.0, volume: 1.0, desc: 'Throw in combat for 2d4 corrosive damage that ignores armor.' },
   'Chronicle Hourglass': { weight: 1.0, volume: 1.0, desc: 'A magical hourglass that allows you to replay a completed quest. Consumed on use.' },
   'Pearl Memory Scale': { weight: 0.5, volume: 0.5, properties: 'Once per rest, immediately reroll a failed Lore, Insight, Perception, Negotiation, or Deception check with a +2 bonus. Cost: -1 to that skill until rest (waived for Aether affinity).' },
   'Masterwork Tool Kit +2': { weight: 5.0, volume: 4.0, slot: 'backpack', properties: '+2 Crafting and +2 Smithing checks when equipped or unpacked. Air affinity completes one field repair in half time once per rest.' },
@@ -121,7 +121,7 @@ export const ITEMS_DATABASE = {
   'Consecrated Healing Draught': { weight: 0.5, volume: 0.5, properties: "One-use miracle draught: Cleanses poison, disease, all bleeding tiers, and restores 6 HP. Confers Sister Maren's Benediction: +1 to social checks with local NPCs." },
 
   // Road-patrol & encounter loot (catalogued for inspection, equipping, and trade)
-  'Bandit Iron Cleaver': { weight: 3.0, volume: 1.5, slot: 'hand', subslot: 'medium', desc: 'A heavy notched iron cleaver favoured by highwaymen.' },
+  'Bandit Iron Cleaver': { weight: 3.0, volume: 1.5, slot: 'hand', subslot: 'medium', desc: 'A heavy notched iron cleaver favored by highwaymen.' },
   'Brigand Hunting Sling': { weight: 0.4, volume: 0.3, slot: 'hand', subslot: 'small', desc: 'A braided leather hunting sling used to hurl stones from cover.' },
   'Goblin Sling': { weight: 0.3, volume: 0.2, slot: 'hand', subslot: 'small', desc: 'A scrap-leather goblin sling, rough but quick to loose.' },
   'Heavy Arena Spatha': { weight: 3.5, volume: 2.0, slot: 'hand', subslot: 'medium', desc: 'A broad-bladed pit-fighter sword built for punishing slashes.' },
@@ -136,7 +136,7 @@ export const ITEMS_DATABASE = {
   'Consecrated Linen Wrap': { weight: 0.4, volume: 0.4, desc: 'Blessed temple linen used to bind grievous wounds and ward off infection.' },
   'Astral Shard': { weight: 0.3, volume: 0.2, desc: 'A starlight-flecked planar crystal sought by scholars and artificers.' },
   'Astral Focusing Prism': { weight: 0.6, volume: 0.5, desc: 'A faceted crystal lens that channels ambient aether; fetches a high price from mages.' },
-  'Lucky Pebble': { weight: 0.1, volume: 0.1, desc: 'A smooth river stone worn glossy by anxious thumbs; travellers swear it brings good fortune.' },
+  'Lucky Pebble': { weight: 0.1, volume: 0.1, desc: 'A smooth river stone worn glossy by anxious thumbs; travelers swear it brings good fortune.' },
   'Common Scroll': { weight: 0.2, volume: 0.2, desc: 'Rolled parchment holding readable lore, a regional chart, or a minor ritual reference.' },
   'Rare Scroll': { weight: 0.2, volume: 0.2, desc: 'Illuminated vellum inscribed with a coveted spell formula, forgotten secret, or historical record.' }
 };

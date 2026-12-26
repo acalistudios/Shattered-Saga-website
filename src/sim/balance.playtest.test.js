@@ -16,15 +16,15 @@ import { ADVENTURES_LIST } from '../data/adventures';
 import { getWeaponType, MATCHUP, SHIELD_TYPES, DUAL_WIELD } from '../data/gearStats';
 import { PATROL_FOES } from '../utils/patrolEngine';
 import { ARENA_BRACKETS } from '../utils/arenaEngine';
-import { DEFAULT_CFG, WEAPONS, ARMOUR, FOCUS, enemyFrom, makeBuild, playerAt, winRate as simWinRate } from './simCore';
+import { DEFAULT_CFG, WEAPONS, ARMOR, FOCUS, enemyFrom, makeBuild, playerAt, winRate as simWinRate } from './simCore';
 
 const RUN = !!process.env.BALANCE;
 const N = Number(process.env.BALANCE_N || 400);
 // Tuning knobs for trying rule changes before they go in the game:
-//   minHit:      least damage an enemy hit does after your armour (game: 1)
-//   chainDodge:  dodge penalty of medium armour (game: -1)
-//   pieceDiv:    armour-piece points per +1 soak (game: 4)
-//   lightDodge:  dodge bonus with light or no body armour (game: 0)
+//   minHit:      least damage an enemy hit does after your armor (game: 1)
+//   chainDodge:  dodge penalty of medium armor (game: -1)
+//   pieceDiv:    armor-piece points per +1 soak (game: 4)
+//   lightDodge:  dodge bonus with light or no body armor (game: 0)
 //   metalPts / leatherPts: points per piece (game: 2 / 1)
 //   metalBlock:  block penalty per two metal pieces (game: 0.5, i.e. -1 for 4)
 //   matchup / shields / dual: overrides for the gearStats tables
@@ -52,7 +52,7 @@ describe.skipIf(!RUN)('balance playtest', () => {
     ].filter(Boolean);
     const builds = [];
     const player = playerAt(1);
-    for (const w of Object.keys(WEAPONS)) for (const a of Object.keys(ARMOUR)) for (const f of FOCUS) {
+    for (const w of Object.keys(WEAPONS)) for (const a of Object.keys(ARMOR)) for (const f of FOCUS) {
       if (getWeaponType(WEAPONS[w].hand_right)?.ranged && f === 'block-trained') continue;
       builds.push(makeBuild(w, a, f, player, CFG));
     }
@@ -72,7 +72,7 @@ describe.skipIf(!RUN)('balance playtest', () => {
     const lines = [
       `# Balance playtest`, '',
       `${enemies.length} hostile NPCs from the adventures (puzzle-immune bosses excluded), ${builds.length} builds, ${N} fights per build per enemy.`,
-      `Player: Coordination/Power/Vigor 3, weapon skill 2, 4 defence ranks (dodge-trained 3/1 or block-trained 1/3), 16 HP.`, '',
+      `Player: Coordination/Power/Vigor 3, weapon skill 2, 4 defense ranks (dodge-trained 3/1 or block-trained 1/3), 16 HP.`, '',
       '| Build | Avg win | Worst | Near-best vs | Cost | Weight | Load penalty |',
       '|---|---|---|---|---|---|---|',
       ...rows.map((r) => `| ${r.b.name} | ${pct(r.avg)} | ${pct(r.worst)} | ${r.nearBest}/${enemies.length} | ${(r.b.cost / 100).toFixed(1)} gp | ${r.b.weight}/${r.b.maxWeight} lb | ${r.b.load} |`),
@@ -83,7 +83,7 @@ describe.skipIf(!RUN)('balance playtest', () => {
         return `| ${e.name} | ${e.style} | ${e.hp} | ${e.damage} | ${sorted[0].b.name} | ${pct(sorted[0].res[i].win)} | ${sorted.at(-1).b.name} | ${pct(sorted.at(-1).res[i].win)} |`;
       }),
     ];
-    // Summaries: the best each weapon style and each armour can do, and how
+    // Summaries: the best each weapon style and each armor can do, and how
     // many different styles sit near the top (more = more viable choices).
     const bestBy = (key) => {
       const m = {};
@@ -92,7 +92,7 @@ describe.skipIf(!RUN)('balance playtest', () => {
     };
     const top = rows[0].avg;
     const viable = rows.filter((r) => r.avg >= top - 0.05);
-    // The level 2+ road threats (multi-attack mobs): which armour does best there?
+    // The level 2+ road threats (multi-attack mobs): which armor does best there?
     const roadIdx = enemies.map((e, i) => (e.roadThreat ? i : -1)).filter((i) => i >= 0);
     const roadAvg = (r) => roadIdx.reduce((t, i) => t + r.res[i].win, 0) / (roadIdx.length || 1);
     const roadByArmour = {};
@@ -102,10 +102,10 @@ describe.skipIf(!RUN)('balance playtest', () => {
     const summary = [
       `CFG ${JSON.stringify(CFG)}  enemies ${enemies.length}  N ${N}`,
       'Best by weapon: ' + bestBy('wName').map(([k, r]) => `${k} ${pct(r.avg)} (${r.b.aName}, ${r.b.fName})`).join(' | '),
-      'Best by armour: ' + bestBy('aName').map(([k, r]) => `${k} ${pct(r.avg)}`).join(' | '),
-      `Within 5 pts of top (${pct(top)}): ${viable.length} builds, weapons: ${[...new Set(viable.map((r) => r.b.wName))].join(', ')}; armour: ${[...new Set(viable.map((r) => r.b.aName))].join(', ')}`,
+      'Best by armor: ' + bestBy('aName').map(([k, r]) => `${k} ${pct(r.avg)}`).join(' | '),
+      `Within 5 pts of top (${pct(top)}): ${viable.length} builds, weapons: ${[...new Set(viable.map((r) => r.b.wName))].join(', ')}; armor: ${[...new Set(viable.map((r) => r.b.aName))].join(', ')}`,
       'Top 6: ' + rows.slice(0, 6).map((r) => `${r.b.name} ${pct(r.avg)}`).join(' | '),
-      `Road threats (${roadIdx.length}) best by armour: ` + Object.entries(roadByArmour).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pct(v)}`).join(' | '),
+      `Road threats (${roadIdx.length}) best by armor: ` + Object.entries(roadByArmour).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pct(v)}`).join(' | '),
       'Road threats best by weapon: ' + Object.entries(roadByWeapon).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${pct(v)}`).join(' | '),
     ];
     lines.splice(4, 0, ...summary.map((l) => `- ${l}`), '');

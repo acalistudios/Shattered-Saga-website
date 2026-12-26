@@ -11,14 +11,14 @@ import { conditionMods, conditionText } from './conditions';
 
 /**
  * An attack the GM marks "vs Will" (curse, terror, mind control) is resisted
- * with Willpower; dodging, blocking and armour don't apply.
+ * with Willpower; dodging, blocking and armor don't apply.
  */
 export function isMentalAttack(attack) {
   return /will|mind|mental|ward|resolve|spirit|soul|fear|terror/i.test(attack?.vsSkill || '');
 }
 
 /**
- * How much of a weapon's damage reaches an enemy whose armour text says it is
+ * How much of a weapon's damage reaches an enemy whose armor text says it is
  * incorporeal or immune to mundane harm (Malachar, ghosts, projections).
  * Magic weapons (+N or reward weapons), spells and divine power hurt it
  * normally, as does anything once the GM emits [enemy_weakened].
@@ -31,7 +31,7 @@ export function mundaneDamageFactor(enemy, { magical = false } = {}) {
   return { factor: 0, note: `Mundane steel passes through ${enemy.name}: no damage until it is weakened (holy water, rites, the story's key)` };
 }
 
-/** Read the immunity from an NPC's armour text. */
+/** Read the immunity from an NPC's armor text. */
 export function mundaneImmunityFromArmor(armorText) {
   const t = String(armorText || '').toLowerCase();
   if (!t) return null;

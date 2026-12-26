@@ -5,7 +5,7 @@
 import { fireAffinityOf } from './conditions';
 import { rollDiceExpression } from './dice';
 
-/** Weapon coatings: the next HITS melee hits each deal the extra die, past armour. */
+/** Weapon coatings: the next HITS melee hits each deal the extra die, past armor. */
 export const COATINGS = {
   freezingVenom: { label: 'Freezing Venom', match: /freezing venom vial/i, die: '1d4', hits: 3, damageType: 'cold', appliesCondition: 'off_balance' },
   queenVenom: { label: 'Queen Venom', match: /queen venom vial/i, die: '1d4', hits: 3, damageType: 'poison', appliesCondition: 'frightened' },
@@ -73,7 +73,7 @@ export function describeItemUse(itemName) {
   const coating = getCoating(itemName);
   if (coating) {
     const immune = coating.id === 'venom' ? ' No effect on the undead, constructs or spirits.' : ' No effect on creatures of fire.';
-    return `Use: coat the melee weapon in your hand. Your next ${coating.hits} melee hits each deal +${coating.die} ${coating.damageType} damage that armour does not stop.${immune}`;
+    return `Use: coat the melee weapon in your hand. Your next ${coating.hits} melee hits each deal +${coating.die} ${coating.damageType} damage that armor does not stop.${immune}`;
   }
   const scroll = getScroll(itemName);
   if (scroll) return `Use: study it for +${scroll.bonus} on your next Lore, Languages or Arcane check. Used up.`;
@@ -85,9 +85,9 @@ export function describeItemUse(itemName) {
   if (/poultice/.test(n)) return HEALING_TEXT.poultice;
   if (/healing herb/.test(n)) return HEALING_TEXT.herbs;
   if (/^crafting tools\b/.test(n)) return 'Carried: +1 to Crafting checks.';
-  if (/^smithing tools\b/.test(n)) return 'Carried: +1 to Smithing checks; with Smithing 3, lets you forge plate armour yourself at a smith\'s forge.';
+  if (/^smithing tools\b/.test(n)) return 'Carried: +1 to Smithing checks; with Smithing 3, lets you forge plate armor yourself at a smith\'s forge.';
   if (/fine clothing|silk robes/.test(n)) return 'Carried: +1 to Negotiation, Deception and Performance checks.';
   if (/fire-resistant cloak/.test(n)) return 'Worn or carried: takes 2 off any fire damage.';
-  if (/^(steel plate|iron ingot)s?\b/.test(n)) return 'Metal for plate armour: a smith (Forge tab) turns 4 Steel Plates or Iron Ingots into Forged Plate Armor.';
+  if (/^(steel plate|iron ingot)s?\b/.test(n)) return 'Metal for plate armor: a smith (Forge tab) turns 4 Steel Plates or Iron Ingots into Forged Plate Armor.';
   return '';
 }

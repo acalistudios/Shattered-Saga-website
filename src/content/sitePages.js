@@ -131,7 +131,7 @@ export function homeContent() {
 <li>${advs.length} adventures across four regions, from the haunted keep of Ashveil to the floating isles of the Astral Reach.</li>
 <li>Peoples with their own homes and grudges: goblin clans, dwarf forge holds, elves and their restless dead, tide-folk and sky-folk.</li>
 <li>Real consequences: companions who remember you, merchants who raise or lower prices, peoples who welcome or hunt you depending on what you did.</li>
-<li>A full game manual covering combat, magic, armour, death and resurrection.</li>
+<li>A full game manual covering combat, magic, armor, death and resurrection.</li>
 </ul>
 <p><a href="/adventures/" style="color:#f59e0b">Browse the adventures</a> · <a href="/world/" style="color:#f59e0b">Explore the world</a> · <a href="/peoples/" style="color:#f59e0b">Meet the peoples</a> · <a href="/companions/" style="color:#f59e0b">Companions</a> · <a href="/rules/" style="color:#f59e0b">Read the game manual</a> · <a href="/about/" style="color:#f59e0b">About</a> · <a href="/contact/" style="color:#f59e0b">Contact</a></p>
 </div>`;
@@ -222,7 +222,7 @@ export function rulesPage(rulesMarkdown) {
   const body = markdownToHtml(String(rulesMarkdown)
     .replace(/^> Generated from.*$/m, '')
     .replace(/^# .*$/m, '# The Shattered Saga game manual'));
-  return { path: '/rules/', title: 'Game manual — Shattered Saga', description: 'The complete rules of Shattered Saga: checks, combat, magic, armour, gear, companions, death and resurrection.', body };
+  return { path: '/rules/', title: 'Game manual — Shattered Saga', description: 'The complete rules of Shattered Saga: checks, combat, magic, armor, gear, companions, death and resurrection.', body };
 }
 
 /** Custom 404 page: having dist/404.html disables Cloudflare Pages SPA fallback

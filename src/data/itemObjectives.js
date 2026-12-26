@@ -20,7 +20,7 @@ export const ITEM_NOTES = {
   'Raw Redvein Ore': 'Can drive out possessing spirits during a ritual, but carrying it brings nightmares.',
   "Bram's Notebook": "Lent by Old Bram. Explains Redvein and Flare, and how to destroy the Processing Hall without killing the prisoners. Give it back to Bram when you're done.",
   // Blackroot Hollow
-  'Spider-Silk Bundle': 'Fine crafting silk: sell it or use it for rope, nets or armour lining.',
+  'Spider-Silk Bundle': 'Fine crafting silk: sell it or use it for rope, nets or armor lining.',
   'Queen Venom Vial': "One dose of Mother Silken's venom for a blade.",
   'Blackroot Egg Sac': 'Living spider young: evidence, a bargaining chip, or a dangerous ingredient. Profiting from it is wrong.',
   "Hedda's Smoke Bombs": 'Three uses: keep spiders and swarms at bay.',
@@ -56,7 +56,7 @@ export const ITEM_NOTES = {
   'Blue Fever Poultices': 'Three uses: better recovery or calmer fever.',
   // The Drowned Market of Bellweather Quay
   'Pearl Memory Scale': 'Once per rest, retry a failed check of the mind, at a cost.',
-  'Drowned Coin': 'Pays one ghost toll, or honours the dead.',
+  'Drowned Coin': 'Pays one ghost toll, or honors the dead.',
   'Evacuation Bell Contract': 'Proof the council sold the warning bells: the key to breaking the curse and public justice.',
   'Blue-Lantern Charm': 'Once per adventure, helps with ghosts, tides and drowned places.',
   // The Clockwork Conservatory
@@ -76,7 +76,7 @@ export const ITEM_NOTES = {
   'Arena Champion Laurel': 'Proof of a legal arena victory: social standing in the city.',
   'Gladiator Net': 'Entangles a foe for a round.',
   'Ledger of Illegal Sales': "Varro's crimes in writing. Turn the magistrates, the watch or the crowd against him.",
-  'Underworks Key': 'Opens the drain tunnels, beast pens and an armoury door: your way out.',
+  'Underworks Key': 'Opens the drain tunnels, beast pens and an armory door: your way out.',
   'Champion Maul +2': "Durn Ashjaw's maul.",
   "Durn's Arena Plate": "Durn Ashjaw's plate harness, won from the champion.",
   // The Brass Plague of Tinkertown

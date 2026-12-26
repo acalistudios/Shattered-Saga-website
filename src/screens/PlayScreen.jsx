@@ -406,7 +406,7 @@ export default function PlayScreen({
   const handleSubmit = (e) => {
     e.preventDefault();
     // Strip engine control tags before anything else: the player's text goes to
-    // the model verbatim, and an echoed [add_gold: …] would be honoured.
+    // the model verbatim, and an echoed [add_gold: …] would be honored.
     const sanitizedInput = stripEngineTags(inputText);
     if (!sanitizedInput || isLoading) return;
 
@@ -2329,7 +2329,7 @@ export default function PlayScreen({
                       type="button"
                       onClick={() => onResolveEnemyAttack('ward', 0)}
                       disabled={isLoading}
-                      title="Mental or magical attack: armour, dodging and shields don't help. Rolls Willpower + Empathy + Divine Communion or Arcane Drawing (whichever is higher)."
+                      title="Mental or magical attack: armor, dodging and shields don't help. Rolls Willpower + Empathy + Divine Communion or Arcane Drawing (whichever is higher)."
                       className="flex-1 py-2 rounded bg-slate-900 hover:bg-slate-800 border border-violet-800/60 hover:border-violet-400/60 text-violet-200 hover:text-violet-300 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <span>Resist (Willpower)</span>
@@ -2832,8 +2832,8 @@ export default function PlayScreen({
                   onClick={() => onToggleBendLuck()}
                   disabled={isLoading || !canArm}
                   title={armed
-                    ? 'Armed: your next skill check, attack or defence is rolled twice and the better kept. Press again to cancel.'
-                    : `Roll your next skill check, attack or defence twice${bonus ? ` (the second at +${bonus})` : ''} and keep the better. While dying, it holds the death countdown for one action instead.`}
+                    ? 'Armed: your next skill check, attack or defense is rolled twice and the better kept. Press again to cancel.'
+                    : `Roll your next skill check, attack or defense twice${bonus ? ` (the second at +${bonus})` : ''} and keep the better. While dying, it holds the death countdown for one action instead.`}
                   className={`flex items-center gap-1 px-2 py-1 rounded border text-2xs font-extrabold transition-all ${
                     armed
                       ? 'bg-emerald-900/50 border-emerald-500/60 text-emerald-300 animate-pulse cursor-pointer'
@@ -3032,7 +3032,7 @@ export default function PlayScreen({
                     const level = character.stats?.level || 1;
                     const powers = {
                       fire: { id: 'cinderbreath', label: '🔥 Cinderbreath', note: `${cinderbreathDice(level)} fire, can't be dodged, sets the foe Burning`, title: 'Cannot be dodged; only a shield can block it. The foe Burns for 2 rounds.', style: 'bg-orange-950/30 hover:bg-orange-950/50 border border-orange-700/40 text-orange-400 hover:text-orange-300', noteStyle: 'text-orange-500/70' },
-                      earth: { id: 'stone_mantle', label: '⛰️ Stone Mantle', note: `+1d6 soak against blows for ${stoneMantleRounds(level)} rounds`, title: 'Living stone: +1d6 soak against physical blows, on top of your armour. Uses your action.', style: 'bg-stone-900/40 hover:bg-stone-900/60 border border-stone-600/40 text-stone-300 hover:text-stone-200', noteStyle: 'text-stone-400/70' },
+                      earth: { id: 'stone_mantle', label: '⛰️ Stone Mantle', note: `+1d6 soak against blows for ${stoneMantleRounds(level)} rounds`, title: 'Living stone: +1d6 soak against physical blows, on top of your armor. Uses your action.', style: 'bg-stone-900/40 hover:bg-stone-900/60 border border-stone-600/40 text-stone-300 hover:text-stone-200', noteStyle: 'text-stone-400/70' },
                       water: { id: 'tide_mend', label: '🌊 Tide Mend', note: `heal ${tideMendDice(level)}, staunch bleeding, wash out burning and poison`, title: 'Heals, eases bleeding by 2 tiers, and puts out burning and poison. Uses your action.', style: 'bg-sky-950/30 hover:bg-sky-950/50 border border-sky-700/40 text-sky-400 hover:text-sky-300', noteStyle: 'text-sky-500/70' },
                       air: { id: 'gale_flash', label: '🌬️ Gale Flash', note: 'blinds the foe (-3 atk / -2 def) for 2 rounds', title: 'Blinding burst of wind and dust that Blinds your enemy for 2 rounds.', style: 'bg-cyan-950/30 hover:bg-cyan-950/50 border border-cyan-700/40 text-cyan-300 hover:text-cyan-200', noteStyle: 'text-cyan-400/70' },
                       aether: { id: 'threadstep', label: '✨ Threadstep', note: 'blink clear of restraints/prone & +3 to your next roll', title: 'Fold space to escape restraints or prone and gain +3 on your next roll.', style: 'bg-violet-950/30 hover:bg-violet-950/50 border border-violet-700/40 text-violet-300 hover:text-violet-200', noteStyle: 'text-violet-400/70' },
@@ -4000,7 +4000,7 @@ export default function PlayScreen({
                 Companions <strong>assist you</strong> rather than acting or fighting independently — they don&apos;t take separate turns, attack on their own, or take damage.
               </p>
               <ul className="list-disc pl-4 space-y-1 text-slate-200">
-                <li><strong>+1 bonus</strong> on <strong>all skill rolls</strong> while travelling with you.</li>
+                <li><strong>+1 bonus</strong> on <strong>all skill rolls</strong> while traveling with you.</li>
                 <li><strong>+1 extra skill die (+1d2)</strong> on their specialty skills: <span className="text-emerald-300 font-semibold">{recruitModalComp.skills.map(getSkillLabel).join(', ')}</span>.</li>
                 <li>Campfire / shelter rest duties, plus a permanent parting relic when the adventure ends.</li>
               </ul>

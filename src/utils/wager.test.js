@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { acceptedWager, countRoll, isBetCharge, offeredBet, placeWager, raiseContest, settleWager, untaggedStake, wagerLimitCp, wagerReminder, wagerVerdict } from './wager';
+import { noBetsReminder, acceptedWager, countRoll, isBetCharge, offeredBet, placeWager, raiseContest, settleWager, untaggedStake, wagerLimitCp, wagerReminder, wagerVerdict } from './wager';
 
 const hero = (gp = 200, level = 16) => ({ stats: { level }, currency: { gp, sp: 0, cp: 0 }, progression: {}, completed_adventures: [] });
 const said = (content) => [{ role: 'user', content }];
@@ -70,5 +70,12 @@ describe('bets', () => {
     expect(offeredBet(said('[Bet Placed: 20 gp.] I go on'))).toBe(false);
     expect(wagerReminder(hero(), 'a', bet.history)).toMatch(/\[wager: N gp/);
     expect(wagerReminder(placeWager(hero(), 'a', open()), 'a', [])).toMatch(/Do not say who won/);
+  });
+});
+
+describe('patrols and arena bouts', () => {
+  it('have the GM turn a side bet down, and say nothing otherwise', () => {
+    expect(noBetsReminder([{ role: 'user', content: 'Five gold says I put you down first.' }])).toMatch(/no side bets.*turned down.*charge nothing/);
+    expect(noBetsReminder([{ role: 'user', content: 'I bow to Sevrin.' }])).toBe('');
   });
 });

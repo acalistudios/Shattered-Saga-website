@@ -93,7 +93,7 @@ describe('Cinderbreath', () => {
     expect(cinderbreathDice(9)).toBe('4d6');
   });
 
-  it('always hits an unshielded foe, past half its armour, and sets it burning', () => {
+  it('always hits an unshielded foe, past half its armor, and sets it burning', () => {
     const r = resolveCinderbreath({ level: 1, enemy: { name: 'Bandit', armorSoak: '1d4' }, roll: (e) => (e === '2d6' ? 8 : 3) });
     expect(r.soak).toBe(1);
     expect(r.net).toBe(7);
@@ -102,7 +102,7 @@ describe('Cinderbreath', () => {
 
   it('a shield block reduces the damage by the shield die but does not negate it', () => {
     const r = resolveCinderbreath({ level: 1, enemy: { name: 'Shield Guard', armorSoak: '1d3' }, blocked: true, shieldBlock: 3, roll: (e) => (e === '2d6' ? 8 : 2) });
-    expect(r.net).toBe(4); // 8 - 1 (half armour) - 3 (shield)
+    expect(r.net).toBe(4); // 8 - 1 (half armor) - 3 (shield)
     expect(r.burns).toBe(false);
   });
 

@@ -29,7 +29,7 @@ describe('random patrol skill suggestions', () => {
   });
   it('stores the draw for reload and later turns, with a stable legacy fallback', () => {
     const choices = selectPatrolChoices('highway_bandit_ambush', () => 0.9);
-    const c = beginPatrol(traveller(), 'highway_bandit_ambush', choices);
+    const c = beginPatrol(traveler(), 'highway_bandit_ambush', choices);
     expect(getPatrolChoices(JSON.parse(JSON.stringify(c)))).toEqual(choices);
     expect(getPatrolChoices(markPatrolFought(c))).toEqual(choices);
     const old = { progression: { activePatrol: { encounterId: 'highway_bandit_ambush' } } };
@@ -40,7 +40,7 @@ describe('random patrol skill suggestions', () => {
   });
 });
 
-const traveller = (over = {}) => ({
+const traveler = (over = {}) => ({
   stats: { day: 3, hour: 10, fatigue: 15, maxFatigue: 15, hp: 20, maxHp: 20 },
   inventory: ['Rations (2)'],
   daysWithoutFood: 0,
@@ -49,25 +49,25 @@ const traveller = (over = {}) => ({
 
 describe('applyPatrolCosts', () => {
   it('costs hours and fatigue', () => {
-    const c = applyPatrolCosts(traveller());
+    const c = applyPatrolCosts(traveler());
     expect(c.stats.hour).toBe(10 + PATROL_HOURS);
     expect(c.stats.fatigue).toBe(15 - PATROL_FATIGUE);
   });
 
   it('eats a ration when a patrol crosses midnight', () => {
-    const c = applyPatrolCosts(traveller({ stats: { day: 3, hour: 22, fatigue: 15 } }));
+    const c = applyPatrolCosts(traveler({ stats: { day: 3, hour: 22, fatigue: 15 } }));
     expect(c.stats.day).toBe(4);
     expect(c.inventory).toEqual(['Rations (1)']);
     expect(c.daysWithoutFood).toBe(0);
   });
 
   it('starves you when there is nothing to eat', () => {
-    const c = applyPatrolCosts(traveller({ inventory: [], stats: { day: 3, hour: 22, fatigue: 15 } }));
+    const c = applyPatrolCosts(traveler({ inventory: [], stats: { day: 3, hour: 22, fatigue: 15 } }));
     expect(c.daysWithoutFood).toBe(1);
   });
 
   it('makes back-to-back grinding drive fatigue negative', () => {
-    let c = traveller();
+    let c = traveler();
     for (let i = 0; i < 6; i++) c = applyPatrolCosts(c);
     expect(c.stats.fatigue).toBeLessThan(0);
   });
@@ -176,7 +176,7 @@ describe('patrol as a played encounter', () => {
   });
 
   it('setting out spends fatigue but not time, and refills nothing', () => {
-    const c = beginPatrol(traveller({ stats: { day: 3, hour: 10, fatigue: 9, maxFatigue: 15, hp: 12, maxHp: 20 } }), 'highway_bandit_ambush');
+    const c = beginPatrol(traveler({ stats: { day: 3, hour: 10, fatigue: 9, maxFatigue: 15, hp: 12, maxHp: 20 } }), 'highway_bandit_ambush');
     expect(c.stats.fatigue).toBe(9 - PATROL_FATIGUE);
     expect(c.stats.hp).toBe(12);
     expect(c.stats.hour).toBe(10);
@@ -196,7 +196,7 @@ describe('patrol as a played encounter', () => {
   });
 
   it('finishing tops the clock up to the patrol length, pays spoils and clears the patrol', () => {
-    let c = beginPatrol(traveller({ currency: { gp: 5, gold: 5 }, morality: 0 }), 'highway_bandit_ambush');
+    let c = beginPatrol(traveler({ currency: { gp: 5, gold: 5 }, morality: 0 }), 'highway_bandit_ambush');
     c = { ...c, stats: { ...c.stats, hour: 11 } }; // one hour of play
     const { character } = finishPatrol(markPatrolFought(c), { outcome: 'victory', loot: { coinCp: 80, items: ['Rations (1)'], morality: 1 } });
     expect(character.stats.hour).toBe(10 + PATROL_HOURS);
@@ -208,20 +208,20 @@ describe('patrol as a played encounter', () => {
   });
 
   it('a long fight costs its real time, not less', () => {
-    let c = beginPatrol(traveller(), 'highway_bandit_ambush');
+    let c = beginPatrol(traveler(), 'highway_bandit_ambush');
     c = { ...c, stats: { ...c.stats, hour: 17 } };
     expect(finishPatrol(c, { outcome: 'escaped', loot: null }).character.stats.hour).toBe(17);
   });
 
   it('fleeing mid-fight hurts but never kills', () => {
-    const started = beginPatrol(traveller(), 'highway_bandit_ambush');
+    const started = beginPatrol(traveler(), 'highway_bandit_ambush');
     const c = { ...started, stats: { ...started.stats, hp: 3 } };
     expect(finishPatrol(c, { outcome: 'escaped', loot: null, pursuitDamage: 5 }).character.stats.hp).toBe(1);
   });
 
   it('beating the band that killed you wins your gear back; escaping does not', () => {
     const pending = { ...patrolGearRecovery({ encounterId: 'highway_bandit_ambush', regionId: 'region1', diedAtHours: 0 }), items: ['Iron Greatsword'] };
-    const c = beginPatrol(traveller({ progression: { pendingGearRecovery: pending } }), 'highway_bandit_ambush');
+    const c = beginPatrol(traveler({ progression: { pendingGearRecovery: pending } }), 'highway_bandit_ambush');
     const won = finishPatrol(markPatrolFought(c), { outcome: 'victory', loot: null });
     expect(won.recovered).toEqual(['Iron Greatsword']);
     expect(won.character.inventory).toContain('Iron Greatsword');
@@ -233,7 +233,7 @@ describe('patrol as a played encounter', () => {
   it('cannot recover an expired trail or a trail from another region', () => {
     const pending = { ...patrolGearRecovery({ encounterId: 'highway_bandit_ambush', regionId: 'region1', diedAtHours: 0 }), items: ['Dagger'] };
     for (const p of [{ ...pending, coldAtHours: 62 }, { ...pending, patrolRegion: 'region2' }]) {
-      const c = beginPatrol(traveller({ progression: { pendingGearRecovery: p } }), 'highway_bandit_ambush');
+      const c = beginPatrol(traveler({ progression: { pendingGearRecovery: p } }), 'highway_bandit_ambush');
       expect(finishPatrol(c, { outcome: 'victory', loot: null }).recovered).toEqual([]);
     }
   });
@@ -242,14 +242,14 @@ describe('patrol as a played encounter', () => {
 describe('non-bankable patrol allowance', () => {
   const finish = c => finishPatrol(c, { outcome: 'escaped', loot: null }).character;
   it('allows one before the first adventure and persists exhaustion of the allowance', () => {
-    const c = finish(beginPatrol(traveller(), 'highway_bandit_ambush'));
+    const c = finish(beginPatrol(traveler(), 'highway_bandit_ambush'));
     const loaded = JSON.parse(JSON.stringify(c));
     expect(getPatrolAllowance(loaded).remaining).toBe(0);
     expect(canBeginPatrol(loaded)).toBe(false);
     expect(beginPatrol(loaded, 'highway_bandit_ambush')).toBe(loaded);
   });
   it('resets to two, never adds unused patrols, after distinct completed adventures', () => {
-    let c = { ...traveller(), completed_adventures: ['ashveil_keep'] };
+    let c = { ...traveler(), completed_adventures: ['ashveil_keep'] };
     expect(getPatrolAllowance(c).remaining).toBe(2);
     c = finish(beginPatrol(c, 'highway_bandit_ambush'));
     expect(getPatrolAllowance(c).remaining).toBe(1);
@@ -260,17 +260,17 @@ describe('non-bankable patrol allowance', () => {
     expect(getPatrolAllowance(c).remaining).toBe(0);
   });
   it('cannot stack starts or reset allowance by resting or changing regions', () => {
-    const c = beginPatrol(traveller(), 'highway_bandit_ambush');
+    const c = beginPatrol(traveler(), 'highway_bandit_ambush');
     expect(beginPatrol(c, 'harvest_vale_scavengers')).toBe(c);
     const rested = { ...finish(c), stats: { ...c.stats, fatigue: 15 } };
     expect(canBeginPatrol(rested)).toBe(false);
   });
   it('rejects invalid encounters and exhausted or wounded characters without costs', () => {
     for (const stats of [{ hp: 20, fatigue: 0 }, { hp: 1, fatigue: 15 }]) {
-      const c = traveller({ stats: { maxHp: 20, ...stats } });
+      const c = traveler({ stats: { maxHp: 20, ...stats } });
       expect(beginPatrol(c, 'highway_bandit_ambush')).toBe(c);
     }
-    const c = traveller();
+    const c = traveler();
     expect(beginPatrol(c, 'missing')).toBe(c);
   });
   it('caps coin at a tenth of the next adventure payout: poor bandits early (A8)', () => {
@@ -315,7 +315,7 @@ describe('magic bandits', () => {
       expect(at(8).has('hooked_eye_cultists')).toBe(true);
     }
   });
-  it('field a fighter and a caster whose spell goes through armour', () => {
+  it('field a fighter and a caster whose spell goes through armor', () => {
     for (const [id, level] of [['hedge_mage_brigands', 5], ['hooked_eye_cultists', 8]]) {
       const foe = scaleRoadThreat(PATROL_FOES[id], level);
       expect(foe.attacksPerRound).toBe(2);
@@ -325,8 +325,8 @@ describe('magic bandits', () => {
     expect(scaleRoadThreat(PATROL_FOES.hooked_eye_cultists, 8).stats.attacks[1].damage).toBe('1d4 necrotic');
   });
   it('remember the road they were met on, for gear recovery', () => {
-    const c = beginPatrol(traveller(), 'hedge_mage_brigands', undefined, 'region3');
+    const c = beginPatrol(traveler(), 'hedge_mage_brigands', undefined, 'region3');
     expect(c.progression.activePatrol.regionId).toBe('region3');
-    expect(beginPatrol(traveller(), 'highway_bandit_ambush').progression.activePatrol.regionId).toBe('region1');
+    expect(beginPatrol(traveler(), 'highway_bandit_ambush').progression.activePatrol.regionId).toBe('region1');
   });
 });

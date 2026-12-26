@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { needsBothHands, questGear, settleHands, wearItem } from './questGear';
+import { armFromPack, needsBothHands, questGear, settleHands, wearItem } from './questGear';
 import { validateCharacterSchema } from '../hooks/useGameState';
 
 const EMPTY = {
@@ -33,6 +33,15 @@ describe('a two-handed weapon leaves no hand for anything else', () => {
   });
   it('starts an adventure with the weapon and not the shield', () => {
     expect(hands(questGear({ ...EMPTY, hand_right: 'Greatsword', hand_left: 'Iron Shield' }, ['Greatsword', 'Iron Shield'], EMPTY))).toEqual(['Greatsword', null]);
+  });
+});
+
+describe('a patrol or an arena bout', () => {
+  it('arms a hero whose hands are empty, and changes nothing the player chose', () => {
+    const hero = { name: 'A', inventory: ['Greatsword', 'Small Backpack', 'Dagger'], equipment: { ...EMPTY } };
+    expect(armFromPack(hero).equipment).toMatchObject({ hand_right: 'Greatsword', hand_left: null, backpack: 'Small Backpack' });
+    const chosen = { ...hero, equipment: { ...EMPTY, hand_right: 'Dagger', backpack: 'Small Backpack' } };
+    expect(armFromPack(chosen)).toEqual(chosen);
   });
 });
 

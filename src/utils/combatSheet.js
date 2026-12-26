@@ -61,7 +61,7 @@ export function getCombatSheet(character) {
   });
   const attacksPerAction = attacks.reduce((t, a) => t + a.shots, 0);
 
-  // Armour soak: body armour die + pieces.
+  // Armor soak: body armor die + pieces.
   const armorType = getArmorType(eq.body);
   const armorMagic = getMagicBonus(eq.body);
   const pieces = getArmorPieces(eq);
@@ -70,7 +70,7 @@ export function getCombatSheet(character) {
   const soakText = [bodyDie && `${bodyDie}${armorMagic ? signed(armorMagic) : ''} ${ARMOR_TYPES[armorType].label.toLowerCase()}`, pieces.soak && `+${pieces.soak} helm/legs/feet/hands`]
     .filter(Boolean).join(' ') || 'none';
 
-  // Defences (before the -2 per extra defence in a round and stances).
+  // Defences (before the -2 per extra defense in a round and stances).
   const keystone = getKeystoneStatModifiers(character);
   const defPen = -(pen.starvation + pen.exhaustion);
   const load = -pen.load;
@@ -100,11 +100,11 @@ export function getCombatSheet(character) {
       avg: round1(primaryAvg(attrs.power) + secondaryAvg(attrs.coordination) + ranksAvg(skills.blocking) + blockMod),
       mod: blockMod,
       soak: blockSoak,
-      note: shieldName ? 'Success: the blow minus armour and shield' : 'Parry: the blow minus armour and parry',
+      note: shieldName ? 'Success: the blow minus armor and shield' : 'Parry: the blow minus armor and parry',
     } : null,
     resist: {
       avg: round1(primaryAvg(attrs.willpower) + secondaryAvg(attrs.empathy) + ranksAvg(wardRanks) + defPen),
-      note: 'Against curses, terror and mind attacks; armour does not help',
+      note: 'Against curses, terror and mind attacks; armor does not help',
     },
   };
 }

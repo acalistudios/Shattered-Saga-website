@@ -6,8 +6,8 @@
 // enchanted gear stays a reward of the adventures themselves.
 //
 // Keyed by merchant name (data/adventureEconomy.js). [item, priceCp, stock].
-// Iron Ingots (for plate armour, utils/forging.js) come only from the
-// travelling merchants: Jory Pike, Tarn Barley and Pell Windledger.
+// Iron Ingots (for plate armor, utils/forging.js) come only from the
+// traveling merchants: Jory Pike, Tarn Barley and Pell Windledger.
 export const RESTOCK_TIERS = [2, 4, 6];
 
 export const MERCHANT_RESTOCK = {

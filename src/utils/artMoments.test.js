@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { detectArtMoments, markArtSeen, vendorPortraits } from './artMoments';
-import { ADVENTURE_CLIMAX_ENDINGS, COMPANION_PORTRAITS } from '../data/artMoments';
+import { ADVENTURE_CLIMAX_ENDINGS, CAMPAIGN_MOMENTS, COMPANION_PORTRAITS, momentPath } from '../data/artMoments';
 import { getAdventureMerchants } from './adventureTrade';
 import { ADVENTURES_LIST } from '../data/adventures';
 import manifest from '../data/artManifest.json';
@@ -14,6 +14,12 @@ const keys = (list) => list.map(m => m.key);
 describe('artwork moments', () => {
   it('every manifest entry is a real file', () => {
     manifest.forEach(src => expect(fs.existsSync(path.join('public', src))).toBe(true));
+  });
+
+  it('every campaign moment has its picture, and heavy armor earns one', () => {
+    Object.keys(CAMPAIGN_MOMENTS).forEach(id => expect(manifest, id).toContain(momentPath(id)));
+    const clad = detectArtMoments({ character: base({ equipment: { body: 'Forged Plate Armor' } }) });
+    expect(clad.map(m => m.src)).toContain(momentPath('heavy_armour'));
   });
 
   it('shows story NPCs tagged to the room, once, and never from narration', () => {

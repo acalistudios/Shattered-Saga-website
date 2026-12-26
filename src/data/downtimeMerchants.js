@@ -331,7 +331,7 @@ export const TAVERNS = {
     mealFatigueReduce: 2,
     rumorPriceCp: 40,
     rumors: [
-      "Mother-of-Pearl Jax of the drowned market is tide-folk. Half the Grotto owes her a favour; the other half owes her money.",
+      "Mother-of-Pearl Jax of the drowned market is tide-folk. Half the Grotto owes her a favor; the other half owes her money.",
       "The corsairs of the Boiling Sea hunt tide-folk for their pearls. Nobody here sails east.",
       "Skarra the Drowner leads the raiders who punish grave-robbers. Nobody here will say where she sleeps."
     ]

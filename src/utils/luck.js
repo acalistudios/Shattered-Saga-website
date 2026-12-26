@@ -1,5 +1,5 @@
 // Bend Luck (Hans 2026-11-21): a character with Luck ranks can bend chance
-// before a roll. The next skill check, attack or defence is rolled twice and
+// before a roll. The next skill check, attack or defense is rolled twice and
 // the better result kept; the second roll gets +1 for every 2 ranks of Luck.
 // Uses per rest also grow with rank:
 //   Luck 1: 1 use, +0    Luck 2: 1 use, +1    Luck 3: 2 uses, +1

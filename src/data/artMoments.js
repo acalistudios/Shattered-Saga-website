@@ -34,7 +34,7 @@ export const CAMPAIGN_MOMENTS = {
   awaken_aether: { caption: 'Aether awakens within you' },
   resurrection: { caption: 'You return from death' },
   keystone: { caption: 'A Keystone Shard answers you' },
-  heavy_armour: { caption: 'Clad in heavy armour' },
+  heavy_armour: { caption: 'Clad in heavy armor' },
   first_patrol: { caption: 'Your first road patrol' },
   first_arena: { caption: 'Your first arena bout' }
 };

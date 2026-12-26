@@ -14,7 +14,7 @@ const smithy = (over = {}) => ({
   ...over,
 });
 
-describe('plate armour', () => {
+describe('plate armor', () => {
   it('counts plates and ingots, and uses plates first', () => {
     expect(countPlateMetal(smithy().inventory)).toEqual({ plates: 2, ingots: 3, total: 5 });
     expect(takePlateMetal(smithy().inventory, 4)).toEqual(['Iron Ingot (1)', 'Rations (2)']);
@@ -32,7 +32,7 @@ describe('plate armour', () => {
     expect(forgeBlocker(smithy({ currency: { gp: 0, sp: 0, cp: 0 } }))).toMatch(/fee/);
   });
 
-  it('chainmail is not metal for plate, and the results are heavy armour', () => {
+  it('chainmail is not metal for plate, and the results are heavy armor', () => {
     expect(countPlateMetal(['Steel Chainmail']).total).toBe(0);
     expect(getArmorType('Forged Plate Armor')).toBe('heavy');
     expect(getArmorType("Durn's Arena Plate")).toBe('heavy');
@@ -44,7 +44,7 @@ describe('plate armour', () => {
     expect(isForgeMerchant({ name: 'Jory Pike', role: 'road peddler' })).toBe(false);
   });
 
-  it('Iron Ingots are sold only by the travelling merchants', () => {
+  it('Iron Ingots are sold only by the traveling merchants', () => {
     const sellers = Object.entries(MERCHANT_RESTOCK).filter(([, tiers]) => tiers.some(t => t.sells.some(s => s[0] === 'Iron Ingot'))).map(([m]) => m).sort();
     expect(sellers).toEqual(['Jory Pike', 'Pell Windledger', 'Tarn Barley']);
   });

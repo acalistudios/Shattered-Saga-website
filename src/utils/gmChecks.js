@@ -8,9 +8,22 @@ export function shortName(name) {
   return words.length > 1 && TITLES.has(words[0].toLowerCase()) ? words[1] : words[0];
 }
 
+/**
+ * A person's own name: "Sevrin the Chain-Breaker", "Old Torvald", or a name the
+ * GM's text uses bare ("Malrec lunges"). A kind of foe is always "the goblin scout".
+ */
+export function isPersonalName(name, gmText = '') {
+  const words = String(name || '').trim().split(/\s+/);
+  if (/\S\s+the\s+[A-Z]/.test(name) || (words.length > 1 && TITLES.has(words[0].toLowerCase()))) return true;
+  if (!words[0]) return false;
+  const whole = words.join(' ').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const before = [...String(gmText).matchAll(new RegExp(`(\\S*)\\s*${whole}(?![\\p{L}-])`, 'gu'))].map(([, word]) => word.toLowerCase());
+  return before.length > 0 && !before.some((word) => /^\W*(the|a|an|this|that|each|every|another|one|two|three|four|its|his|her|their|your)$/.test(word));
+}
+
 /** "The Bell Grief" already carries its article; "Goblin Scout" needs one. */
-export const withArticle = (name, article = 'the') =>
-  /^(the|a|an)\s/i.test(name) ? name : `${article} ${name}`;
+export const withArticle = (name, article = 'the', gmText = '') =>
+  /^(the|a|an)\s/i.test(name) || isPersonalName(name, gmText) ? name : `${article} ${name}`;
 
 // The GM sometimes asks for a roll with [Check required: Divine Communion vs Bell Grief].
 const CHECK_REQUEST_RE = /[ \t]*\[\s*check\s+(?:required|needed|requested)\s*:\s*([^\]]+)\]/gi;

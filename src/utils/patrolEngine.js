@@ -11,6 +11,7 @@
 // only a CHANCE of better gear. Death uses the normal resurrection flow, and a
 // foe that kills you keeps your gear until you meet them on that road again.
 import { consumeRationFromInventory } from './restEngine';
+import { gatherPackFrom } from './packEngine';
 import { TRAVEL_ENCOUNTERS } from '../data/travelEncounters';
 import { getMapReadiness } from './mapReadiness';
 import { patrolCoinCapCp as nextAdventurePatrolCapCp, formatCoin } from '../data/payouts';
@@ -128,7 +129,7 @@ export const PATROL_FOES = {
   goblin_toll: { name: 'Rattle, Goblin Toll-Chief', type: 'goblin', stats: { ...humanStats(12, 'Short Spear', '1d6 piercing'), attributes: { Power: 2, Coordination: 4, Vigor: 2, Willpower: 2, Intellect: 2, Charisma: 2, Attunement: 1, Empathy: 1 } } },
   goblin_raiders: { name: 'Gash Ironear, Goblin War-Boss', type: 'goblin', stats: { ...humanStats(16, 'Jagged Blade', '1d6 edged'), attributes: { Power: 3, Coordination: 4, Vigor: 3, Willpower: 3, Intellect: 2, Charisma: 2, Attunement: 1, Empathy: 1 } } },
 
-  // Dwarves (data/peoples.js): heavily armoured, slow to break.
+  // Dwarves (data/peoples.js): heavily armored, slow to break.
   dwarf_caravan: { name: 'Hulda Ashbraid', type: 'dwarf', stats: { ...humanStats(20, 'Forge Hammer', '1d8 blunt'), armor: 'Mail coat, medium armor soak 1d4', attributes: { Power: 4, Coordination: 2, Vigor: 4, Willpower: 3, Intellect: 3, Charisma: 3, Attunement: 1, Empathy: 2 } } },
   dwarf_hold_patrol: { name: 'Warden Torvald Blackgrit', type: 'dwarf', stats: { ...humanStats(20, 'Bearded Axe', '1d6 edged'), armor: 'Heavy mail and round shield, medium armor soak 1d4', attributes: { Power: 4, Coordination: 2, Vigor: 4, Willpower: 3, Intellect: 2, Charisma: 2, Attunement: 1, Empathy: 1 } } },
   dwarf_war_party: { name: 'Thane Ragna Coalfist', type: 'dwarf', stats: { ...humanStats(24, 'Great Hammer', '1d8 blunt'), armor: 'Blackened plate, heavy armor soak 1d6', attributes: { Power: 5, Coordination: 2, Vigor: 4, Willpower: 4, Intellect: 2, Charisma: 3, Attunement: 1, Empathy: 1 } } },
@@ -144,7 +145,7 @@ export const PATROL_FOES = {
   tidefolk_raiders: { name: 'Skarra the Drowner', type: 'tidefolk', stats: { ...humanStats(20, 'Barbed Trident', '1d8 piercing'), armor: 'Shell scale, light armor soak 1d3', attributes: { Power: 3, Coordination: 5, Vigor: 3, Willpower: 3, Intellect: 2, Charisma: 2, Attunement: 2, Empathy: 1 } } },
 
   // Road threats (Hans 2026-11-18): several accurate, modest attacks a round,
-  // so armour that soaks every hit beats dodging (src/sim playtest). These
+  // so armor that soaks every hit beats dodging (src/sim playtest). These
   // stats are the level 2 shape; scaleRoadThreat() sizes them to the
   // character's level (one weak foe at level 1, more and better ones later).
   flagellant_zealots: {
@@ -190,7 +191,7 @@ export const PATROL_FOES = {
   },
   inquisition_enforcers: {
     name: 'Inquisitor-Captain', type: 'human', attacksPerRound: 2,
-    // From level 7 the Inquisition sends its plate-armoured knights; beating
+    // From level 7 the Inquisition sends its plate-armored knights; beating
     // them can win a Steel Plate (ROAD_SALVAGE below).
     scaling: { maxAttackers: 2, hpPerAttacker: 8, dodge: 'Coordination d8 + Vigor d4', block: 'Power d6 + Coordination d4', skillKey: 'OneHandedWeapons', damage: ['1d4 edged', '1d4+1 edged'], group: ['enforcer', 'enforcers'], plate: { fromLevel: 7, armor: 'Black plate harness, heavy armor soak 1d6', damage: '1d4 edged' } },
     stats: {
@@ -210,7 +211,7 @@ export const PATROL_FOES = {
   skyfolk_storm_raiders: { name: 'Storm-Captain Harrow', type: 'skyfolk', stats: { ...humanStats(18, 'Storm Javelins', '1d6 piercing'), attributes: { Power: 3, Coordination: 5, Vigor: 3, Willpower: 3, Intellect: 2, Charisma: 3, Attunement: 3, Empathy: 1 }, attacks: [{ name: 'Storm Javelin', skill: 'Thrown Weapons', damage: '1d6 piercing', note: 'Harrow throws; her gliding archers are narrative cover fire.' }] } },
 
   // Magic bandits (Hans 2026-11-25): a fighter plus a caster. The caster's
-  // spell is the second attack; it goes "vs Ward" (Resist), so armour does
+  // spell is the second attack; it goes "vs Ward" (Resist), so armor does
   // not soak it. Gated by the encounter's minLevel, so always a pair.
   hedge_mage_brigands: {
     name: 'Brigand and Hedge-Mage', type: 'human', attacksPerRound: 2,
@@ -223,7 +224,7 @@ export const PATROL_FOES = {
       armor: 'Patched leather, light armor soak 1d3',
       attacks: [
         { name: 'Brigand Blade', skill: 'One-Handed Weapons', damage: '1d6 edged', note: 'The brigand: a blade strike, defended with Dodge or Block.' },
-        { name: 'Arcane Bolt', skill: 'Arcane Shaping', damage: '1d4 arcane', vs: 'Ward', note: 'The hedge-mage: a spell every OTHER round (she spends the round between drawing the sigil, when a hit, feint or ward stops it), emitted "vs Ward" so the player resists with Willpower; armour does not help. A hit, a feint or a ward that breaks her concentration stops it.' },
+        { name: 'Arcane Bolt', skill: 'Arcane Shaping', damage: '1d4 arcane', vs: 'Ward', note: 'The hedge-mage: a spell every OTHER round (she spends the round between drawing the sigil, when a hit, feint or ward stops it), emitted "vs Ward" so the player resists with Willpower; armor does not help. A hit, a feint or a ward that breaks her concentration stops it.' },
       ],
       equipment: ['Notched Sword', 'Sigil Chalk'],
     },
@@ -239,7 +240,7 @@ export const PATROL_FOES = {
       armor: 'Red-lined robes over leather, light armor soak 1d3',
       attacks: [
         { name: 'Curved Knife', skill: 'One-Handed Weapons', damage: '1d6 edged', note: 'The blade-adept: a knife strike, defended with Dodge or Block.' },
-        { name: 'Blood Curse', skill: 'Demonic Pact', damage: '1d6 necrotic', vs: 'Ward', note: 'The cult priest: a curse every OTHER round (he spends the round between chanting, when a hit or Holy Water stops it), emitted "vs Ward" so the player resists with Willpower; armour does not help. Holy Water on the priest or the blood bowl breaks the chant for 2 rounds.' },
+        { name: 'Blood Curse', skill: 'Demonic Pact', damage: '1d6 necrotic', vs: 'Ward', note: 'The cult priest: a curse every OTHER round (he spends the round between chanting, when a hit or Holy Water stops it), emitted "vs Ward" so the player resists with Willpower; armor does not help. Holy Water on the priest or the blood bowl breaks the chant for 2 rounds.' },
       ],
       equipment: ['Curved Knife', 'Hooked-Eye Amulet', 'Blood Bowl'],
     },
@@ -273,7 +274,7 @@ export function scaleRoadThreat(foe, level) {
   const attackers = Math.min(sc.maxAttackers, ROAD_CURVE.attackersAt[Math.min(L, ROAD_CURVE.attackersAt.length - 1)]);
   const ranks = ROAD_CURVE.skillRanks(L);
   const plated = sc.plate && L >= sc.plate.fromLevel;
-  // Plate knights trade the late damage step for their armour (road sim:
+  // Plate knights trade the late damage step for their armor (road sim:
   // with both they took nearly half a winner's HP at level 7).
   const damage = plated && sc.plate.damage ? sc.plate.damage
     : L >= ROAD_CURVE.strongDamageFromLevel ? sc.damage[1] : sc.damage[0];
@@ -371,7 +372,7 @@ export function buildPatrolAdventure(patrolId) {
     suggestedGm: 'narrator',
     startingPrompt: encounter.intro,
     objectives: [encounter.peaceful
-      ? 'Meet the travellers on the road: trade, talk, or move on.'
+      ? 'Meet the travelers on the road: trade, talk, or move on.'
       : 'Survive the ambush: defeat or rout the band, talk or buy your way past, or escape.'],
     ...(encounter.people ? { people: encounter.people } : {}),
     ...(encounter.gmNote ? { patrolGmNote: encounter.gmNote } : {}),
@@ -481,7 +482,7 @@ export function beginPatrol(character, encounterId, choices = selectPatrolChoice
       patrolAllowance: { completions: allowance.completions, used: allowance.used + 1 },
       activePatrol: {
         encounterId,
-        // The road actually travelled: 'any'-region bands meet you where you are.
+        // The road actually traveled: 'any'-region bands meet you where you are.
         regionId: regionId || (encounter?.region !== 'any' ? encounter?.region : null) || null,
         startedAtHours: hourStamp(character.stats),
         fought: false,
@@ -523,8 +524,8 @@ export function rollPatrolOutcomeLoot(encounterId, outcome, rng = Math.random, l
   return { ...loot, items: [...loot.items, ...salvage], coinCp: Math.min(loot.coinCp, patrolCoinCapCp(level)) };
 }
 
-// Heavy armour material from late road fights (Hans 2026-11-20): a beaten
-// plate-armoured Inquisition knight can be stripped of a Steel Plate, and any
+// Heavy armor material from late road fights (Hans 2026-11-20): a beaten
+// plate-armored Inquisition knight can be stripped of a Steel Plate, and any
 // late road band may carry an Iron Ingot. Victories only, from level 7.
 export const ROAD_SALVAGE = { fromLevel: 7, ingotChance: 0.15, plateChance: { inquisition_enforcers: 0.5 } };
 
@@ -580,6 +581,10 @@ export function finishPatrol(character, { outcome, loot, pursuitDamage = 0 }) {
     };
   }
 
+  // The road is clear, so the pack set down for the fight comes along. Only
+  // running away leaves it behind (forfeitDroppedPack in useGameState).
+  if (outcome !== 'escaped') next = gatherPackFrom(next, PATROL_ID_PREFIX).character;
+
   // Standing with a people, and places they show you (data/peoples.js).
   next = applyPeoplePatrolOutcome(next, TRAVEL_ENCOUNTERS.find(e => e.id === active.encounterId), outcome);
 
@@ -622,7 +627,7 @@ export function pendingPatrolEncounterFor(character, regionId) {
 }
 
 /** One-line summary of a finished patrol for the play log. */
-export function describePatrolResult({ outcome, loot, recovered = [], pursuitDamage = 0 }) {
+export function describePatrolResult({ outcome, loot, recovered = [], pursuitDamage = 0 }, droppedPack = null) {
   const head = {
     victory: 'Patrol over: the band is beaten.',
     parley: 'Patrol over: you got past without a fight.',
@@ -635,5 +640,6 @@ export function describePatrolResult({ outcome, loot, recovered = [], pursuitDam
   const spoils = parts.length ? ` Spoils: ${parts.join(' · ')}.` : '';
   const gear = recovered.length ? ` Recovered your lost gear: ${recovered.join(', ')}.` : '';
   const hurt = pursuitDamage > 0 ? ` They ran you down as you fled: -${pursuitDamage} HP.` : '';
-  return `[${head}${spoils}${gear}${hurt} At least ${PATROL_HOURS} hours passed on the road.]`;
+  const pack = !droppedPack ? '' : outcome === 'escaped' ? ' Your pack is still where you set it down, and it is lost.' : ' You pick your pack up again.';
+  return `[${head}${spoils}${gear}${hurt}${pack} At least ${PATROL_HOURS} hours passed on the road.]`;
 }

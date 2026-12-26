@@ -4,7 +4,7 @@
 // the game shows up here too.
 //
 // Model: one player vs one foe (a group foe attacks several times a round),
-// player strikes first, each extra defence in a round is -2.
+// player strikes first, each extra defense in a round is -2.
 
 import {
   getWeaponType, getArmorType, getArmorPieces, getShieldRollBonus, getShieldSoakDie, getParryDie,
@@ -48,7 +48,7 @@ export function enemyFrom(npc, source) {
   const soak = /heavy|1d6/.test(lower) ? '1d6' : /medium|1d4/.test(lower) ? '1d4' : '1d3';
   const style = enemyStyleFromNpc(npc);
   // A caster's spell (second attack "vs Ward"): resisted with Willpower +
-  // Empathy (+ ward ranks), and armour does not soak it.
+  // Empathy (+ ward ranks), and armor does not soak it.
   const spellAtk = (s.attacks || []).find((a, i) => i > 0 && /ward/i.test(a.vs || ''));
   const spellDmg = spellAtk && String(spellAtk.damage || '1d4').match(/(\d*d\d+(?:\s*[+-]\s*\d+)?)/i);
   return {
@@ -91,8 +91,8 @@ export const WEAPONS = {
   'Crossbow': { hand_right: 'Crossbow' },
   'Sword alone': { hand_right: 'Steel Sword' },
 };
-export const ARMOUR = {
-  'No armour': {},
+export const ARMOR = {
+  'No armor': {},
   'Leather': { body: 'Leather Armor' },
   'Leather + full leather set': { body: 'Leather Armor', head: 'Leather Helmet', legs: 'Leather Pants', feet: 'Leather Boots', hands: 'Leather Gloves' },
   'Chainmail': { body: 'Steel Chainmail' },
@@ -119,7 +119,7 @@ export function playerAt(level = 1) {
 }
 
 export function makeBuild(wName, aName, fName, player = playerAt(1), CFG = DEFAULT_CFG) {
-  const equipment = { ...WEAPONS[wName], ...ARMOUR[aName], backpack: 'Small Backpack' };
+  const equipment = { ...WEAPONS[wName], ...ARMOR[aName], backpack: 'Small Backpack' };
   const worn = Object.values(equipment).filter(Boolean);
   const inventory = [...new Set([...worn, ...KIT])];
   const ranged = !!getWeaponType(equipment.hand_right)?.ranged;
@@ -188,7 +188,7 @@ export function fight(b, e, defence, CFG = DEFAULT_CFG) {
     // Enemy turn: each attack after the first in a round is -2 cumulative to defend.
     const reach = getWeaponType(b.strikes[0].item)?.reach || 0;
     for (let a = 0; a < e.attacksPerRound; a++) {
-      // The caster's attack is the round's last: Resist (Willpower), no armour.
+      // The caster's attack is the round's last: Resist (Willpower), no armor.
       if (e.spell && a === e.attacksPerRound - 1) {
         if (round % 2 === 0) continue; // drawing the sigil this round
         const pr = primary(A.willpower || 2) + secondary(A.empathy || 2) + nd(b.player.wardRanks || 0, 2) - 2 * a;

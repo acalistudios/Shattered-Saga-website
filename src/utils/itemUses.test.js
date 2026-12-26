@@ -17,7 +17,7 @@ describe('shop item uses', () => {
     expect(coatingDamage({ ...venom, hits: 0 }, { name: 'Bandit' }, roll).damage).toBe(0);
   });
 
-  it('scrolls, throw-only items and the major potion are recognised', () => {
+  it('scrolls, throw-only items and the major potion are recognized', () => {
     expect(getScroll('Rare Scroll').bonus).toBe(4);
     expect(getScroll('Common Scroll').bonus).toBe(2);
     expect(isThrowOnly('Acid Flask')).toBe(true);
@@ -35,7 +35,7 @@ describe('shop item uses', () => {
     expect(getPassiveRewardSkillBonus(c, 'lockpicking').bonus).toBe(1);
   });
 
-  it('recognises distinct venom vials, Healer\'s Abbey Satchel, and Aether-Wrench / Runic Ice-Chisel weapons', () => {
+  it('recognizes distinct venom vials, Healer\'s Abbey Satchel, and Aether-Wrench / Runic Ice-Chisel weapons', () => {
     expect(getCoating('Freezing Venom Vial')).toMatchObject({ id: 'freezingVenom', damageType: 'cold' });
     expect(getCoating('Queen Venom Vial')).toMatchObject({ id: 'queenVenom', damageType: 'poison' });
     expect(describeItemUse("Healer's Abbey Satchel")).toContain('2d6 HP');

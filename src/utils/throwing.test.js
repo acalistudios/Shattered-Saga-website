@@ -38,7 +38,7 @@ describe('throwable items', () => {
 });
 
 describe('resolveThrow', () => {
-  it('acid ignores armour; a rock does not', () => {
+  it('acid ignores armor; a rock does not', () => {
     const acid = resolveThrow({ profile: getThrownProfile('Acid Flask'), enemy: bandit, hit: true, roll: roll({ '2d4': 5, '1d3': 3 }), rollDie: die(1) });
     expect(acid).toMatchObject({ outcome: 'hit', soak: 0, damage: 5 });
     const rock = resolveThrow({ profile: getThrownProfile('Rocks (3)'), enemy: bandit, hit: true, roll: roll({ '1d2': 2, '1d3': 3 }), rollDie: die(1) });

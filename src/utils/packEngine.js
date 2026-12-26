@@ -144,6 +144,14 @@ export function movePackTo(character, location) {
   return { ...character, progression: { ...character.progression, droppedPack: { ...pack, location } } };
 }
 
+/** Take back the pack set down in a scene that is over; `prefix` names the kind of scene ('patrol:'). */
+export function gatherPackFrom(character, prefix) {
+  const pack = character?.progression?.droppedPack;
+  return pack && String(pack.adventureId || '').startsWith(prefix)
+    ? pickUpCharacterPack(character)
+    : { character, recovered: null };
+}
+
 export function forfeitDroppedPack(character) {
   const pack = character?.progression?.droppedPack;
   if (!pack) return { character, lost: null };

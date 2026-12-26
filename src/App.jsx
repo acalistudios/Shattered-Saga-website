@@ -381,7 +381,7 @@ function App() {
     }
 
     if (outcome === 'cancelled') {
-      setAccountNotice('Checkout was cancelled. No payment was made.');
+      setAccountNotice('Checkout was canceled. No payment was made.');
     }
   }, [fetchUserProfile]);
 

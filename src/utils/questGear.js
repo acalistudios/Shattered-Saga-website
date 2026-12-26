@@ -18,6 +18,9 @@ export function wearItem(equipment, slotName, itemName) {
   return next;
 }
 
+/** A patrol or a bout begins with the hero's own gear; only empty slots are filled from the pack. */
+export const armFromPack = (character) => ({ ...character, equipment: questGear(character.equipment, character.inventory, NO_GEAR) });
+
 /**
  * Saves from before the rule may hold a shield or second weapon beside a
  * two-handed one. The two-handed weapon stays; the other goes to the pack
@@ -36,6 +39,11 @@ export function settleHands(equipment, inventory = []) {
   };
 }
 
+const NO_GEAR = {
+  head: null, neck: null, body: null, legs: null, feet: null, hands: null,
+  hand_right: null, hand_left: null, ring_left: null, ring_right: null,
+  backpack: null, hip_left: null, hip_right: null, hip_left_sheathed: null, hip_right_sheathed: null,
+};
 const PAIRED = { ring: ['ring_left', 'ring_right'], hip: ['hip_left', 'hip_right'] };
 
 /**

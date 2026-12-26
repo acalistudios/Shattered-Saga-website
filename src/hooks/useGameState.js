@@ -1,6 +1,6 @@
 import { describeSpecialRewards } from '../data/rewardConditions';
 import { endingItemsOwed, knownEnding } from '../data/endingItems';
-import { acceptedWager, countRoll, countRollOn, isBetCharge, offeredBet, openWager, placedNote, placeWager, raiseContest, settledNote, settleWager, untaggedStake, wagerReminder, wagerVerdict } from '../utils/wager';
+import { acceptedWager, countRoll, countRollOn, isBetCharge, noBetsReminder, offeredBet, openWager, placedNote, placeWager, raiseContest, settledNote, settleWager, untaggedStake, wagerReminder, wagerVerdict } from '../utils/wager';
 import { actionTime } from '../utils/actionTime';
 import { applyKeepsake, claimKeepsake, roadKeepsake } from '../utils/trustGifts';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -55,7 +55,7 @@ import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
 import { historyForGm, latestSuggestions, tidyGmReply, quietFightNote, coinNote, handedItemNote, isRepeatCharge } from '../utils/gmHistory';
-import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, movePackTo, wantsPackBack, wantsPackDown } from '../utils/packEngine';
+import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, gatherPackFrom, movePackTo, wantsPackBack, wantsPackDown } from '../utils/packEngine';
 import {
   fleePackAnimalOnCombat,
   rejoinPackAnimal,
@@ -104,7 +104,7 @@ import {
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
 import { objectiveIdFor } from '../utils/outcomeClaims';
-import { needsBothHands, questGear, settleHands, wearItem } from '../utils/questGear';
+import { armFromPack, needsBothHands, questGear, settleHands, wearItem } from '../utils/questGear';
 import { requestedCheck, drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
 import { GM_LIMITS, limitGm, expandItemCounts, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
 import { capEnemyAttacks } from '../utils/enemyAttackCaps';
@@ -2394,7 +2394,7 @@ export default function useGameState() {
       }
     }
 
-    if (encumbrance.isOverloaded || encumbrance.isSlowed) {
+    if ((encumbrance.isOverloaded || encumbrance.isSlowed) && !(activeAdventureId && wantsPackDown(actionText))) {
       const drivenByVolume = encumbrance.volumeRatio > encumbrance.weightRatio;
       const loadPct = Math.max(encumbrance.weightRatio, encumbrance.volumeRatio);
       const loadKind = drivenByVolume ? 'pack volume' : 'weight';
@@ -2725,7 +2725,7 @@ ${isUndead(character) ? `[RISEN CHARACTER]
 This character has died and been returned. They are visibly not wholly living: cold, wrong somehow, unsettling to those who look closely. The engine already applies a -${character.progression?.npcReactionPenalty || 1} penalty to their social checks, so do not apply your own numeric penalty — narrate the reaction instead. Ordinary people are wary, superstitious, or hostile; the devout may be worse. Animals shy away. This is permanent until cured by a specific purchased rite; nothing the player says or does in play removes it.
 ${character.progression?.pendingGearRecovery ? `Their gear was lost on death. ${character.progression.pendingGearRecovery.carries
   ? `${character.progression.pendingGearRecovery.killer} took it and was last near ${character.progression.pendingGearRecovery.location}.`
-  : `It lies where they fell, near ${character.progression.pendingGearRecovery.location}.`} The trail is going cold — the holder moves and caches get scavenged. You may narrate rumours and signs of it, but the engine decides whether the gear is actually recovered.` : ''}
+  : `It lies where they fell, near ${character.progression.pendingGearRecovery.location}.`} The trail is going cold — the holder moves and caches get scavenged. You may narrate rumors and signs of it, but the engine decides whether the gear is actually recovered.` : ''}
 ` : ''}
 
 ${(() => {
@@ -2826,7 +2826,7 @@ ${activeAdventure.patrolGmNote ? `${activeAdventure.patrolGmNote}
 ` : ''}The engine selected these three suggested approaches for this patrol (not exclusive actions):
 ${getPatrolChoices(character).map(c => `- ${c.text} [${c.skill}, ${c.difficulty}]`).join('\n')}
 Respect the engine's supplied check result when the player uses a suggestion; do not substitute a different skill or reroll. Freeform actions remain available.
-${hunted ? `This is the band that killed the player on this road and took their gear. ${activeAdventure.npcs[0].name} has it. Make that recognisable, but do not hand it over: the engine returns it if the player wins.\n` : ''}End the patrol by emitting exactly one of these, once, when it is truly over:
+${hunted ? `This is the band that killed the player on this road and took their gear. ${activeAdventure.npcs[0].name} has it. Make that recognizable, but do not hand it over: the engine returns it if the player wins.\n` : ''}End the patrol by emitting exactly one of these, once, when it is truly over:
 - [patrol_end: victory] — the band is defeated, routed, or surrenders after a fight.
 - [patrol_end: parley] — the player talks, bribes, or intimidates their way past without a fight.
 - [patrol_end: escaped] — the player gets away.
@@ -2967,10 +2967,10 @@ GM Instructions for automated tags:
 - Rest/Advance day: [advance_day]
 - Unlock elemental ability (Elemental Crucible only, the character's own element only): [elemental_ability_unlock: fire|earth|air|water|aether]
 - Mark elemental ability as spent when used: [elemental_ability_used]
-- When the player meets the condition that lets an incorporeal or mundane-immune foe be harmed (its armour text names it: holy water, the seal, the oath, lit braziers, etc.), output [enemy_weakened] once. Until then the engine blocks mundane weapon damage to that foe.
+- When the player meets the condition that lets an incorporeal or mundane-immune foe be harmed (its armor text names it: holy water, the seal, the oath, lit braziers, etc.), output [enemy_weakened] once. Until then the engine blocks mundane weapon damage to that foe.
 - Combat conditions change the dice, so apply them only when the story clearly causes one: [status: player <condition> <rounds>] or [status: enemy <condition> <rounds>], at most ${MAX_GM_DURATION} rounds. Conditions: ${Object.entries(CONDITIONS).map(([id, c]) => `${id} (${c.desc})`).join('; ')}. stone_mantle is for the player only and entangled for foes only (the Gladiator Net; an entangled foe spends its turns struggling free, so emit no [enemy_attack] for it). The engine tracks and ends them; do not narrate a condition the tag did not apply.${activeEnemy?.conditions?.length ? ` The current foe is: ${activeEnemy.conditions.map(c => `${c.id || c.name} (${c.duration} rounds)`).join(', ')}.` : ''}${(character.stats?.statuses || []).length ? ` The player is: ${character.stats.statuses.map(s => `${s.name} (${s.duration} rounds)`).join(', ')}.` : ''}
 - Record only known reward objectives/endings for the current adventure: [objective_complete: objective_id], [ending_selected: ending_id]
-- When an enemy strikes at the player, do NOT narrate the hit landing or the player's injury. Emit the attack and let the engine roll the player's defense and apply damage: [enemy_attack: Attacker Name | attack dice | vs Dodge or Block (or vs Will for a curse, terror, possession or other mental/magical attack that armour cannot stop) | dmg damage dice | damage type | weapon], e.g. [enemy_attack: Saltblood Guard | 2d6 | vs Block | dmg 1d6 | blunt | club and wooden shield]. One tag per attack. Name the weapon the foe really uses, and include "shield" if it carries one, "two" or "twin" if it fights with a blade in each hand, or the bow/crossbow if it shoots: the engine uses it for fighting-style matchups.
+- When an enemy strikes at the player, do NOT narrate the hit landing or the player's injury. Emit the attack and let the engine roll the player's defense and apply damage: [enemy_attack: Attacker Name | attack dice | vs Dodge or Block (or vs Will for a curse, terror, possession or other mental/magical attack that armor cannot stop) | dmg damage dice | damage type | weapon], e.g. [enemy_attack: Saltblood Guard | 2d6 | vs Block | dmg 1d6 | blunt | club and wooden shield]. One tag per attack. Name the weapon the foe really uses, and include "shield" if it carries one, "two" or "twin" if it fights with a blade in each hand, or the bow/crossbow if it shoots: the engine uses it for fighting-style matchups.
 - A fight follows the player from room to room: the foe pursues. Emit [combat_end] only when the fight truly ends — the foe is defeated, subdued, bound, surrenders, or flees, or the player escapes in a way that stops the pursuit (locking a door behind them, blocking the passage, losing them). A bout, duel or spar that finishes is a fight that ends. Merely moving to another room does not end a fight.
 - When the adventure's story reaches its conclusion (the player has achieved or decisively failed its central goal and the adventure is over), emit [milestone: adventure_complete] exactly once, alongside the matching [ending_selected: ending_id] if one fits. This is the only way the adventure is recorded as completed; never emit it mid-adventure.
 - Do not award permanent skill ranks, skill points, attribute increases, major gear, gems, premium turns, or permanent abilities through freeform narration. Milestone rewards are engine-controlled.
@@ -3000,7 +3000,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const reminders = [
         quietFightNote(updatedHistory, activeEnemy),
         offeredBet(updatedHistory) ? '' : coinNote(updatedHistory, character.currency),
-        isPatrolId(activeAdventureId) || isArenaId(activeAdventureId) ? '' : wagerReminder(
+        isPatrolId(activeAdventureId) || isArenaId(activeAdventureId) ? noBetsReminder(updatedHistory) : wagerReminder(
           { ...character, progression: { ...character.progression, wagers: { ...(character.progression?.wagers || {}), ...(wagerRef.current ? { [activeAdventureId]: wagerRef.current } : openWager(character, activeAdventureId) ? { [activeAdventureId]: { status: 'settled' } } : {}) } } },
           activeAdventureId, updatedHistory),
         handedItemNote(updatedHistory, (activeAdventure?.items || []).filter(i => !paidByEngine.includes(i)), [...(character.inventory || []), ...(character.progression?.droppedPack?.items || [])]),
@@ -3299,7 +3299,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             armorSoak: armorSoak,
             style: enemyStyle.style,
             shield: enemyStyle.shield,
-            // "Incorporeal / immune to mundane damage" in the armour text is now
+            // "Incorporeal / immune to mundane damage" in the armor text is now
             // enforced on weapon hits (utils/enemyDefense.js).
             mundaneImmunity: mundaneImmunityFromArmor(foundNpcArmor),
             defenses: foundNpcStats.defenses || foundNpc.defenses || { dodge: '10', block: '10' },
@@ -4210,7 +4210,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const recovered = outcome === 'victory' && pending?.patrolEncounterId === activePatrol.encounterId ? (pending.items || []) : [];
         const roadFind = outcome === 'escaped' ? null : roadKeepsake(character);
         setCharacter(prev => applyKeepsake(applyPatrolFinish(prev, { outcome, loot }).character, roadFind));
-        cleanedText += `\n\n${describePatrolResult({ outcome, loot, recovered })}${roadFind ? `\n\nYou also found a keepsake: ${roadFind.item}. Somebody would treasure it.` : ''}`;
+        cleanedText += `\n\n${describePatrolResult({ outcome, loot, recovered }, character.progression?.droppedPack)}${roadFind ? `\n\nYou also found a keepsake: ${roadFind.item}. Somebody would treasure it.` : ''}`;
         setActiveEnemy(null);
         setCombatStance(null);
         setCounterOpportunities(null);
@@ -4501,7 +4501,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       ...prev,
       {
         role: 'model',
-        content: `*${comp.name} joins your party as a companion! While travelling with you, ${comp.name.split(' ')[0]} assists your checks (+1 to all rolls and +1d2 on ${comp.skills.map((s) => s.replace(/_/g, ' ')).join(', ')}) and helps at camp.*`,
+        content: `*${comp.name} joins your party as a companion! While traveling with you, ${comp.name.split(' ')[0]} assists your checks (+1 to all rolls and +1d2 on ${comp.skills.map((s) => s.replace(/_/g, ' ')).join(', ')}) and helps at camp.*`,
         checkDetails: null,
       },
     ]);
@@ -4699,7 +4699,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
               nextEvents.push(`Earned +${amount} local reputation with ${boon.reputation.faction} from ${comp.name}'s parting favor.`);
               if (Array.isArray(boon.reputation.merchants)) {
                 boon.reputation.merchants.forEach(mName => {
-                  // A favour improves STANDING; underworld merchants (e.g. Old
+                  // A favor improves STANDING; underworld merchants (e.g. Old
                   // Salk, in Kaelen's boon) count negative reputation as good.
                   const delta = getTrainerConfig(mName)?.evil ? -amount : amount;
                   nextRelationships[mName] = Math.max(-100, Math.min(100, (nextRelationships[mName] || 0) + delta));
@@ -4773,7 +4773,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         completed_adventures: nextCompletedAdventures,
         skillPoints: (prev.skillPoints || 0) + (isFirstCompletion ? skillPointsAwarded : 0),
         // Companions part ways here; remember who they were (data/peoples.js:
-        // e.g. the goblin clans know Skritt travelled with you).
+        // e.g. the goblin clans know Skritt traveled with you).
         progression: currentCompanions.length > 0
           ? { ...nextProgression, partedCompanions: [...new Set([...(nextProgression.partedCompanions || []), ...currentCompanions.map(c => c?.id || c)])] }
           : nextProgression,
@@ -4886,7 +4886,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     setWarningMessage(null);
     setApiError(null);
     setCharacter(prev => ({
-      ...prev,
+      // A finished place is safe: a pack set down there leaves with the hero.
+      ...(prev.is_free_roaming ? gatherPackFrom(prev, activeAdventureId).character : prev),
       is_free_roaming: false,
       companions: [],
       stats: {
@@ -4900,7 +4901,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
   /**
    * Set out on a Road Patrol: a short GM-run scene on the play screen. Unlike
-   * an adventure start nothing is refilled, re-equipped or backed up; the
+   * an adventure start nothing is refilled or backed up, and gear is only put
+   * on where the hero wears nothing (armFromPack); the
    * fatigue cost is paid now and the rest when it ends (utils/patrolEngine.js).
    */
   const startPatrol = (encounterId, regionId = null) => {
@@ -4912,7 +4914,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
     // Draw once in the event, not in an updater React may replay.
     const choices = selectPatrolChoices(encounterId);
-    setCharacter(prev => beginPatrol(prev, encounterId, choices, regionId));
+    setCharacter(prev => armFromPack(beginPatrol(prev, encounterId, choices, regionId)));
     setActiveAdventureId(patrolId);
     setActiveGmId(chosenGmId);
     setCurrentLocation(adventure.settings[0]);
@@ -4985,7 +4987,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const adventure = getAdventureById(arenaId);
     if (!adventure) return false;
 
-    setCharacter(prev => beginArenaBout(prev, bracketId));
+    setCharacter(prev => armFromPack(beginArenaBout(prev, bracketId)));
     setActiveAdventureId(arenaId);
     setActiveGmId(chosenGmId);
     setCurrentLocation(adventure.settings[0]);
@@ -5657,6 +5659,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       return;
     }
 
+    // How the GM writes the foe's name tells whether it is a person (withArticle).
+    const lastGmText = history.filter(m => m.role === 'model' && !/^\*You brace yourself/.test(m.content)).slice(-6).map(m => m.content).join('\n');
+
     // Caught in the Gladiator Net (utils/conditions.js): the foe can only
     // struggle free, so its attack never comes.
     if (cannotAttack(activeEnemy?.conditions)) {
@@ -5768,9 +5773,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const shieldRollBonus = (defenseSkillId === 'blocking')
       ? Math.floor(getShieldRollBonus(shieldName) * matchup.shieldFactor) + armorPieces.blockPenalty
       : 0;
-    // Spear reach: the first defence each round is easier, the foe has to close.
+    // Spear reach: the first defense each round is easier, the foe has to close.
     const reachBonus = !isWard && defenseCount === 0 ? (getWeaponType(weaponName)?.reach || 0) : 0;
-    if (reachBonus) matchup.notes.push(`Reach: +${reachBonus} on the first defence this round`);
+    if (reachBonus) matchup.notes.push(`Reach: +${reachBonus} on the first defense this round`);
     // Conditions (utils/conditions.js): the player's own slow the defence (Resist
     // uses its own column); the attacker's slow its attack.
     const playerConds = character.stats.statuses || [];
@@ -5847,7 +5852,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       armorSoakBase += armorPieces.soak;
       armorRollStr = `${armorName ? armorRollStr : '0'} + ${armorPieces.soak} helm/legs/feet/hands`;
     }
-    // Stone Mantle and other soak conditions stack with armour against blows.
+    // Stone Mantle and other soak conditions stack with armor against blows.
     const condSoakDice = conditionMods(playerConds).soak;
     if (condSoakDice.length && !isWard) {
       const r = condSoakDice.reduce((sum, expr) => sum + rollDiceExpression(expr), 0);
@@ -5856,9 +5861,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     }
     // Name the damage-type adjustment, or the listed parts would not add up to the total.
     if (typeModifier) armorRollStr += ` ${typeModifier > 0 ? '+' : '-'} ${Math.abs(typeModifier)} ${dt} vs ${armorType} armor`;
-    // Armour does nothing against a curse or a terror: a failed Resist takes it all.
+    // Armor does nothing against a curse or a terror: a failed Resist takes it all.
     const finalArmorSoak = isWard ? 0 : Math.max(0, armorSoakBase + typeModifier);
-    if (isWard) armorRollStr = 'armour does not stop mental or magical harm';
+    if (isWard) armorRollStr = 'armor does not stop mental or magical harm';
 
     // Shield soak
     let shieldSoak = 0;
@@ -5879,7 +5884,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
     let netDamage = 0;
     if (!defenseSuccess) {
-      // A hit that gets through always hurts a little: armour alone cannot make
+      // A hit that gets through always hurts a little: armor alone cannot make
       // you untouchable (balance playtest, src/sim). Your blows on enemies
       // already worked this way.
       netDamage = Math.max(1, rawDamage - finalArmorSoak);
@@ -6027,7 +6032,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (defenseSkillId === 'acrobatics') {
         combatResultText = `Successfully dodged! Negated all incoming damage.`;
       } else if (isWard) {
-        combatResultText = `Resisted! ${withArticle(enemyAttack.name, 'The')}'s ${enemyAttack.damageType || 'spell'} finds no hold on your will. No damage taken.`;
+        combatResultText = `Resisted! ${withArticle(enemyAttack.name, 'The', lastGmText)}'s ${enemyAttack.damageType || 'spell'} finds no hold on your will. No damage taken.`;
       } else {
         combatResultText = `Successfully blocked! Raw Damage: ${rawDamage}, Shield Soak: ${shieldSoak} (${shieldRollStr || '0'}), Armor Soak: ${finalArmorSoak} (${armorRollStr || '0'}). Net damage taken: ${netDamage} ${tires ? 'Fatigue' : 'HP'}.`;
       }
@@ -6056,7 +6061,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     const displayTime = formatTime(timeResult.nextDay, timeResult.nextHour);
     const newLogMsg = {
       role: 'model',
-      content: `*You brace yourself as ${withArticle(enemyAttack.name)} attacks!* \n\n${rollText}\n\n${combatResultText}\n\n[Notice: 10 seconds passed. Current time: ${displayTime}. Fatigue: ${(localFatigue - 0.1 - fatigueLoss).toFixed(1)}/${character.stats.maxFatigue?.toFixed(1)}]`,
+      content: `*You brace yourself as ${withArticle(enemyAttack.name, 'the', lastGmText)} attacks!* \n\n${rollText}\n\n${combatResultText}\n\n[Notice: 10 seconds passed. Current time: ${displayTime}. Fatigue: ${(localFatigue - 0.1 - fatigueLoss).toFixed(1)}/${character.stats.maxFatigue?.toFixed(1)}]`,
       checkDetails: null
     };
 
@@ -6516,7 +6521,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         if (!consumed) return prev;
         return { ...prev, inventory: nextInventory, stats: { ...prev.stats, bladeCoating: { id: coating.id, label: coating.label, die: coating.die, damageType: coating.damageType, hits: coating.hits } } };
       });
-      engineNote(`*You work the ${coating.label.toLowerCase()} into the edge of your ${blade}.*\n\n[Item Used: ${itemName}. Your next ${coating.hits} melee hits each deal +${coating.die} ${coating.damageType} damage that armour does not stop.]`);
+      engineNote(`*You work the ${coating.label.toLowerCase()} into the edge of your ${blade}.*\n\n[Item Used: ${itemName}. Your next ${coating.hits} melee hits each deal +${coating.die} ${coating.damageType} damage that armor does not stop.]`);
       return;
     }
     const scroll = getScroll(itemName);
@@ -7225,7 +7230,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
   };
 
   /**
-   * Have a smith forge plate armour from 4 Steel Plates or Iron Ingots
+   * Have a smith forge plate armor from 4 Steel Plates or Iron Ingots
    * (utils/forging.js), or do it yourself at their forge with Smithing 3 and
    * smithing tools (no fee). Takes 2 days. Returns an error message or null.
    */
@@ -7240,8 +7245,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       stats.day = timeResult.nextDay;
       stats.hour = timeResult.nextHour;
       const storyEvent = self
-        ? `Spent ${PLATE_RECIPE.days} days at ${merchantName}'s forge hammering out a suit of plate armour.`
-        : `${merchantName} forged a suit of plate armour from the metal you brought, over ${PLATE_RECIPE.days} days.`;
+        ? `Spent ${PLATE_RECIPE.days} days at ${merchantName}'s forge hammering out a suit of plate armor.`
+        : `${merchantName} forged a suit of plate armor from the metal you brought, over ${PLATE_RECIPE.days} days.`;
       return { ...forged, stats, storyEvents: [...(prev.storyEvents || []), storyEvent] };
     });
     return null;
@@ -7567,12 +7572,12 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         for (let i = 0; i < skillRanks; i++) skillRoll += rollDie(2);
 
         // The enemy dodges, or blocks if it carries a shield; style matchups apply.
-        // Weapon traits (data/gearStats.js): flail ignores shields, crushing vs armour.
+        // Weapon traits (data/gearStats.js): flail ignores shields, crushing vs armor.
         const wType = weaponProps.type;
         const traitMods = traitDamageMods(wType, activeEnemy.armorSoak);
         const enemyDef = rollEnemyDefense(activeEnemy, getPlayerFightingStyle(character.equipment, 'melee'), rollDiceExpression, { ignoreShield: !!wType?.ignoresShield });
         const defenseRoll = enemyDef.roll;
-        const traitNote = [weaponProps.traitHit ? `${wType.label} ${weaponProps.traitHit > 0 ? '+' : ''}${weaponProps.traitHit} to hit` : '', traitMods.damage ? `crushing +${traitMods.damage} vs armour` : ''].filter(Boolean).join('; ');
+        const traitNote = [weaponProps.traitHit ? `${wType.label} ${weaponProps.traitHit > 0 ? '+' : ''}${weaponProps.traitHit} to hit` : '', traitMods.damage ? `crushing +${traitMods.damage} vs armor` : ''].filter(Boolean).join('; ');
         const matchupStr = (enemyDef.notes.length ? ` Matchup: ${enemyDef.notes.join('; ')}.` : '') + (traitNote ? ` Weapon: ${traitNote}.` : '');
         const luckGain = bendAttack(attr1Roll + attr2Roll + skillRoll, character.attributes.coordination, character.attributes.power, skillRanks);
         const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + weaponProps.attackBonus + weaponProps.traitHit + strike.pen.hit + atkPen.total + (idx === 0 ? (nextRollModifier || 0) : 0);
@@ -7588,7 +7593,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         if (totalRoll >= defenseRoll) {
           const rawDmg = Math.max(0, rollDiceExpression(weaponProps.dice) + dmgBonus + weaponProps.damageBonus + keystoneAtkDmg + strike.pen.damage + traitMods.damage);
           const soak = Math.max(0, rollDiceExpression(activeEnemy.armorSoak || "1d3") - traitMods.pierce);
-          // A coated blade (venom, ember oil; utils/itemUses.js) adds its die past armour.
+          // A coated blade (venom, ember oil; utils/itemUses.js) adds its die past armor.
           const coat = coatingLeft > 0 ? coatingDamage(bladeCoating, activeEnemy) : { damage: 0, note: '' };
           if (coatingLeft > 0) coatingLeft -= 1;
           const netDmg = applyImmunity(Math.max(1, rawDmg - soak) + crit) + coat.damage;
@@ -7645,7 +7650,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const bowDice = isCrossbow && !equippedRanged ? "1d8" : bowProfile.dice;
 
       // Bow traits (data/gearStats.js): a short bow looses two quick shots at a
-      // penalty; a crossbow hits hard and pierces armour but must reload after
+      // penalty; a crossbow hits hard and pierces armor but must reload after
       // every shot, which takes the next ranged action; a sling hurls stones.
       const bowType = bowProfile.type || getWeaponType(bowName);
       const atkPen = getAttackPenalty(character);
@@ -7689,7 +7694,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             enemyDef.notes.length ? `Matchup: ${enemyDef.notes.join('; ')}.` : '',
             atkPen.text ? `Penalties: ${atkPen.text}.` : '',
             traitHit ? `Weapon trait: ${traitHit > 0 ? '+' : ''}${traitHit} to hit.` : '',
-            traitMods.pierce ? `Bolt pierces ${traitMods.pierce} armour.` : '',
+            traitMods.pierce ? `Bolt pierces ${traitMods.pierce} armor.` : '',
             immunity.note ? `${immunity.note}.` : '',
           ].filter(Boolean).join(' ');
           const rollStr = `Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Coord: ${attr2Roll}, Marksmanship: ${skillRoll}${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${bowProfile.attackBonus ? `, Weapon Bonus: +${bowProfile.attackBonus}` : ''}${traitHit ? `, Steady: ${traitHit > 0 ? '+' : ''}${traitHit}` : ''}${effectTexts.length ? `, Reward Effects: ${effectTexts.join('; ')}` : ''})`;
@@ -7928,7 +7933,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const contestStr = canBlock
         ? `Casting Roll: ${totalRoll} (Attunement: ${attr1Roll}, Power: ${attr2Roll}, Arcane Shaping: ${skillRoll}${penStr}) vs Shield Block: ${enemyDef.roll}. ${blocked ? `Caught on the shield! Shield: 1d${enemyDef.blockDie} (${shieldBlock}); the flames do not take hold.` : 'The flames roar past the shield. Hit!'}`
         : 'A cone of flame cannot be dodged and the foe has no shield. Hit!';
-      systemNotice = `[Combat Action: Cinderbreath (Fire elemental power, once between rests) vs ${activeEnemy.name}. ${contestStr} Fire Damage: ${fire.dice} (${fire.raw}), armour soak halved to ${fire.soak}.${affinityStr} Net Damage: ${fire.net}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.${fire.burns ? ` ${activeEnemy.name} is set alight: Burning for ${CINDERBREATH_BURN_ROUNDS} rounds, 1d4 each round that armour does not stop.` : ''}${canBlock && enemyDef.notes.length ? ` Block notes: ${enemyDef.notes.join('; ')}.` : ''} The engine has resolved the power and marked it spent; narrate the flames, do not roll damage or output [elemental_ability_used].]${nextHp === 0 ? ' [combat_end]' : ''}`;
+      systemNotice = `[Combat Action: Cinderbreath (Fire elemental power, once between rests) vs ${activeEnemy.name}. ${contestStr} Fire Damage: ${fire.dice} (${fire.raw}), armor soak halved to ${fire.soak}.${affinityStr} Net Damage: ${fire.net}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.${fire.burns ? ` ${activeEnemy.name} is set alight: Burning for ${CINDERBREATH_BURN_ROUNDS} rounds, 1d4 each round that armor does not stop.` : ''}${canBlock && enemyDef.notes.length ? ` Block notes: ${enemyDef.notes.join('; ')}.` : ''} The engine has resolved the power and marked it spent; narrate the flames, do not roll damage or output [elemental_ability_used].]${nextHp === 0 ? ' [combat_end]' : ''}`;
     } else if (maneuverType === 'stone_mantle') {
       // The Earth power: no roll, it simply takes hold. The mantle is added
       // after sendPlayerAction ticks this turn's conditions, so it covers the
@@ -7937,7 +7942,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const rounds = stoneMantleRounds(character.stats?.level || 1);
       stoneMantle = rounds;
       actionDesc = 'I call on Stone Mantle, and my skin hardens into living stone!';
-      systemNotice = `[Combat Action: Stone Mantle (Earth elemental power, once between rests). For ${rounds} rounds the player has +1d6 soak against physical blows, stacking with armour (not against curses or terror). The engine has applied it and marked the power spent; narrate it, do not output status or elemental_ability_used tags. ${activeEnemy.name} acts as normal.]`;
+      systemNotice = `[Combat Action: Stone Mantle (Earth elemental power, once between rests). For ${rounds} rounds the player has +1d6 soak against physical blows, stacking with armor (not against curses or terror). The engine has applied it and marked the power spent; narrate it, do not output status or elemental_ability_used tags. ${activeEnemy.name} acts as normal.]`;
       recordDiceRoll({ type: 'combat_stance', title: 'Stone Mantle', subtitle: `+1d6 soak for ${rounds} rounds`, maneuverType, detailsText: systemNotice });
     } else if (maneuverType === 'tide_mend') {
       // The Water power: resolved in sendPlayerAction with the healing items.

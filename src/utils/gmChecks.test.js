@@ -15,6 +15,13 @@ describe('names', () => {
     expect(withArticle('The Bell Grief')).toBe('The Bell Grief');
     expect(withArticle('Goblin Scout', 'The')).toBe('The Goblin Scout');
   });
+  it('gives a person no article, and a kind of foe always one', () => {
+    for (const name of ['Sevrin the Chain-Breaker', 'Old Torvald Ironhide', 'Captain Rusk']) expect(withArticle(name)).toBe(name);
+    expect(withArticle('Marra Two-Spears', 'the', 'The gate opens. Marra Two-Spears bows.')).toBe('Marra Two-Spears');
+    expect(withArticle('Malrec', 'the', '“Enough.” Malrec’s blade rises.')).toBe('Malrec');
+    expect(withArticle('Saltblood Guard', 'the', 'The Saltblood Guard steps out of the Saltblood mines. A Saltblood Guard shouts.')).toBe('the Saltblood Guard');
+    expect(withArticle('Goblin Scout', 'the', 'Goblins! The goblin scout leaps.')).toBe('the Goblin Scout');
+  });
 });
 
 describe('checks the GM asks for', () => {

@@ -22,7 +22,7 @@ export const SUPPLY_DEPOTS = {
       'Leather Armor', 'Leather Pants', 'Leather Boots', 'Leather Gloves',
       'Bedroll', 'Tinderbox', 'Waterskin', 'Rations (5)',
     ],
-    // A step above ordinary gear: heavier armour, a better weapon, healing.
+    // A step above ordinary gear: heavier armor, a better weapon, healing.
     good: [
       'Steel Chainmail', 'Iron Plate Helm', 'Iron Greatsword', 'Plate Greaves',
       'Steel Sabatons', 'Plate Gauntlets', 'Medium Backpack', 'Silver Ring',

@@ -63,9 +63,9 @@ export const ADVENTURE_DEPTH_METADATA = {
       {
         id: 'restore_aldric_honor',
         title: 'Restore Lord Aldric\'s Honor',
-        hint: 'Recover Aldric\'s signet ring or journal in the Lord\'s Study and honour his true oath at the Chapel altar.',
+        hint: 'Recover Aldric\'s signet ring or journal in the Lord\'s Study and honor his true oath at the Chapel altar.',
         rewardText: '+2 Morality & Aldric Voss lends his spectral shield in the finale.',
-        reward: { morality: 2, climaxNote: 'Lord Aldric Voss recognises his honoured oath and stands with you to shield the children against Malachar.' },
+        reward: { morality: 2, climaxNote: 'Lord Aldric Voss recognizes his honored oath and stands with you to shield the children against Malachar.' },
       },
       {
         id: 'soothe_trapped_children',
@@ -181,7 +181,7 @@ export const ADVENTURE_DEPTH_METADATA = {
       },
       {
         id: 'ss_pray_archivists',
-        title: 'Honour the Drowned Archivists',
+        title: 'Honor the Drowned Archivists',
         hint: 'Offer a respectful prayer or Elvish verse for the spirits bound to the flooded stacks.',
         rewardText: '+2 Morality & Archivist Vaelin greets you with respect.',
         reward: { morality: 2, climaxNote: 'Vaelin Deep-Eye senses your reverence for the elven dead and lowers his guard during parley.' },
@@ -218,7 +218,7 @@ export const ADVENTURE_DEPTH_METADATA = {
       },
       {
         id: 'as_wind_cairn',
-        title: 'Honour the Sky-Folk Wind Cairn',
+        title: 'Honor the Sky-Folk Wind Cairn',
         hint: 'Pause at a weathered sky-cairn and speak a wind-blessing or restore its fallen stones.',
         rewardText: '+2 Morality & +1 gp 5 sp in votive coins.',
         reward: { coinCp: 150, morality: 2 },
@@ -333,7 +333,7 @@ export const ADVENTURE_DEPTH_METADATA = {
         id: 'ic_rigged_ledger',
         title: 'Expose the Rigged Betting Ledger',
         hint: 'In Noble Gallery, catch the corrupt betting lord bribing gatekeepers and expose the fix.',
-        rewardText: '+3 gp, +2 Morality & the crowd roars in your favour on the Champion Dais.',
+        rewardText: '+3 gp, +2 Morality & the crowd roars in your favor on the Champion Dais.',
         reward: { coinCp: 300, morality: 2, climaxNote: 'Knowing the match was rigged, the roaring crowd backs you, rattling Champion Durn.' },
       },
     ],
@@ -469,7 +469,7 @@ export const ADVENTURE_DEPTH_METADATA = {
         title: 'Decode the Rival Spy Signals',
         hint: 'In Mirror Hedge, read the candle-flicker hand signals exchanged between undercover agents.',
         rewardText: '+2 gp & reveals the assassin\'s mask before the finale.',
-        reward: { coinCp: 200, climaxNote: 'You already recognise the Vesper Knife\'s telltale mask and stance at the Fountain.' },
+        reward: { coinCp: 200, climaxNote: 'You already recognize the Vesper Knife\'s telltale mask and stance at the Fountain.' },
       },
       {
         id: 'go_protect_servant',
@@ -518,7 +518,7 @@ export const ADVENTURE_DEPTH_METADATA = {
       {
         id: 'dm_harbormaster_log',
         title: 'Recover Harbormaster Quill\'s Log',
-        hint: 'In Sunken Council Vault, salvage the sealed harbour logbook proving who opened the sluices.',
+        hint: 'In Sunken Council Vault, salvage the sealed harbor logbook proving who opened the sluices.',
         rewardText: '+2 gp & +1 Morality.',
         reward: { coinCp: 200, morality: 1 },
       },
@@ -554,10 +554,10 @@ export const ADVENTURE_DEPTH_METADATA = {
       },
       {
         id: 'tt_guardian_stag',
-        title: 'Honour the Barbed Guardian Stag',
+        title: 'Honor the Barbed Guardian Stag',
         hint: 'On Thornwold Deep Path, approach the guardian stag peacefully with calm murmurs or an offering.',
         rewardText: '+2 Morality & the stag guides you safely to the Oath Stone Circle.',
-        reward: { morality: 2, climaxNote: 'The Guardian Stag vouches for your honour before Briar-Eyed Leth.' },
+        reward: { morality: 2, climaxNote: 'The Guardian Stag vouches for your honor before Briar-Eyed Leth.' },
       },
     ],
   },

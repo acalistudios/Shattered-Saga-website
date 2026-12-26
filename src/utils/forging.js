@@ -1,9 +1,9 @@
-// Heavy armour is earned, not bought (Hans 2026-11-20). Shops sell nothing
-// heavier than chainmail. Plate armour comes from:
+// Heavy armor is earned, not bought (Hans 2026-11-20). Shops sell nothing
+// heavier than chainmail. Plate armor comes from:
 // - Durn Ashjaw's Arena Plate, the Iron Colosseum's special reward;
 // - a smith forging it from 4 pieces of metal: Steel Plates (stripped from
-//   plate-armoured Inquisition knights on the road from level 7) or Iron
-//   Ingots (sold by travelling merchants, sometimes found on late road bands).
+//   plate-armored Inquisition knights on the road from level 7) or Iron
+//   Ingots (sold by traveling merchants, sometimes found on late road bands).
 //   A smith charges a fee; a character with Smithing 3 and smithing tools can
 //   do the work at the smith's forge and pay only for the metal.
 // Chainmail cannot be broken down into plates.
@@ -18,7 +18,7 @@ export const PLATE_RECIPE = {
   result: 'Forged Plate Armor',
 };
 
-/** Who has a forge that can work plate: named smiths, or a smith/armourer role. */
+/** Who has a forge that can work plate: named smiths, or a smith/armorer role. */
 export const FORGE_MERCHANTS = ['Vance Coalhand', 'Hask of Basalt Ridge', 'Savax the Locker-Keeper'];
 export const isForgeMerchant = (merchant) =>
   FORGE_MERCHANTS.includes(merchant?.name) || /\b(black)?smith\b|armou?rer|weaponsmith/i.test(merchant?.role || '');
@@ -26,7 +26,7 @@ export const isForgeMerchant = (merchant) =>
 const PIECE = /^(steel plate|iron ingot)s?\b/i;
 const SMITH_TOOLS = /smithing tools|masterwork tool kit/i;
 
-/** Metal carried for plate armour: { plates, ingots, total }. */
+/** Metal carried for plate armor: { plates, ingots, total }. */
 export function countPlateMetal(inventory) {
   let plates = 0;
   let ingots = 0;
@@ -64,7 +64,7 @@ export function takePlateMetal(inventory, n) {
 export const hasSmithingTools = (character) =>
   [...(character?.inventory || []), ...Object.values(character?.equipment || {})].some(i => typeof i === 'string' && SMITH_TOOLS.test(i));
 
-/** Can this character forge the armour themselves (no fee)? */
+/** Can this character forge the armor themselves (no fee)? */
 export const canSelfForge = (character) =>
   (character?.skills?.smithing || 0) >= PLATE_RECIPE.selfSmithingRank && hasSmithingTools(character);
 
@@ -77,15 +77,15 @@ const toCoins = (cp) => ({ gp: Math.floor(cp / 100), sp: Math.floor((cp % 100) /
  */
 export function forgeBlocker(character, { self = false } = {}) {
   const metal = countPlateMetal(character?.inventory);
-  if (metal.total < PLATE_RECIPE.pieces) return `Plate armour needs ${PLATE_RECIPE.pieces} Steel Plates or Iron Ingots; you have ${metal.total}.`;
+  if (metal.total < PLATE_RECIPE.pieces) return `Plate armor needs ${PLATE_RECIPE.pieces} Steel Plates or Iron Ingots; you have ${metal.total}.`;
   if (self && !canSelfForge(character)) return `Forging it yourself needs Smithing ${PLATE_RECIPE.selfSmithingRank} and smithing tools.`;
   if (!self && walletCp(character) < PLATE_RECIPE.smithFeeCp) return `The smith's fee is ${PLATE_RECIPE.smithFeeCp / 100} gp.`;
   return null;
 }
 
 /**
- * Forge the armour: takes the metal (and the fee unless self), adds the
- * armour to the pack. Time passing is left to the caller. Returns the new
+ * Forge the armor: takes the metal (and the fee unless self), adds the
+ * armor to the pack. Time passing is left to the caller. Returns the new
  * character, or the same one when blocked.
  */
 export function forgePlateArmor(character, { self = false } = {}) {

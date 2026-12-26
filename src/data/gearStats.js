@@ -1,4 +1,4 @@
-// One table for what weapons, shields and armour do (Hans 2026-11-17).
+// One table for what weapons, shields and armor do (Hans 2026-11-17).
 //
 // Combat (utils/rewardEngine.js, hooks/useGameState.js), shop prices
 // (utils/items.js) and the item descriptions in the shop and inventory all read
@@ -18,10 +18,10 @@ import { describeItemUse } from '../utils/itemUses';
 //   hitMod        +/- to hit (finesse rapier, clumsy flail, unwieldy battle axe)
 //   quick         { strikes, hit }: several shots per action at a penalty (short bow)
 //   reload        shoots every other action; the next one reloads (crossbow)
-//   armorPierce   ignores that much enemy armour soak (crossbow)
-//   crushing      + damage against medium or heavy armour (mace, warhammer)
+//   armorPierce   ignores that much enemy armor soak (crossbow)
+//   crushing      + damage against medium or heavy armor (mace, warhammer)
 //   ignoresShield the enemy's shield adds nothing to its block (flail)
-//   reach         + to your first defence each round (spear)
+//   reach         + to your first defense each round (spear)
 //   parryDie      parries with this die instead of the usual (halberd haft)
 // Tuned with the balance playtest (src/sim/balance.playtest.test.js).
 export const WEAPON_TYPES = [
@@ -31,16 +31,16 @@ export const WEAPON_TYPES = [
   // below can be thrown too, less well. Thrown weapons are always recovered.
   { key: 'throwingknife', match: ['throwing knife', 'throwing knives', 'throwing dagger'], label: 'Throwing knife', dice: '1d4', damageType: 'piercing', skill: 'light_weapons', hands: 1, size: 'small', valueCp: 25, thrown: { dice: '1d4+1', hit: 1, made: true }, trait: 'Made to throw: thrown 1d4+1, +1 to hit' },
   { key: 'throwingaxe', match: ['throwing axe', 'tomahawk', 'francisca'], label: 'Throwing axe', dice: '1d6', damageType: 'edged', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 70, thrown: { dice: '1d8+1', hit: -1, made: true }, trait: 'Made to throw: thrown 1d8+1, -1 to hit' },
-  { key: 'javelin', match: ['javelin'], label: 'Javelin', dice: '1d6', damageType: 'piercing', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 60, thrown: { dice: '1d6+1', hit: 0, pierce: 1, made: true }, trait: 'Made to throw: thrown 1d6+1, ignores 1 armour' },
+  { key: 'javelin', match: ['javelin'], label: 'Javelin', dice: '1d6', damageType: 'piercing', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 60, thrown: { dice: '1d6+1', hit: 0, pierce: 1, made: true }, trait: 'Made to throw: thrown 1d6+1, ignores 1 armor' },
   // Two-handed melee weapons are 1d10 (2d6 out-damaged every other style in
   // scripts/combat-matchups.mjs); the battle axe trades accuracy for a d12.
   { key: 'greatsword', match: ['greatsword'], label: 'Greatsword', dice: '1d10', damageType: 'edged', skill: 'heavy_weapons', hands: 2, valueCp: 500, trait: 'Balanced: no drawback' },
   { key: 'battleaxe', match: ['battle axe', 'battleaxe', 'greataxe'], label: 'Battle axe', dice: '1d12', damageType: 'edged', skill: 'heavy_weapons', hands: 2, valueCp: 550, hitMod: -1, trait: 'Unwieldy: -1 to hit' },
-  { key: 'warhammer', match: ['warhammer', 'maul', 'sledge', 'pickaxe', 'mining pick', 'war pick'], label: 'Warhammer', dice: '1d10', damageType: 'blunt', skill: 'heavy_weapons', hands: 2, valueCp: 500, crushing: 1, trait: 'Crushing: +1 damage against medium or heavy armour' },
+  { key: 'warhammer', match: ['warhammer', 'maul', 'sledge', 'pickaxe', 'mining pick', 'war pick'], label: 'Warhammer', dice: '1d10', damageType: 'blunt', skill: 'heavy_weapons', hands: 2, valueCp: 500, crushing: 1, trait: 'Crushing: +1 damage against medium or heavy armor' },
   { key: 'halberd', match: ['halberd', 'glaive', 'poleaxe', 'bardiche'], label: 'Halberd', dice: '1d10', damageType: 'edged', skill: 'heavy_weapons', hands: 2, valueCp: 550, parryDie: 6, trait: 'Long haft: parries 1d6' },
   { key: 'polearm', match: ['scythe'], label: 'War scythe', dice: '1d10', damageType: 'edged', skill: 'heavy_weapons', hands: 2, valueCp: 500, trait: 'Balanced: no drawback' },
   { key: 'staff', match: ['quarterstaff', 'staff'], label: 'Staff', dice: '1d6', damageType: 'blunt', skill: 'heavy_weapons', hands: 2, valueCp: 20 },
-  { key: 'crossbow', match: ['crossbow'], label: 'Crossbow', dice: '1d10+1', damageType: 'piercing', skill: 'marksmanship', hands: 2, valueCp: 600, ranged: true, reload: true, armorPierce: 2, trait: 'Slow: shoots every other action (the next reloads); bolts ignore 2 armour' },
+  { key: 'crossbow', match: ['crossbow'], label: 'Crossbow', dice: '1d10+1', damageType: 'piercing', skill: 'marksmanship', hands: 2, valueCp: 600, ranged: true, reload: true, armorPierce: 2, trait: 'Slow: shoots every other action (the next reloads); bolts ignore 2 armor' },
   { key: 'longbow', match: ['longbow'], label: 'Longbow', dice: '1d8', damageType: 'piercing', skill: 'marksmanship', hands: 2, valueCp: 400, ranged: true, hitMod: 1, trait: 'Steady: +1 to hit' },
   { key: 'shortbow', match: ['short bow', 'shortbow'], label: 'Short bow', dice: '1d6', damageType: 'piercing', skill: 'marksmanship', hands: 2, valueCp: 250, ranged: true, quick: { strikes: 2, hit: -2 }, trait: 'Quick: two shots each action, each at -2 to hit' },
   { key: 'bow', match: ['bow'], label: 'Bow', dice: '1d6', damageType: 'piercing', skill: 'marksmanship', hands: 2, valueCp: 300, ranged: true },
@@ -52,8 +52,8 @@ export const WEAPON_TYPES = [
   { key: 'sickle', match: ['sickle'], label: 'Sickle', dice: '1d6', damageType: 'edged', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 50 },
   { key: 'club', match: ['club', 'cudgel'], label: 'Club', dice: '1d4', damageType: 'blunt', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 10 },
   { key: 'flail', match: ['flail', 'morning star', 'morningstar'], label: 'Flail', dice: '1d8', damageType: 'blunt', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 200, hitMod: -1, ignoresShield: true, trait: 'Wraps the guard: enemy shields add nothing to their block; clumsy, -1 to hit' },
-  { key: 'mace', match: ['mace', 'hammer'], label: 'Mace', dice: '1d6', damageType: 'blunt', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 150, crushing: 2, trait: 'Crushing: +2 damage against medium or heavy armour' },
-  { key: 'spear', match: ['spear', 'trident', 'pike'], label: 'Spear', dice: '1d6', damageType: 'piercing', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 100, reach: 1, thrown: { dice: '1d6', hit: -1 }, trait: 'Reach: +1 to your first defence each round' },
+  { key: 'mace', match: ['mace', 'hammer'], label: 'Mace', dice: '1d6', damageType: 'blunt', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 150, crushing: 2, trait: 'Crushing: +2 damage against medium or heavy armor' },
+  { key: 'spear', match: ['spear', 'trident', 'pike'], label: 'Spear', dice: '1d6', damageType: 'piercing', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 100, reach: 1, thrown: { dice: '1d6', hit: -1 }, trait: 'Reach: +1 to your first defense each round' },
   { key: 'axe', match: ['axe'], label: 'Axe', dice: '1d8', damageType: 'edged', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 200 },
   { key: 'sword', match: ['longsword', 'sword', 'spatha', 'blade', 'sabre', 'saber'], label: 'Sword', dice: '1d8', damageType: 'edged', skill: 'light_weapons', hands: 1, size: 'medium', valueCp: 200 },
   { key: 'torch', match: ['torch'], label: 'Torch', dice: '1d4', damageType: 'fire', skill: 'light_weapons', hands: 1, size: 'small', valueCp: 1 },
@@ -74,10 +74,10 @@ export function getParryDie(weaponName) {
   return w.parryDie || PARRY_DIE[w.hands] || 0;
 }
 
-/** Enemy armour weight from its soak die (what crushing weapons care about). */
+/** Enemy armor weight from its soak die (what crushing weapons care about). */
 export const enemyArmorWeight = (armorSoak) => (/1d6/.test(armorSoak || '') ? 'heavy' : /1d4/.test(armorSoak || '') ? 'medium' : 'light');
 
-/** Trait damage against an enemy: crushing bonus and armour pierce. */
+/** Trait damage against an enemy: crushing bonus and armor pierce. */
 export function traitDamageMods(weaponType, enemyArmorSoak) {
   if (!weaponType) return { damage: 0, pierce: 0 };
   const heavyish = enemyArmorWeight(enemyArmorSoak) !== 'light';
@@ -101,18 +101,18 @@ export function getShieldRollBonus(shieldName) {
   return shieldName ? getShieldType(shieldName).rollBonus : 0;
 }
 
-// Armour soak, and how each weight handles damage types (useGameState).
+// Armor soak, and how each weight handles damage types (useGameState).
 export const ARMOR_TYPES = {
-  light: { label: 'Light armour', soak: '1d3', note: '-2 vs piercing' },
-  medium: { label: 'Medium armour', soak: '1d4', note: '+2 vs piercing, -2 vs blunt' },
-  heavy: { label: 'Heavy armour', soak: '1d6', note: '+2 vs edged, -2 vs blunt' },
+  light: { label: 'Light armor', soak: '1d3', note: '-2 vs piercing' },
+  medium: { label: 'Medium armor', soak: '1d4', note: '+2 vs piercing, -2 vs blunt' },
+  heavy: { label: 'Heavy armor', soak: '1d6', note: '+2 vs edged, -2 vs blunt' },
 };
 
 // Helmets, leggings, boots and gloves (Hans 2026-11-18). Each metal piece is
 // worth 2 points and each leather piece 1; every 4 points soak 1 more damage,
 // so a full metal set adds +2 soak and a full leather set +1. Every two metal
 // pieces cost -1 on dodges. Kept small: scripts/combat-sim.mjs showed +1 soak
-// per piece made heavy armour nearly unbeatable against 1d6-1d8 enemy hits.
+// per piece made heavy armor nearly unbeatable against 1d6-1d8 enemy hits.
 export const ARMOR_PIECE_SLOTS = ['head', 'legs', 'feet', 'hands'];
 const METAL_PIECE = /plate|iron|steel|chain|mail|sabaton|gauntlet|greave|helm\b/i;
 const LEATHER_PIECE = /leather|hide|studded|boots|gloves|pants|helmet|cap\b|bracer/i;
@@ -149,7 +149,7 @@ export function getArmorPieces(equipment = {}) {
 // the rest are picked up after the fight. Nothing thrown affects an
 // incorporeal foe except holy water.
 //   quick        throws per action (each at `hit`)
-//   ignoresArmor the foe's armour soak does not apply
+//   ignoresArmor the foe's armor soak does not apply
 //   holy         full dice only against undead, demons and spirits; weakens the incorporeal
 //   effect       'smoke' (no roll: choking cloud on both sides) or 'entangle' (net)
 //   unblockable  a shield does not stop it (the foe can only dodge)
@@ -157,7 +157,7 @@ export function getArmorPieces(equipment = {}) {
 export const THROWN_ITEMS = [
   { key: 'darts', match: ['dart'], label: 'Darts', dice: '1d3', damageType: 'piercing', hit: 0, quick: 2, made: true, stack: true, trait: 'Two throws each action, 1d3 each' },
   { key: 'rocks', match: ['rocks', 'throwing stone'], label: 'Rocks', dice: '1d2', damageType: 'blunt', hit: -1, stack: true, trait: 'A rock: 1d2, -1 to hit; pick more up outside a fight' },
-  { key: 'acid', match: ['acid flask'], label: 'Acid flask', dice: '2d4', damageType: 'acid', hit: 0, ignoresArmor: true, consumed: true, made: true, trait: '2d4 acid that ignores armour; the flask breaks' },
+  { key: 'acid', match: ['acid flask'], label: 'Acid flask', dice: '2d4', damageType: 'acid', hit: 0, ignoresArmor: true, consumed: true, made: true, trait: '2d4 acid that ignores armor; the flask breaks' },
   { key: 'holywater', match: ['holy water'], label: 'Holy water', dice: '2d6', damageType: 'holy', hit: 0, ignoresArmor: true, holy: true, consumed: true, made: true, trait: '2d6 against undead, demons and spirits (1 against anything else); a hit weakens an incorporeal foe so steel can harm it; the vial breaks' },
   { key: 'smoke', match: ['smoke bomb'], label: 'Smoke bomb', effect: 'smoke', consumed: true, made: true, trait: 'Acrid smoke: everyone in the cloud, you included, is -3 to hit for 3 rounds' },
   { key: 'net', match: ['gladiator net'], label: 'Gladiator net', effect: 'entangle', hit: 0, unblockable: true, made: true, trait: 'No damage; a caught foe is entangled for 0-3 rounds and can only struggle free. A shield does not help it' },
@@ -217,7 +217,7 @@ const plusOf = (name) => {
 
 /**
  * A one-line description of what a piece of gear does in play, or '' for
- * anything that isn't a weapon, shield or body armour.
+ * anything that isn't a weapon, shield or body armor.
  */
 export function describeGear(itemName) {
   if (!itemName) return '';
@@ -252,8 +252,8 @@ export function describeGear(itemName) {
     return `${a.label}: absorbs ${a.soak}${bonus} damage (${a.note})`;
   }
   const piece = getArmorPieceType(itemName);
-  if (piece === 'metal') return 'Metal armour piece (helm, legs, feet or hands): every 2 add +1 soak and -1 to dodge; a full set of 4 is also -1 to block';
-  if (piece === 'leather') return 'Leather armour piece (helm, legs, feet or hands): every 4 add +1 soak';
+  if (piece === 'metal') return 'Metal armor piece (helm, legs, feet or hands): every 2 add +1 soak and -1 to dodge; a full set of 4 is also -1 to block';
+  if (piece === 'leather') return 'Leather armor piece (helm, legs, feet or hands): every 4 add +1 soak';
   return '';
 }
 
