@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { needsBothHands, questGear } from './questGear';
+import { needsBothHands, questGear, settleHands, wearItem } from './questGear';
+import { validateCharacterSchema } from '../hooks/useGameState';
 
 const EMPTY = {
   head: null, neck: null, body: null, legs: null, feet: null, hands: null,
   hand_right: null, hand_left: null, ring_left: null, ring_right: null,
   backpack: null, hip_left: null, hip_right: null, hip_left_sheathed: null, hip_right_sheathed: null,
 };
+
+describe('a two-handed weapon leaves no hand for anything else', () => {
+  const hands = (gear) => [gear.hand_right, gear.hand_left];
+
+  it.each(['Greatsword', 'Battle Axe', 'War Scythe', 'Halberd', 'Quarterstaff', 'Longbow', "Kaelen's Tempered Sledge"])('%s takes both', (item) => {
+    expect(needsBothHands(item)).toBe(true);
+    expect(hands(wearItem({ ...EMPTY, hand_right: 'Dagger', hand_left: 'Iron Shield' }, 'hand_right', item))).toEqual([item, null]);
+    expect(hands(wearItem({ ...EMPTY, hand_right: item }, 'hand_left', 'Iron Shield'))).toEqual([null, 'Iron Shield']);
+  });
+  it.each(['Dagger', 'Longsword', 'Iron Shield', 'Spear', 'Torch', 'Leather Boots', '', null])('%s does not', (item) => {
+    expect(needsBothHands(item)).toBe(false);
+  });
+  it('leaves one-handed pairs and other slots alone', () => {
+    expect(hands(wearItem({ ...EMPTY, hand_right: 'Longsword' }, 'hand_left', 'Iron Shield'))).toEqual(['Longsword', 'Iron Shield']);
+    expect(hands(wearItem({ ...EMPTY, hand_right: 'Greatsword' }, 'feet', 'Leather Boots'))).toEqual(['Greatsword', null]);
+  });
+  it('corrects an older save and never loses the item', () => {
+    const worn = { ...EMPTY, hand_right: 'Greatsword', hand_left: 'Iron Shield' };
+    expect(settleHands(worn, ['Greatsword', 'Iron Shield'])).toEqual({ equipment: { ...worn, hand_left: null }, inventory: ['Greatsword', 'Iron Shield'] });
+    expect(settleHands(worn, ['Greatsword']).inventory).toEqual(['Greatsword', 'Iron Shield']);
+    expect(hands(settleHands({ ...EMPTY, hand_right: 'Dagger', hand_left: 'Halberd' }, ['Dagger', 'Halberd']).equipment)).toEqual([null, 'Halberd']);
+    const loaded = validateCharacterSchema({ name: 'Old', equipment: worn, inventory: ['Greatsword', 'Iron Shield'] });
+    expect([hands(loaded.equipment), loaded.inventory]).toEqual([['Greatsword', null], ['Greatsword', 'Iron Shield']]);
+  });
+  it('starts an adventure with the weapon and not the shield', () => {
+    expect(hands(questGear({ ...EMPTY, hand_right: 'Greatsword', hand_left: 'Iron Shield' }, ['Greatsword', 'Iron Shield'], EMPTY))).toEqual(['Greatsword', null]);
+  });
+});
 
 describe('gear at the start of an adventure', () => {
   it('keeps what the player chose to wear', () => {

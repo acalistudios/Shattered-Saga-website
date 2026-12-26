@@ -1,10 +1,40 @@
 import { getItemDetails } from './items';
+import { getWeaponType } from '../data/gearStats';
 
-const BOTH_HANDS_RE = /\b(greatsword|greataxe|halberd|glaive|maul|sledge|warhammer|polearm|quarterstaff|longbow|shortbow|composite bow|crossbow)\b/i;
-
-/** True for a weapon that leaves no hand free for a shield or a second blade. */
+/**
+ * True for a weapon that leaves no hand free for a shield or a second blade.
+ * The weapon table decides, so this always agrees with the item's own text.
+ */
 export const needsBothHands = (itemName) =>
-  Boolean(itemName) && Boolean(getItemDetails(itemName).twoHanded || BOTH_HANDS_RE.test(itemName));
+  Boolean(itemName) && getItemDetails(itemName).slot === 'hand' && getWeaponType(itemName)?.hands === 2;
+
+const OTHER_HAND = { hand_right: 'hand_left', hand_left: 'hand_right' };
+
+/** Put an item in a slot. Whatever it leaves no hand for goes back to the pack. */
+export function wearItem(equipment, slotName, itemName) {
+  const next = { ...equipment, [slotName]: itemName };
+  const other = OTHER_HAND[slotName];
+  if (other && next[other] && (needsBothHands(itemName) || needsBothHands(next[other]))) next[other] = null;
+  return next;
+}
+
+/**
+ * Saves from before the rule may hold a shield or second weapon beside a
+ * two-handed one. The two-handed weapon stays; the other goes to the pack
+ * (worn items are normally listed there already, so it is added only if missing).
+ */
+export function settleHands(equipment, inventory = []) {
+  const { hand_right: right, hand_left: left } = equipment || {};
+  if (!right || !left || (!needsBothHands(right) && !needsBothHands(left))) return { equipment, inventory };
+  const freed = needsBothHands(right) ? 'hand_left' : 'hand_right';
+  const item = equipment[freed];
+  const copiesNeeded = Object.values(equipment).filter((worn) => worn === item).length;
+  const owned = inventory.filter((name) => name === item).length;
+  return {
+    equipment: { ...equipment, [freed]: null },
+    inventory: owned >= copiesNeeded ? inventory : [...inventory, item],
+  };
+}
 
 const PAIRED = { ring: ['ring_left', 'ring_right'], hip: ['hip_left', 'hip_right'] };
 
@@ -25,6 +55,8 @@ export function questGear(worn = {}, inventory = [], emptyEquipment = {}) {
   for (const slot of Object.keys(gear)) {
     if (worn?.[slot] && take(worn[slot])) gear[slot] = worn[slot];
   }
+
+  Object.assign(gear, settleHands(gear, inventory).equipment);
 
   const armUp = !gear.hand_right && !gear.hand_left;
   for (const item of [...free]) {

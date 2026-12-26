@@ -104,7 +104,7 @@ import {
 } from '../utils/adventureDepth';
 import { extractSuggestedActions } from '../utils/gmSuggestions';
 import { objectiveIdFor } from '../utils/outcomeClaims';
-import { needsBothHands, questGear } from '../utils/questGear';
+import { needsBothHands, questGear, settleHands, wearItem } from '../utils/questGear';
 import { requestedCheck, drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
 import { GM_LIMITS, limitGm, expandItemCounts, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
 import { capEnemyAttacks } from '../utils/enemyAttackCaps';
@@ -451,6 +451,14 @@ export function validateCharacterSchema(raw) {
   const sp = raw.currency?.sp ?? 0;
   const cp = raw.currency?.cp ?? 0;
 
+  const held = settleHands(
+    Object.fromEntries(Object.entries({
+      ...DEFAULT_CHARACTER.equipment,
+      ...(raw.equipment || {})
+    }).map(([slot, item]) => [slot, renameLegacyItem(item)])),
+    Array.isArray(raw.inventory) ? raw.inventory.map(renameLegacyItem) : DEFAULT_CHARACTER.inventory
+  );
+
   return {
     ...DEFAULT_CHARACTER,
     ...raw,
@@ -472,11 +480,8 @@ export function validateCharacterSchema(raw) {
       gold: gp,
       fateCoins: raw.currency?.fateCoins ?? 0
     },
-    equipment: Object.fromEntries(Object.entries({
-      ...DEFAULT_CHARACTER.equipment,
-      ...(raw.equipment || {})
-    }).map(([slot, item]) => [slot, renameLegacyItem(item)])),
-    inventory: Array.isArray(raw.inventory) ? raw.inventory.map(renameLegacyItem) : DEFAULT_CHARACTER.inventory,
+    equipment: held.equipment,
+    inventory: held.inventory,
     active_quests: Array.isArray(raw.active_quests) ? raw.active_quests : DEFAULT_CHARACTER.active_quests,
     completed_quests: Array.isArray(raw.completed_quests) ? raw.completed_quests : DEFAULT_CHARACTER.completed_quests,
     unlocked_regions: Array.isArray(raw.unlocked_regions) ? raw.unlocked_regions : DEFAULT_CHARACTER.unlocked_regions,
@@ -3930,8 +3935,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           const nextEquip = { ...(updated.equipment || {}) };
           const preferTwoHanded = (updated.skills?.heavy_weapons || 0) >= (updated.skills?.light_weapons || 0);
           const sortedRecovered = [...recoveredNow].sort((a, b) => {
-            const a2h = /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff/i.test(a) ? 1 : 0;
-            const b2h = /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff/i.test(b) ? 1 : 0;
+            const a2h = needsBothHands(a) ? 1 : 0;
+            const b2h = needsBothHands(b) ? 1 : 0;
             return preferTwoHanded ? b2h - a2h : a2h - b2h;
           });
           sortedRecovered.forEach(item => {
@@ -3946,13 +3951,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
             else if (details.slot === 'neck' && !nextEquip.neck) nextEquip.neck = item;
             else if (details.slot === 'hand') {
               const isShield = /shield|buckler/i.test(item);
-              const is2H = /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff|bow|crossbow/i.test(item);
               if (isShield) {
-                const mainIs2H = nextEquip.hand_right && /greatsword|warhammer|battle axe|halberd|scythe|maul|glaive|staff|bow|crossbow/i.test(nextEquip.hand_right);
-                if (!nextEquip.hand_left && !mainIs2H) nextEquip.hand_left = item;
+                if (!nextEquip.hand_left && !needsBothHands(nextEquip.hand_right)) nextEquip.hand_left = item;
               } else if (!nextEquip.hand_right) {
-                nextEquip.hand_right = item;
-                if (is2H && nextEquip.hand_left) nextEquip.hand_left = null;
+                Object.assign(nextEquip, wearItem(nextEquip, 'hand_right', item));
               }
             }
           });
@@ -5390,11 +5392,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         }
       }
 
-      nextEquipment[slotName] = itemName;
-
       return {
         ...prev,
-        equipment: nextEquipment
+        equipment: wearItem(nextEquipment, slotName, itemName)
       };
     });
   };
@@ -5608,7 +5608,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         if (slot === 'hand') {
           if (needsBothHands(itemName)) {
             slotName = 'hand_right';
-            nextEquipment.hand_left = null;
+          } else if (needsBothHands(nextEquipment.hand_right) || needsBothHands(nextEquipment.hand_left)) {
+            // Neither hand is free: a shield goes to the shield arm, a weapon to the main hand.
+            slotName = /shield|buckler/i.test(itemName) ? 'hand_left' : 'hand_right';
           } else {
             slotName = !nextEquipment.hand_right ? 'hand_right' : (!nextEquipment.hand_left ? 'hand_left' : 'hand_right');
           }
@@ -5621,7 +5623,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         }
 
         if (slotName) {
-          nextEquipment[slotName] = itemName;
+          Object.assign(nextEquipment, wearItem(nextEquipment, slotName, itemName));
         }
       }
 

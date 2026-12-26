@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import AdSlot from '../components/AdSlot';
+import { needsBothHands } from '../utils/questGear';
 import PendingStoryRewards from '../components/PendingStoryRewards';
 import TradeModal from '../components/TradeModal';
 import GmPickerModal from '../components/GmPicker';
@@ -3832,8 +3833,12 @@ export default function PlayScreen({
                                   {(() => {
                                     const slots = [];
                                     if (details.slot === 'hand') {
-                                      slots.push({ id: 'hand_right', label: 'Right Hand ⚔️' });
-                                      slots.push({ id: 'hand_left', label: 'Left Hand 🛡️' });
+                                      if (needsBothHands(item)) {
+                                        slots.push({ id: 'hand_right', label: 'Both Hands ⚔️' });
+                                      } else {
+                                        slots.push({ id: 'hand_right', label: 'Right Hand ⚔️' });
+                                        slots.push({ id: 'hand_left', label: 'Left Hand 🛡️' });
+                                      }
                                       if (leftHipHasSheath && (details.subslot === 'small' || details.subslot === 'medium')) {
                                         slots.push({ id: 'hip_left_sheathed', label: 'Sheath Left 🗡️' });
                                       }
