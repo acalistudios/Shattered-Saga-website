@@ -15,6 +15,7 @@ import { keptLoans, lateReturnTerms, returnLoan, getLoan } from '../utils/discov
 import { formatCoin as formatCopper } from '../data/payouts';
 import { refillText } from '../utils/repeatAllowance';
 import { ARENA_BRACKETS, isArenaUnlocked, isBracketOpen, arenaBlockReason, getArenaAllowance, getArenaRecord } from '../utils/arenaEngine';
+import { hasHourglass, spendHourglass, hourglassHint } from '../utils/replayQuest';
 import { pendingPatrolEncounterFor, canBeginPatrol, getPatrolAllowance, PATROL_FATIGUE, PATROL_HOURS } from '../utils/patrolEngine';
 import { getMapReadiness } from '../utils/mapReadiness';
 import { ADVENTURE_PROGRESSION_METADATA } from '../data/adventureProgression';
@@ -297,7 +298,8 @@ export default function AdventureSelection({
     onUpdateStrongholdChest([]);
   };
 
-  const handleEmbarkWithWarning = (adventureId, isReplay) => {
+  // onEmbark runs only once the player has really set out (it spends the hourglass).
+  const handleEmbarkWithWarning = (adventureId, isReplay, onEmbark) => {
     if (!isReplay && character?.stats) {
       const hp = character.stats.hp ?? 0;
       const maxHp = character.stats.maxHp ?? hp;
@@ -312,6 +314,7 @@ export default function AdventureSelection({
         if (!proceed) return;
       }
     }
+    onEmbark?.();
     onSelectAdventure(adventureId, isReplay);
   };
 
@@ -1088,25 +1091,15 @@ export default function AdventureSelection({
                         <button
                           onClick={() => {
                             const isSandbox = sandboxMode;
-                            const hasHourglass = character?.inventory?.some(item => item.toLowerCase().includes("chronicle hourglass"));
-                            if (!isSandbox && !hasHourglass) {
-                              alert("You need a Chronicle Hourglass in your inventory to replay a completed quest. You can purchase one from any Lore Keeper in the Downtime Market.");
+                            if (!isSandbox && !hasHourglass(character)) {
+                              alert(hourglassHint(character));
                               return;
                             }
-                            if (window.confirm("Are you sure you want to replay the campaign? This will reset your story log for this area." + (isSandbox ? "" : " This will consume 1 Chronicle Hourglass from your inventory."))) {
-                              if (!isSandbox) {
-                                if (onUpdateCharacterStats) {
-                                  onUpdateCharacterStats(prev => {
-                                    const updatedInv = [...(prev.inventory || [])];
-                                    const idx = updatedInv.findIndex(item => item.toLowerCase().includes("chronicle hourglass"));
-                                    if (idx !== -1) {
-                                      updatedInv.splice(idx, 1);
-                                    }
-                                    return { ...prev, inventory: updatedInv };
-                                  });
-                                }
-                              }
-                              handleEmbarkWithWarning(selectedAdventure.id, false);
+                            if (window.confirm("Replay this quest? This will reset your story log for this area." + (isSandbox ? "" : " This will consume 1 Chronicle Hourglass from your inventory."))) {
+                              handleEmbarkWithWarning(selectedAdventure.id, false, () => {
+                                if (isSandbox) return;
+                                onUpdateCharacterStats?.(spendHourglass);
+                              });
                             }
                           }}
                           className="py-2.5 bg-slate-955 border border-slate-850 hover:border-amber-500/40 text-slate-355 hover:text-amber-400 rounded text-3xs font-bold uppercase tracking-wider cursor-pointer text-center transition-all"

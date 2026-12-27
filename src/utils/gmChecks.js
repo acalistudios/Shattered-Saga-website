@@ -75,6 +75,24 @@ export function typedSpellSkill(text) {
   return null;
 }
 
+const SEARCH_RE = /\b(?:search|searching|rummage|rummaging|ransack|ransacking|look(?:ing)?\s+(?:through|inside|under|beneath|behind)|look(?:ing)?\s+(?:around\s+)?for\s+(?!(?:the\s+)?[A-Z]))/;
+// Someone else searching, or not searching at all.
+const NOT_MY_SEARCH_RE = /\b(?:ask|asks|tell|tells|order|send|let|have|want|beg|don't|do not|never|stop|without|instead of|before|after|search party)\b[^.!?;]*$/i;
+
+/**
+ * True when a typed action is a search by the player. Finds are paid only on a
+ * successful roll, and the GM narrated typed searches without asking for one,
+ * so a player who typed instead of tapping could never find anything
+ * (2026-12-27). Spoken words and questions are not searches.
+ */
+export function isTypedSearch(text) {
+  const deed = String(text || '').replace(/"[^"]*"|“[^”]*”/g, ' ').replace(/^\s*[A-Z](?=[a-z])/, (c) => c.toLowerCase());
+  const at = deed.search(SEARCH_RE);
+  if (at === -1 || /\?\s*$/.test(deed) || /\bsearch party\b/i.test(deed)) return false;
+  const clause = deed.slice(0, at).split(/[.!?;]/).pop();
+  return !NOT_MY_SEARCH_RE.test(clause);
+}
+
 /** "2 Fatigue" tires the target; it is not lost health. */
 export const drainsFatigue = (damageExpr) => /\bfatigue\b/i.test(damageExpr || '');
 

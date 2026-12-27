@@ -48,7 +48,7 @@ export const formatCoin = (amountCp = 0) => {
 // a search pays one find, at most one per location and
 // TREASURE_FINDS_PER_ADVENTURE per adventure.
 export const SEARCH_SKILLS = ['perception', 'lockpicking', 'thievery', 'appraise'];
-const SEARCH_ACTION_RE = /\b(search|searches|searching|look(?:s|ing)? (?:for|through|inside|under|behind)|loot|rummage|ransack|pry|prise|pick(?:s|ing)? the lock|unlock|open(?:s|ing)? the (?:chest|box|strongbox|desk|drawer|coffer|lockbox|safe)|purse|pouch|coin|chest|strongbox|coffer|lockbox|drawer|stash|hoard|hidden compartment|false bottom|valuables?)\b/i;
+const SEARCH_ACTION_RE = /\b(search|searches|searching|look(?:s|ing)? (?:(?:around )?for|through|inside|under|beneath|behind)|loot|rummage|ransack|pry|prise|pick(?:s|ing)? the lock|unlock|open(?:s|ing)? the (?:chest|box|strongbox|desk|drawer|coffer|lockbox|safe)|purse|pouch|coin|chest|strongbox|coffer|lockbox|drawer|stash|hoard|hidden compartment|false bottom|valuables?)\b/i;
 
 export const isSearchAction = (text = '') => SEARCH_ACTION_RE.test(String(text));
 

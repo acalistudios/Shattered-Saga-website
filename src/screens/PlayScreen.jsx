@@ -28,7 +28,7 @@ import { calculateWeightAndVolume, getItemDetails, getItemSlot, getEquippedDefen
 import AccountStatusPills from '../components/AccountStatusPills';
 import ResurrectionModal from '../components/ResurrectionModal';
 import SlowNotice from '../components/SlowNotice';
-import { requestedCheck, shortName, speaksForCheck, stripCheckRequests, typedSpellSkill } from '../utils/gmChecks';
+import { requestedCheck, isTypedSearch, shortName, speaksForCheck, stripCheckRequests, typedSpellSkill } from '../utils/gmChecks';
 import { formatCoin } from '../data/payouts';
 import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePlayerNpcDesc } from '../utils/playerInput';
 import { getToken } from '../utils/authApi';
@@ -472,11 +472,15 @@ export default function PlayScreen({
         const spell = typedSpellSkill(sanitizedInput);
         if (spell) {
           effectiveSkill = spell;
+          // The cast answers the roll the GM asked for: keep the GM's difficulty.
+          if (gmCheck?.skillId === spell && !checkDeclined) effectiveDifficulty = gmCheck.difficulty;
           const pool = { divine_manifestation: 'divineSP', arcane_shaping: 'arcaneSP' }[spell];
           effectiveSp = pool && (character.stats?.[pool] || 0) > 0 && (character.skills?.[spell] || 0) > 0 ? 1 : 0;
         } else if (gmCheck && !checkDeclined && (!activeEnemy || speaksForCheck(sanitizedInput, gmCheck))) {
           effectiveSkill = gmCheck.skillId;
           effectiveDifficulty = gmCheck.difficulty;
+        } else if (inputMode === 'act' && !activeEnemy && isTypedSearch(sanitizedInput)) {
+          effectiveSkill = 'perception';
         }
       }
     }
@@ -657,6 +661,8 @@ export default function PlayScreen({
   const patrolOver = isPatrol && !character.progression?.activePatrol && character.stats.hp > -5;
   const isArena = !!activeAdventure?.isArena;
   const arenaOver = isArena && !character.progression?.activeArena;
+  // A replay pays nothing (executeMilestoneUpgrades), so it must promise nothing.
+  const isReplayedQuest = (character?.completed_adventures || []).includes(activeAdventureId);
   const milestoneRewards = activeAdventure?.rewardModel?.guaranteedRewards || {
     skillPoints: 2,
     trainingSlots: 1,
@@ -2133,11 +2139,11 @@ export default function PlayScreen({
                 🏆 Adventure Concluded
               </h4>
               <p className="text-xs text-slate-300">
-                Take a moment to read your epilogue above, then claim your rewards and return to the world map.
+                Take a moment to read your epilogue above, then {isReplayedQuest ? '' : 'claim your rewards and '}return to the world map.
               </p>
               {character.progression?.droppedPack && (
                 <p className="text-xs font-bold text-amber-300">
-                  ⚠️ Your pack is still in {character.progression.droppedPack.location}. Go back and pick it up before you claim, or you leave without it.
+                  ⚠️ Your pack is still in {character.progression.droppedPack.location}. Go back and pick it up before you {isReplayedQuest ? 'leave' : 'claim'}, or you leave without it.
                 </p>
               )}
               <button
@@ -2145,7 +2151,7 @@ export default function PlayScreen({
                 onClick={() => setShowMilestoneModal(true)}
                 className="px-5 py-2 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase tracking-widest cursor-pointer transition-all shadow"
               >
-                Claim Rewards &amp; Conclude Adventure
+                {isReplayedQuest ? 'Conclude Adventure' : <>Claim Rewards &amp; Conclude Adventure</>}
               </button>
             </div>
           )}
@@ -3378,13 +3384,15 @@ export default function PlayScreen({
             <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500" />
             
             <h2 className="text-2xl font-extrabold text-emerald-400 mb-1 font-serif tracking-wide text-center uppercase">
-              Chronicle Milestone Achieved!
+              {isReplayedQuest ? 'Quest Replayed' : 'Chronicle Milestone Achieved!'}
             </h2>
-            <p className="text-amber-300 text-xs font-extrabold uppercase tracking-widest text-center mb-1">
+            {!isReplayedQuest && <p className="text-amber-300 text-xs font-extrabold uppercase tracking-widest text-center mb-1">
               ⭐ Level Up! Level {character.stats.level} → Level {(character.stats.level || 1) + 1}
-            </p>
+            </p>}
             <p className="text-slate-350 text-xs font-semibold text-center mb-5">
-              You completed the adventure. Your growth is now awarded as engine-tracked points and rewards.
+              {isReplayedQuest
+                ? 'You earned this quest\'s level and rewards the first time, so a replay is for the story alone.'
+                : 'You completed the adventure. Your growth is now awarded as engine-tracked points and rewards.'}
             </p>
             {(character.progression?.pendingRewardChoices || []).length > 0 && (
               <div className="mb-4 p-3 rounded bg-amber-950/35 border border-amber-500/40 text-xs text-amber-200 text-center">
@@ -3395,7 +3403,7 @@ export default function PlayScreen({
 
             <div className="space-y-4">
               {/* Milestone Rewards */}
-              <div className="p-4 rounded bg-slate-950 border border-slate-800 space-y-1">
+              {!isReplayedQuest && <div className="p-4 rounded bg-slate-950 border border-slate-800 space-y-1">
                 <h4 className="text-3xs uppercase font-bold text-slate-500">Guaranteed Rewards</h4>
                 <div className="grid grid-cols-3 gap-2 mt-2">
                   <div className="rounded bg-emerald-950/40 border border-emerald-700/30 p-2 text-center">
@@ -3414,7 +3422,7 @@ export default function PlayScreen({
                 <p className="text-3xs text-slate-500 mt-2">
                   Most tested skill: <span className="text-emerald-400 font-bold">{mostUsedSkillName}</span>. Skill ranks now use spendable points; raising a rank costs current rank + 1.
                 </p>
-              </div>
+              </div>}
 
               {/* Optional Portrait Refinement */}
               <div className="p-4 rounded bg-slate-950 border border-slate-800 space-y-3">
