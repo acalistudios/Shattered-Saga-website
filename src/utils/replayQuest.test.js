@@ -12,6 +12,7 @@ describe('replaying a finished quest', () => {
     const hint = hourglassHint({ completed_adventures: ['ashveil_keep', 'drowned_market'] });
     expect(hint).toContain('Mother-of-Pearl Jax');
     expect(hint).not.toContain('Mirel Voss');
+    expect(hourglassHint({ completed_adventures: ['blackroot_hollow'] })).toContain('Etta Bramble');
     expect(hourglassHint({ completed_adventures: ['ashveil_keep'] })).toContain('further along');
   });
 });

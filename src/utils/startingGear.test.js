@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { startingGear, startingEquipment } from './startingGear';
+import { startingGear, startingEquipment, splitStartingLoad } from './startingGear';
 import { calculateWeightAndVolume } from './items';
 import { PROFESSIONS_LIST } from '../data/gms';
 
@@ -29,6 +29,26 @@ describe('a new hero', () => {
     ids.forEach((a, i) => { check([a]); ids.slice(i).forEach((b, j) => ids.slice(i + j).forEach((c) => check([a, b, c]))); });
     expect(heavy).toEqual([]);
   });
+
+  it('an Elder with five professions keeps what is worn and stashes only the excess', () => {
+    const ids = PROFESSIONS_LIST.map((p) => p.id);
+    const bad = [];
+    let stashed = 0;
+    const pick = (from, chosen) => {
+      if (chosen.length < 5) { for (let i = from; i < ids.length; i++) pick(i, [...chosen, ids[i]]); return; }
+      const { items, worn } = newHero(...chosen);
+      const attributes = { power: 1, vigor: 1 };
+      const { inventory, stash } = splitStartingLoad(items, worn, attributes);
+      if (stash.length) stashed += 1;
+      const ok = [...inventory, ...stash].sort().join() === [...items].sort().join()
+        && Object.values(worn).every((w) => !w || inventory.includes(w))
+        && !calculateWeightAndVolume({ inventory, equipment: { ...worn, backpack: 'Small Backpack' }, attributes }).isOverloaded;
+      if (!ok) bad.push(chosen.join('+'));
+    };
+    pick(0, []);
+    expect(bad).toEqual([]);
+    expect(stashed).toBeGreaterThan(0);
+  }, 20000);
 
   it('gets bandit coin and better gear for repeats', () => {
     expect(newHero('bandit', 'bandit').extraGold).toBe(5);

@@ -50,7 +50,7 @@ import {
 import { getDivineInterventionItem, getCompletionGifts, UNDEATH_CURE_ITEM } from '../data/resurrection';
 import { resolveGearRecovery } from '../data/gearRecovery';
 import { arrivalResources } from '../utils/arrival';
-import { startingGear, startingEquipment } from '../utils/startingGear';
+import { startingGear, startingEquipment, splitStartingLoad } from '../utils/startingGear';
 import { getGameHourStamp, getAdventureStartClock, executePearlMemoryReroll } from '../utils/rewardEngine';
 import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../utils/bowstring';
 import { resolveCombatTarget } from '../utils/combatTarget';
@@ -1221,6 +1221,8 @@ export default function useGameState() {
 
     // Starting gold scales by age tier: Youth (5 GP), Middle (10 GP), Elder (15 GP)
     const { items: gearList, extraGold } = startingGear(professions, finalSkills);
+    const worn = startingEquipment(gearList, finalSkills);
+    const { inventory: carried, stash } = splitStartingLoad(gearList, worn, finalAttributes);
     const startingGold = ({ youth: 5, elder: 15 }[age] ?? 10) + extraGold;
 
     const startChar = {
@@ -1236,7 +1238,7 @@ export default function useGameState() {
       vice,
       philosophy,
       personality,
-      equipment: startingEquipment(gearList, finalSkills),
+      equipment: worn,
       stats: {
         hp: startingHP,
         maxHp: startingHP,
@@ -1250,7 +1252,8 @@ export default function useGameState() {
         day: 1,
         hour: 13.0
       },
-      inventory: gearList,
+      inventory: carried,
+      stash,
       active_quests: ['Embark on the High Fantasy Adventure'],
       setting: 'High Fantasy',
       morality: 0,
@@ -1291,6 +1294,7 @@ export default function useGameState() {
     hydratedDiceSlotsRef.current.clear();
     setWarningMessage(null);
     setIsUpgradeScreenVisible(false);
+    return startChar;
   };
 
   const deductEnergy = useCallback((gmId, tokenCount) => {
@@ -4386,7 +4390,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
     let awardedPartingNarratives = [];
 
     settleBet(wagerVerdict(wagerRef.current, { adventureOver: true }));
-    setCharacter(prev => {
+    setCharacter(before => {
+      // A pack set down in this adventure leaves with the hero (Hans, 2026-12-27).
+      const prev = gatherPackFrom(before, activeAdventureId).character;
       const nextCompletedAdventures = [...(prev.completed_adventures || [])];
       const isFirstCompletion = !!activeAdventureId && !nextCompletedAdventures.includes(activeAdventureId);
       if (isFirstCompletion) {

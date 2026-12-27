@@ -15,6 +15,8 @@ export const MERCHANT_RENAMES = {
   'Mara Voss': 'Kessa Voss',
 };
 
+const ETTA_OLD_SHELF = ['Common Scroll', 'Rare Scroll', 'Chronicle Hourglass', 'Boiling Sea Charter'];
+
 function renameKeys(map) {
   if (!map || typeof map !== 'object') return map;
   let renamed = null;
@@ -32,6 +34,13 @@ export function renameMerchantKeys(localEconomy) {
   const next = { ...localEconomy };
   for (const field of ['relationships', 'decay', 'merchantStock']) {
     if (localEconomy[field]) next[field] = renameKeys(localEconomy[field]);
+  }
+  // Etta Bramble used to be stocked as a lore keeper, and a shelf is kept for
+  // good once made. Drop an all-lore shelf so she gets a storekeeper's.
+  const shelf = next.merchantStock?.['Etta Bramble'];
+  if (Array.isArray(shelf) && shelf.every((e) => ETTA_OLD_SHELF.includes(e?.item))) {
+    next.merchantStock = { ...next.merchantStock };
+    delete next.merchantStock['Etta Bramble'];
   }
   return next;
 }

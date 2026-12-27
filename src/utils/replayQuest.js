@@ -1,6 +1,6 @@
 // Replaying a finished quest costs one Chronicle Hourglass.
 import { ADVENTURES_LIST } from '../data/adventures';
-import { getMerchantType, MERCHANT_POOLS } from '../data/downtimeMerchants';
+import { merchantPool } from '../data/downtimeMerchants';
 
 const HOURGLASS = 'Chronicle Hourglass';
 const isHourglass = (item) => String(item).toLowerCase().includes('chronicle hourglass');
@@ -18,7 +18,7 @@ export const spendHourglass = (character) => {
 export const hourglassHint = (character) => {
   const done = character?.completed_adventures || [];
   const sellers = ADVENTURES_LIST.filter((a) => done.includes(a.id)).flatMap((a) => (a.merchants || [])
-    .filter((m) => MERCHANT_POOLS[getMerchantType(m)]?.some((s) => s.item === HOURGLASS))
+    .filter((m) => merchantPool(m).some((s) => s.item === HOURGLASS))
     .map((m) => `${m.name} (${a.name})`));
   return `You need a ${HOURGLASS} to replay a finished quest. ${sellers.length
     ? `Visit Town to buy one from ${sellers.join(' or ')}.`

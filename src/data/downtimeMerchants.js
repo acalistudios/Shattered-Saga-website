@@ -672,7 +672,8 @@ export function getMerchantType(merchant) {
   if (roleLower.includes('blacksmith') || roleLower.includes('armorer') || roleLower.includes('weaponsmith') || roleLower.includes('forge') || roleLower.includes('smith')) {
     return 'blacksmith';
   }
-  if (roleLower.includes('provisioner') || roleLower.includes('general') || roleLower.includes('scavenger') || roleLower.includes('merchant') || roleLower.includes('trader')) {
+  // Before 'keeper' below: a storekeeper sells supplies, not lore.
+  if (roleLower.includes('storekeeper') || roleLower.includes('provisioner') || roleLower.includes('general') || roleLower.includes('scavenger') || roleLower.includes('merchant') || roleLower.includes('trader')) {
     if (roleLower.includes('jeweler') || roleLower.includes('gem') || roleLower.includes('appraiser')) {
       return 'jeweler';
     }
@@ -700,10 +701,16 @@ export function getMerchantType(merchant) {
   return 'provisioner';
 }
 
+/** What this merchant may stock: their trade's goods, and any `alsoStocks` items, which are always there. */
+export function merchantPool(merchant) {
+  return [
+    ...(MERCHANT_POOLS[getMerchantType(merchant)] || []),
+    ...(merchant.alsoStocks || []).map((item) => ({ item, baseChance: 1.0, maxStock: 1 })),
+  ];
+}
+
 export function generateMerchantStock(merchant, relation = 0) {
-  const type = getMerchantType(merchant);
-  const pool = MERCHANT_POOLS[type];
-  if (!pool) return [];
+  const pool = merchantPool(merchant);
   
   const stock = [];
   const relationBoost = Math.max(-0.2, Math.min(0.1, relation * 0.001));

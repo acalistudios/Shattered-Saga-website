@@ -923,13 +923,15 @@ function App() {
   }, [character.name, activeAdventureId]);
 
   const handleCreateCharacter = (charDetails) => {
-    createCharacter(charDetails);
+    const leftBehind = createCharacter(charDetails)?.stash || [];
     // Choose a play plan before the first adventure. Every plan, Free included,
     // needs a signed-in account (Hans, 2026-11-27): Free play spends the
     // account's turn balance, so AccountScreen refuses it to guests.
     setPrevScreen('adventure_selection');
     setAccountInitialSection('subscriptions');
-    setAccountNotice('Your character is ready. Choose Free, BYOK Supporter, or a premium plan to begin.');
+    setAccountNotice(`Your character is ready. Choose Free, BYOK Supporter, or a premium plan to begin.${leftBehind.length
+      ? ` Too much to carry at first, so it waits in your Stash on the map: ${leftBehind.join(', ')}.`
+      : ''}`);
     storage.set('account_return_screen', 'adventure_selection');
     storage.set('account_return_section', 'subscriptions');
     setScreen('account');

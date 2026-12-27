@@ -2142,8 +2142,8 @@ export default function PlayScreen({
                 Take a moment to read your epilogue above, then {isReplayedQuest ? '' : 'claim your rewards and '}return to the world map.
               </p>
               {character.progression?.droppedPack && (
-                <p className="text-xs font-bold text-amber-300">
-                  ⚠️ Your pack is still in {character.progression.droppedPack.location}. Go back and pick it up before you {isReplayedQuest ? 'leave' : 'claim'}, or you leave without it.
+                <p className="text-xs text-slate-300">
+                  Your pack is still in {character.progression.droppedPack.location}. You will collect it on your way out.
                 </p>
               )}
               <button

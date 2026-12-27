@@ -56,7 +56,7 @@ export const GAME_RULES_SECTIONS = [
         content: [
           'Each tactical turn represents ~10 seconds of combat or 10-15 minutes of dungeon/wilderness exploration.',
           'You may take 1 Primary Action (attack, cast, sprint, pick lock) alongside reasonable Free Actions (drawing a blade, dropping an item, battle cries).',
-          'You eat 1 ration each day: one is used from your pack as each midnight passes, and a camp with a ration uses one too. Each day without food is -1 to every roll until you eat.'
+          'You eat 1 ration each day: one is used from your pack as each midnight passes, and a camp with a ration uses one too. Each day without food is -1 to every roll until you eat. A rest at your own home or rented room includes meals and uses no rations.'
         ]
       }
     ]
@@ -272,6 +272,7 @@ export const GAME_RULES_SECTIONS = [
         content: [
           'Camp with a ration (8 hours): fully restores Fatigue and Arcane & Divine Energy, recharges your elemental power, and heals 25% of Max HP plus 1 per Healing rank. A character at 0 HP or below needs real healing first.',
           'Camp without food: heals nothing and restores no magic, but you get back half your Fatigue. Hunger then lowers every roll until you eat.',
+          'Home: 8 hours in a house you own or a room you rent restores everything, meals included. It uses no rations.',
           'Inn: a paid room at a tavern restores more than a camp; the innkeeper lists what each room gives.',
           'Setting out on an adventure begins it fully rested. Going back to a finished place does not: rest there to recover Fatigue and Energy.'
         ]

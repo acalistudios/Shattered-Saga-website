@@ -313,6 +313,8 @@ export const ADVENTURE_ECONOMY_METADATA = {
         portrait: 'etta_bramble',
         role: 'village storekeeper',
         location: 'Blackroot Village Edge',
+        // The first town that can sell these; see merchantPool.
+        alsoStocks: ['Chronicle Hourglass', 'Boiling Sea Charter'],
         sells: [
           sell('Rations (5)', 25, 10),
           sell('Torch', 1, 20),

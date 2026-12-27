@@ -1,5 +1,5 @@
 import { ADVENTURES_LIST } from '../data/adventures';
-import { MERCHANT_POOLS, getMerchantType } from '../data/downtimeMerchants';
+import { merchantPool } from '../data/downtimeMerchants';
 
 // Largest result of each die an attribute score rolls on a crossing.
 // Scores above 6 add a smaller die to the d20.
@@ -25,6 +25,6 @@ export function crossingChance(scores, difficulty) {
 export function whoSells(item) {
   return ADVENTURES_LIST.flatMap((adv) => (adv.merchants || [])
     .filter((m) => (m.sells || []).some((e) => e.item === item)
-      || (MERCHANT_POOLS[getMerchantType(m)] || []).some((e) => e.item === item && e.baseChance >= 1))
+      || merchantPool(m).some((e) => e.item === item && e.baseChance >= 1))
     .map((m) => ({ merchant: m.name, place: adv.name, adventureId: adv.id })));
 }

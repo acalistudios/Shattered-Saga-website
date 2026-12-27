@@ -1,5 +1,5 @@
 // What a new hero owns and holds (createCharacter in useGameState).
-import { getItemDetails } from './items';
+import { calculateWeightAndVolume, getItemDetails } from './items';
 import { getWeaponType, isShieldName } from '../data/gearStats';
 import { needsBothHands } from './questGear';
 
@@ -158,4 +158,30 @@ export function startingEquipment(items, skills = {}) {
   const shield = items.find(isShieldName);
   if (shield && !needsBothHands(worn.hand_right)) worn.hand_left = shield;
   return worn;
+}
+
+const isSpareArm = (item) => isShieldName(item) || !!getWeaponType(item);
+const ESSENTIAL = /^(bedroll|rations|waterskin|arrows)/i;
+
+/**
+ * Splits the gear so nobody sets out overloaded (Hans, 2026-12-27): what is
+ * too much goes to the Stash. Never what is worn, nor food and bedding; spare
+ * weapons and shields go first, then the bulkiest. Only Elders reach this.
+ */
+export function splitStartingLoad(items, worn, attributes) {
+  const inventory = [...items];
+  const stash = [];
+  const load = () => calculateWeightAndVolume({ inventory, equipment: { ...worn, backpack: worn.backpack || 'Small Backpack' }, attributes });
+  let now = load();
+  const bulk = (item) => { const d = getItemDetails(item); return Math.max(d.weight / now.maxWeight, d.volume / now.maxVolume); };
+  while (now.isOverloaded) {
+    const [next] = inventory
+      .filter((item) => !Object.values(worn).includes(item) && !ESSENTIAL.test(item))
+      .sort((a, b) => isSpareArm(b) - isSpareArm(a) || bulk(b) - bulk(a));
+    if (!next) break;
+    inventory.splice(inventory.indexOf(next), 1);
+    stash.push(next);
+    now = load();
+  }
+  return { inventory, stash };
 }
