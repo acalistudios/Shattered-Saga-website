@@ -1141,7 +1141,10 @@ function App() {
 
         {screen === 'account' && (
           <AccountScreen
-            onBack={() => setScreen(safeBackScreen(prevScreen, character, activeAdventureId))}
+            onBack={() => {
+              setAccountNotice(null); // it was about this visit
+              setScreen(safeBackScreen(prevScreen, character, activeAdventureId));
+            }}
             initialSection={accountInitialSection}
             onEmailPasswordAuth={handleEmailPasswordAuth}
             onSocialLogin={handleSocialLogin}

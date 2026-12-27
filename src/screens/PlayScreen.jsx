@@ -3286,7 +3286,8 @@ export default function PlayScreen({
 
       {/* ----------------- RIGHT PANEL (Adventure Journal) ----------------- */}
       {isJournalOpen && (
-        <div className={`shrink-0 border-slate-900 bg-slate-900/25 p-4 flex flex-col overflow-hidden ${isDesktopLayout ? 'w-64 lg:w-72 border-l h-full' : 'w-full border-t h-72'}`}>
+        // On a phone it covers the screen like the gear panel; placed below the story, it opened out of sight.
+        <div className={`shrink-0 border-slate-900 p-4 flex flex-col overflow-hidden ${isDesktopLayout ? 'w-64 lg:w-72 border-l h-full bg-slate-900/25' : 'absolute inset-0 z-40 bg-slate-950'}`}>
           <h3 className="text-2xs uppercase tracking-widest text-slate-500 font-bold border-b border-slate-900 pb-2 mb-3 flex flex-wrap items-center justify-between gap-1.5">
             <span className="shrink-0">Journal</span>
             <div className="flex items-center gap-1 shrink-0">
@@ -3336,6 +3337,10 @@ export default function PlayScreen({
                 <span>Print</span>
                 <span>📄</span>
               </button>
+              {!isDesktopLayout && (
+                <button type="button" aria-label="Close journal" onClick={() => setIsJournalOpen(false)}
+                  className="ml-2 min-w-10 min-h-10 rounded bg-slate-900 border border-slate-800 text-slate-300 text-sm cursor-pointer">✕</button>
+              )}
             </div>
           </h3>
 
@@ -3372,7 +3377,7 @@ export default function PlayScreen({
           </div>
 
           <div className="border-t border-slate-900 pt-3 text-3xs text-slate-550 text-center">
-            Journal auto-summarises every 5 user actions.
+            Journal auto-summarizes every 5 user actions.
           </div>
         </div>
       )}

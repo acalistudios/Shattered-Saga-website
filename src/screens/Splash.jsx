@@ -51,6 +51,9 @@ export default function Splash({
   const [isSignUpMode, setIsSignUpMode] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [authStatus, setAuthStatus] = useState(null);
+  const authStatusRef = useRef(null);
+  // The answer to a sign-in sits under the button, below the fold on a phone.
+  useEffect(() => { authStatusRef.current?.scrollIntoView({ block: 'center' }); }, [authStatus]);
   const [slotRevision, setSlotRevision] = useState(0);
 
   const [resetLink] = useState(readResetParams);
@@ -823,7 +826,7 @@ export default function Splash({
                       </button>
                     )}
                     {authStatus && (
-                      <p className={`text-4xs font-bold leading-normal mt-1 text-left ${
+                      <p ref={authStatusRef} role="alert" className={`text-3xs font-bold leading-normal mt-1 text-left ${
                         authStatus.type === 'success' ? 'text-emerald-400' : 'text-rose-450'
                       }`}>
                         {authStatus.message}
