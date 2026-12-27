@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import AccountSignIn from '../components/AccountSignIn';
 import DeleteAccount from '../components/DeleteAccount';
 import { GEM_STORE_ITEMS } from '../data/gemStore';
@@ -75,6 +75,13 @@ export default function AccountScreen({
 
   useEffect(() => {
     setActiveSection(initialSection || 'overview');
+  }, [initialSection]);
+
+  // A new hero is sent here to pick a plan. On a phone the plans start below
+  // the fold, so begin there; "Choose Free" is then on the first screen.
+  const plansRef = useRef(null);
+  useEffect(() => {
+    if (initialSection === 'subscriptions' && window.innerWidth < 768) plansRef.current?.scrollIntoView({ block: 'start' });
   }, [initialSection]);
 
   useEffect(() => {
@@ -493,10 +500,12 @@ export default function AccountScreen({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Left Column: Profile Card & API Config */}
-        <div className="md:col-span-1 space-y-6">
+        {/* On a phone the columns stack. The section the player asked for comes
+            first; the profile card used to push it two screens down. */}
+        <div className={`md:col-span-1 flex flex-col gap-6 ${showStore || showSubscriptions ? 'order-last md:order-none' : ''}`}>
           
           {/* Profile Overview Card */}
-          <div className="rounded-lg bg-slate-900 border border-slate-800/80 p-5 relative shadow-xl shadow-black/20 text-left">
+          <div className={`${showOverview ? '' : 'order-last md:order-none'} rounded-lg bg-slate-900 border border-slate-800/80 p-5 relative shadow-xl shadow-black/20 text-left`}>
             <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-violet-500 to-amber-500 rounded-t-lg" />
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Account Profile</h3>
             
@@ -519,7 +528,7 @@ export default function AccountScreen({
                 <div>
                   <span className="text-4xs text-slate-500 uppercase tracking-widest font-bold block">Linked Sign-Ins</span>
                   <span className="text-xs text-slate-350 font-medium">
-                    {(userProfile.linked_providers || []).join(', ') || 'None linked'}
+                    {(userProfile.linked_providers || []).map(p => ({ credential: 'Email and password', google: 'Google', facebook: 'Facebook' }[p] || p)).join(', ') || 'None linked'}
                   </span>
                 </div>
               </div>
@@ -844,7 +853,7 @@ export default function AccountScreen({
 
           {/* Subscriptions section */}
           {showSubscriptions && (
-          <div>
+          <div ref={plansRef}>
             <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">Subscription plans</h2>
             {['supporter', 'adventurer', 'legend'].includes(currentTier) && (
               <button type="button" className="quest-quick-launch" onClick={() => {

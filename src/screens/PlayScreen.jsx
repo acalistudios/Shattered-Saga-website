@@ -23,6 +23,7 @@ import { getAdventureById } from '../data/adventureLookup';
 import { getDifficultyScaling, applyChoiceDifficultyScaling } from '../data/difficultyScaling';
 import { PRESET_METADATA } from '../data/portraits';
 import storage from '../utils/storage';
+import { storyScrollTop, firstUnread } from '../utils/storyScroll';
 import { calculateWeightAndVolume, getItemDetails, getItemSlot, getEquippedDefenseGear } from '../utils/items';
 import AccountStatusPills from '../components/AccountStatusPills';
 import ResurrectionModal from '../components/ResurrectionModal';
@@ -203,6 +204,7 @@ export default function PlayScreen({
   gems,
   onEatRation,
   onRest,
+  onOpenMusic,
   onConvertSP,
   onToggleEquip,
   onEquipItem,
@@ -354,9 +356,11 @@ export default function PlayScreen({
         focusedAdventureRef.current === activeAdventureId || !inputRef.current) return;
     focusedAdventureRef.current = activeAdventureId;
     setInputMode('act');
+    // On a phone this would open the keyboard over the opening of the story.
+    if (!isDesktopLayout) return;
     inputRef.current.focus({ preventScroll: true });
     inputRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [activeAdventureId, isLoading, isUpgradeScreenVisible, pendingResurrection]);
+  }, [activeAdventureId, isLoading, isUpgradeScreenVisible, pendingResurrection, isDesktopLayout]);
 
   // States for Level Up Portrait Refinement
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
@@ -389,17 +393,28 @@ export default function PlayScreen({
     reader.readAsDataURL(file);
   };
 
-  // Auto-scroll chat to bottom on load, slot switch, and new turns
+  // On load, slot switch and new turns, show the newest text (storyScroll.js).
+  const seenRef = useRef({ story: null, count: null, unread: null });
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      if (narrativePanelRef.current) {
-        narrativePanelRef.current.scrollTop = narrativePanelRef.current.scrollHeight;
-      }
-      chatEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
-    });
-    if (!isDesktopLayout && history.length > 0 && narrativePanelRef.current) {
-      narrativePanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const seen = seenRef.current;
+    const story = `${activeAdventureId}|${character?.name}`;
+    if (seen.story !== story || history.length < seen.count) Object.assign(seen, { story, count: null });
+    if (seen.count !== history.length) {
+      seen.unread = firstUnread(history, seen.count);
+      seen.count = history.length;
     }
+    const frame = requestAnimationFrame(() => {
+      const panel = narrativePanelRef.current;
+      if (!panel) return;
+      const reply = seen.unread === null ? null : panel.querySelector(`[data-turn="${seen.unread}"]`);
+      panel.scrollTop = storyScrollTop({
+        panelHeight: panel.clientHeight,
+        contentHeight: panel.scrollHeight,
+        replyTop: reply && reply.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop,
+      });
+      // On a phone the whole page scrolls too: put the story at its top.
+      if (!isDesktopLayout && history.length > 0) panel.scrollIntoView({ block: 'start' });
+    });
     return () => cancelAnimationFrame(frame);
   }, [history, isLoading, isDesktopLayout, activeAdventureId, character?.name]);
 
@@ -1979,6 +1994,14 @@ export default function PlayScreen({
                 </span>
               )}
             </button>
+
+            {onOpenMusic && (
+              <button type="button" onClick={onOpenMusic} aria-label="Music player"
+                className="p-1.5 rounded bg-slate-900 border border-slate-800 text-slate-400 cursor-pointer text-xs font-semibold flex items-center gap-1.5">
+                <span>🎵</span>
+                <span>Music</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -2030,6 +2053,7 @@ export default function PlayScreen({
             return (
               <div
                 key={idx}
+                data-turn={idx}
                 className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} animate-fadeIn`}
               >
                 <div className={`
@@ -3193,7 +3217,8 @@ export default function PlayScreen({
             </button>
           )}
 
-          <div className="flex gap-2">
+          {/* On a phone the form is taller than the screen: keep the box in reach. */}
+          <div className={`flex gap-2 ${isDesktopLayout ? '' : 'sticky bottom-0 z-20 -mx-3 -mb-3 px-3 py-2 bg-slate-950 border-t border-slate-900'}`}>
             <input
               ref={inputRef}
               aria-label="Your action or dialogue"

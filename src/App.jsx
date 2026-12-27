@@ -312,6 +312,7 @@ function App() {
     };
   }, []);
 
+  const [musicRequest, setMusicRequest] = useState(0);
   const activeLayout = viewportMode === 'mobile'
     ? 'mobile'
     : (viewportMode === 'desktop' ? 'desktop' : (isDesktop ? 'desktop' : 'mobile'));
@@ -1367,6 +1368,7 @@ function App() {
             onUpdatePortrait={updateCharacterPortrait}
             onEatRation={eatRation}
             onRest={restCharacter}
+            onOpenMusic={activeLayout === 'mobile' ? () => setMusicRequest(n => n + 1) : undefined}
             onConvertSP={convertSP}
             onToggleEquip={toggleEquip}
             onEquipItem={equipItem}
@@ -1533,7 +1535,8 @@ function App() {
         ) : (
           renderContent()
         )}
-        <GlobalMusicPlayer audio={audio} activeAdventureId={screen === 'play' && activeAdventureId} />
+        <GlobalMusicPlayer audio={audio} activeAdventureId={screen === 'play' && activeAdventureId}
+          floating={activeLayout !== 'mobile'} openRequest={musicRequest} />
         {/* PlayScreen renders its own; this covers deaths off the play screen,
             such as dying on a Road Patrol from the map. */}
         {screen !== 'play' && (

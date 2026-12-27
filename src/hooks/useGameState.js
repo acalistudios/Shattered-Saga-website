@@ -50,6 +50,7 @@ import {
 import { getDivineInterventionItem, getCompletionGifts, UNDEATH_CURE_ITEM } from '../data/resurrection';
 import { resolveGearRecovery } from '../data/gearRecovery';
 import { arrivalResources } from '../utils/arrival';
+import { startingGear, startingEquipment } from '../utils/startingGear';
 import { getGameHourStamp, getAdventureStartClock, executePearlMemoryReroll } from '../utils/rewardEngine';
 import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../utils/bowstring';
 import { resolveCombatTarget } from '../utils/combatTarget';
@@ -1218,150 +1219,9 @@ export default function useGameState() {
     // 3. Starting HP based on Vigor: HP = 10 + Vigor * 2
     const startingHP = 10 + (finalAttributes.vigor * 2);
 
-    // Starting gear based on professions (with duplicates yielding upgrades)
-    const profCounts = {};
-    professions.forEach(profId => {
-      profCounts[profId] = (profCounts[profId] || 0) + 1;
-    });
-
-    // All characters start with a dagger as a weapon
-    const gearList = ['Bedroll', 'Rations (5)', 'Waterskin', 'Dagger'];
-    
     // Starting gold scales by age tier: Youth (5 GP), Middle (10 GP), Elder (15 GP)
-    let startingGold = 10; // default fallback
-    if (age === 'youth') startingGold = 5;
-    else if (age === 'middle') startingGold = 10;
-    else if (age === 'elder') startingGold = 15;
-
-    Object.entries(profCounts).forEach(([profId, count]) => {
-      if (profId === 'soldier') {
-        if (count === 1) gearList.push('Steel Sword', 'Iron Shield');
-        else if (count === 2) gearList.push('Steel Sword', 'Steel Shield');
-        else if (count === 3) gearList.push('Bastard Sword', 'Steel Shield');
-        else if (count === 4) gearList.push('Bastard Sword', 'Reinforced Steel Shield');
-        else gearList.push('Bastard Sword +1', 'Steel Shield +1');
-      }
-      else if (profId === 'scholar') {
-        if (count === 1) gearList.push('Spell Book', 'Ink & Quill');
-        else if (count === 2) gearList.push('Spell Book', 'Fine Ink & Quill');
-        else if (count === 3) gearList.push('Enchanted Spell Tome', 'Fine Ink & Quill');
-        else if (count === 4) gearList.push('Enchanted Spell Tome', 'Silver Inkwell');
-        else gearList.push('Enchanted Spell Tome +1', 'Silver Inkwell');
-      }
-      else if (profId === 'cleric') {
-        if (count === 1) gearList.push('Staff', 'Holy Emblem');
-        else if (count === 2) gearList.push('Staff', 'Polished Holy Emblem');
-        else if (count === 3) gearList.push('Iron-shod Staff', 'Silver Holy Symbol');
-        else if (count === 4) gearList.push('Iron-shod Staff', 'Gilded Holy Symbol');
-        else gearList.push('Iron-shod Staff +1', 'Gilded Holy Symbol +1');
-      }
-      else if (profId === 'hunter') {
-        if (count === 1) gearList.push('Longbow', 'Hunting Trap');
-        else if (count === 2) gearList.push('Longbow', 'Improved Hunting Trap');
-        else if (count === 3) gearList.push('Composite Bow', 'Improved Hunting Trap');
-        else if (count === 4) gearList.push('Composite Bow', 'Steel Hunting Trap');
-        else gearList.push('Composite Bow +1', 'Steel Hunting Trap');
-        gearList.push(`Arrows (${10 * count})`);
-      }
-      else if (profId === 'bard') {
-        if (count === 1) gearList.push('Lute', 'Fop Outfit');
-        else if (count === 2) gearList.push('Lute', 'Fine Silk Outfit');
-        else if (count === 3) gearList.push('Masterwork Mandolin', 'Fine Silk Outfit');
-        else if (count === 4) gearList.push('Masterwork Mandolin', 'Aristocrat Finery');
-        else gearList.push('Masterwork Mandolin +1', 'Aristocrat Finery');
-      }
-      else if (profId === 'craftsman') {
-        if (count === 1) gearList.push('Tool Kit', 'Leather Apron');
-        else if (count === 2) gearList.push('Tool Kit', 'Reinforced Apron');
-        else if (count === 3) gearList.push('Masterwork Tool Kit', 'Reinforced Apron');
-        else if (count === 4) gearList.push('Masterwork Tool Kit', 'Heavy Duty Apron');
-        else gearList.push('Masterwork Tool Kit +1', 'Heavy Duty Apron');
-      }
-      else if (profId === 'bandit') {
-        if (count === 1) gearList.push('Lockpicks');
-        else if (count === 2) gearList.push('Lockpicks', 'Extra Dagger');
-        else if (count === 3) gearList.push('Masterwork Lockpicks', 'Dual Daggers');
-        else if (count === 4) gearList.push('Masterwork Lockpicks', 'Fine Daggers (2)');
-        else gearList.push('Masterwork Lockpicks', 'Dual Daggers +1');
-        startingGold += count * 2.5; // Bandit extra gold (+25 silver per slot)
-      }
-      else if (profId === 'duelist') {
-        if (count === 1) gearList.push('Short Sword');
-        else if (count === 2) gearList.push('Fencing Foil');
-        else if (count === 3) gearList.push('Rapier');
-        else if (count === 4) gearList.push('Balanced Rapier');
-        else gearList.push('Rapier +1');
-      }
-      else if (profId === 'farmer') {
-        if (count === 1) gearList.push('Pitchfork');
-        else if (count === 2) gearList.push('Heavy Pitchfork');
-        else if (count === 3) gearList.push('Scythe');
-        else if (count === 4) gearList.push('Iron Scythe');
-        else gearList.push('Scythe +1');
-      }
-      else if (profId === 'healer') {
-        if (count === 1) gearList.push('Bandages (5)', 'Healing Herbs');
-        else if (count === 2) gearList.push('Bandages (10)', 'Healing Herbs (3)');
-        else if (count === 3) gearList.push('Healer\'s Satchel', 'Poultices (5)');
-        else if (count === 4) gearList.push('Healer\'s Satchel', 'Poultices (10)');
-        else gearList.push('Healer\'s Satchel +1', 'Poultices (15)');
-      }
-      else if (profId === 'merchant') {
-        if (count === 1) gearList.push('Fine Clothes', 'Pouch of Exotic Spices');
-        else if (count === 2) gearList.push('Fine Clothes', 'Pouch of Exotic Spices', 'Scale and Weights');
-        else if (count === 3) gearList.push('Silk Merchant Robes', 'Small Cut Gemstone');
-        else if (count === 4) gearList.push('Silk Merchant Robes', 'Small Cut Gemstone', 'Gilded Scale');
-        else gearList.push('Silk Merchant Robes +1', 'Golden Signet Ring');
-      }
-      else if (profId === 'sailor') {
-        if (count === 1) gearList.push('Cutlass', 'Rope (50ft)');
-        else if (count === 2) gearList.push('Cutlass', 'Silk Rope (50ft)');
-        else if (count === 3) gearList.push('Boarding Axe', 'Silk Rope (50ft)');
-        else if (count === 4) gearList.push('Boarding Axe', 'Spiked Grappling Hook');
-        else gearList.push('Boarding Axe +1', 'Spiked Grappling Hook');
-      }
-      else if (profId === 'shaman') {
-        if (count === 1) gearList.push('Wooden Staff', 'Fetish Charm');
-        else if (count === 2) gearList.push('Wooden Staff', 'Totem Focus');
-        else if (count === 3) gearList.push('Bone Staff', 'Totem Focus');
-        else if (count === 4) gearList.push('Bone Staff', 'Spirit Mask');
-        else gearList.push('Bone Staff +1', 'Spirit Mask +1');
-      }
-      else if (profId === 'guide') {
-        if (count === 1) gearList.push('Hatchet', 'Local Map');
-        else if (count === 2) gearList.push('Hatchet', 'Detailed Region Map');
-        else if (count === 3) gearList.push('Axe', 'Detailed Region Map');
-        else if (count === 4) gearList.push('Double-bitted Axe', 'Detailed Region Map');
-        else gearList.push('Axe +1', 'Detailed Region Map');
-      }
-    });
-
-    // Ensure characters trained in Two-Handed Weapons start with a 2H weapon
-    const hasTwoHanded = gearList.some((item) => /greatsword|warhammer|battle axe|halberd|scythe|maul|staff|glaive/i.test(item));
-    if ((finalSkills.heavy_weapons || 0) >= 1 && !hasTwoHanded) {
-      gearList.push('Iron Greatsword');
-    }
-
-    // Auto-equip starting backpack, primary weapon, and neck focus (e.g. Holy Emblem)
-    // so new heroes don't accidentally drop their weapon via Drop Pack.
-    const startingEquipment = {
-      head: null, neck: null, body: null, legs: null, feet: null, hands: null,
-      hand_right: null, hand_left: null, ring_left: null, ring_right: null,
-      backpack: null, hip_left: null, hip_right: null,
-      hip_left_sheathed: null, hip_right_sheathed: null,
-    };
-    for (const item of gearList) {
-      const det = getItemDetails(item);
-      if (det?.slot === 'backpack' && !startingEquipment.backpack) {
-        startingEquipment.backpack = item;
-      } else if (det?.slot === 'neck' && !startingEquipment.neck) {
-        startingEquipment.neck = item;
-      } else if (det?.slot === 'hand' && !startingEquipment.hand_right) {
-        startingEquipment.hand_right = item;
-      } else if (det?.slot === 'body' && !startingEquipment.body) {
-        startingEquipment.body = item;
-      }
-    }
+    const { items: gearList, extraGold } = startingGear(professions, finalSkills);
+    const startingGold = ({ youth: 5, elder: 15 }[age] ?? 10) + extraGold;
 
     const startChar = {
       name,
@@ -1376,7 +1236,7 @@ export default function useGameState() {
       vice,
       philosophy,
       personality,
-      equipment: startingEquipment,
+      equipment: startingEquipment(gearList, finalSkills),
       stats: {
         hp: startingHP,
         maxHp: startingHP,

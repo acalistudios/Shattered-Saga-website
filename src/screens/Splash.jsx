@@ -473,14 +473,14 @@ export default function Splash({
                 : 'border-slate-800 bg-slate-950/10 hover:border-slate-700'
             }`}
           >
-            <div className="flex justify-between items-center w-full">
+            <div className="flex flex-wrap justify-between items-center gap-2 w-full">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full border border-dashed border-slate-800 flex items-center justify-center text-slate-600 text-3xs font-serif bg-slate-950">
+                <div className="w-8 h-8 shrink-0 rounded-full border border-dashed border-slate-800 flex items-center justify-center text-slate-600 text-3xs font-serif bg-slate-950">
                   +
                 </div>
                 <div>
                   <span className="text-xs font-bold text-slate-400 block font-serif">Empty Slot {slotIdx}</span>
-                  <span className="text-4xs text-slate-550">
+                  <span className="text-4xs text-slate-550 whitespace-nowrap">
                     {isThisDecoding ? 'Decoding character sheet...' : 'Ready for a new saga'}
                   </span>
                 </div>

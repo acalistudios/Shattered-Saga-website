@@ -2,13 +2,20 @@ import { useState } from 'react';
 
 const MINIMIZED_KEY = 'shattered_saga_player_minimized';
 
-export default function GlobalMusicPlayer({ audio, activeAdventureId }) {
+// floating=false (phones): no floating button, which covered other controls;
+// the play screen has its own Music button that opens the panel (openRequest).
+export default function GlobalMusicPlayer({ audio, activeAdventureId, floating = true, openRequest = 0 }) {
   // Starts minimized: expanded, this fixed panel sat over bottom-right buttons
   // (e.g. "Awaken the Chronicle" at 1024x768), so a click toggled the music
   // instead. The player's own choice is remembered.
   const [isMinimized, setIsMinimizedState] = useState(() => {
     try { return localStorage.getItem(MINIMIZED_KEY) !== 'false'; } catch { return true; }
   });
+  const [answered, setAnswered] = useState(openRequest);
+  if (answered !== openRequest) {
+    setAnswered(openRequest);
+    setIsMinimizedState(false);
+  }
   const setIsMinimized = (value) => {
     setIsMinimizedState(value);
     try { localStorage.setItem(MINIMIZED_KEY, String(value)); } catch { /* storage unavailable */ }
@@ -35,6 +42,8 @@ export default function GlobalMusicPlayer({ audio, activeAdventureId }) {
     { id: 'tension', label: 'Tension', icon: '⚠️', color: 'text-amber-400 hover:text-amber-300 border-amber-800/40 bg-amber-950/20 active:bg-amber-900/40' },
     { id: 'climax', label: 'Battle / Climax', icon: '⚔️', color: 'text-red-400 hover:text-red-300 border-red-800/40 bg-red-950/20 active:bg-red-900/40' }
   ];
+
+  if (isMinimized && !floating) return null;
 
   if (isMinimized) {
     return (
