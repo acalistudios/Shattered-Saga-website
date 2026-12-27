@@ -14,7 +14,7 @@ import { cinderbreathDice, stoneMantleRounds, tideMendDice } from '../utils/cond
 import { luckRank, isLuckArmed, bendLuckLeft, bendLuckBonus, bendLuckUses } from '../utils/luck';
 import { ammoKindForWeapon, countAmmo, spentTotal, listThrowables } from '../utils/ammoRecovery';
 import { LOAN_STATUS_LABEL } from '../utils/discoveries';
-import { ADSENSE_SLOTS, displayAdsEnabled } from '../utils/ads';
+import { ADSENSE_SLOTS, displayAdsEnabled, rewardedAdsEnabled } from '../utils/ads';
 import { SKILLS_LIST, ATTRIBUTE_LIST } from '../data/gms';
 import { printCharacterSheet, printAdventureLog, ELEMENTAL_ABILITIES } from '../utils/print';
 import { signCharacter } from '../utils/secureHash';
@@ -38,7 +38,7 @@ import { getActiveKeystoneResonances } from '../data/keystoneShards';
 import CampfireModal from '../components/CampfireModal';
 import { getPatrolChoices } from '../utils/patrolEngine';
 import { splitNarrationHighlights } from '../utils/narrationHighlights';
-import { getPlayRecovery } from '../utils/playRecovery';
+import { getPlayRecovery, playErrorText } from '../utils/playRecovery';
 import { canTakeBowstring, isStarfallBowstring, strungBowName } from '../utils/bowstring';
 import { isThrowOnly } from '../utils/itemUses';
 import { UNDEATH_CURE_ITEM } from '../data/resurrection';
@@ -394,6 +394,7 @@ export default function PlayScreen({
 
   // On load, slot switch and new turns, show the newest text (storyScroll.js).
   const seenRef = useRef({ story: null, count: null, unread: null });
+  const errorRef = useRef(null);
   useEffect(() => {
     const seen = seenRef.current;
     const story = `${activeAdventureId}|${character?.name}`;
@@ -413,9 +414,11 @@ export default function PlayScreen({
       });
       // On a phone the whole page scrolls too: put the story at its top.
       if (!isDesktopLayout && history.length > 0) panel.scrollIntoView({ block: 'start' });
+      // A turn that failed: show why, or it looks as if nothing happened.
+      errorRef.current?.scrollIntoView({ block: 'center' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [history, isLoading, isDesktopLayout, activeAdventureId, character?.name]);
+  }, [history, isLoading, apiError, isDesktopLayout, activeAdventureId, character?.name]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -2156,9 +2159,9 @@ export default function PlayScreen({
           )}
 
           {apiError && (
-            <div className="p-4 rounded border border-rose-500/30 bg-rose-950/20 text-rose-455 text-xs font-semibold leading-relaxed">
-              <h4 className="font-bold mb-1 text-rose-400">An Error Obstructed the Saga:</h4>
-              <p>{apiError}</p>
+            <div ref={errorRef} role="alert" className="p-4 rounded border border-rose-500/30 bg-rose-950/20 text-rose-455 text-xs font-semibold leading-relaxed">
+              <h4 className="font-bold mb-1 text-rose-400">{playErrorText(apiError).title}</h4>
+              <p>{playErrorText(apiError, rewardedAdsEnabled).text}</p>
               <div className="flex flex-wrap gap-2.5 mt-3">
                 <button
                   type="button"

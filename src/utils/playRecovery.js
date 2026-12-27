@@ -7,3 +7,9 @@ export function getPlayRecovery(error = '') {
   if (/unauthori[sz]ed|sign.?in|session.*expired|auth.*required/i.test(error)) return { section: 'subscriptions', label: 'Sign In / Choose a Plan' };
   return null;
 }
+
+/** What the player reads. Being out of turns is not a fault, and the server offers an ad even where none can be shown. */
+export function playErrorText(error = '', adsOffered = false) {
+  if (/^out of turns/i.test(error)) return { title: 'You are out of turns', text: `${adsOffered ? 'Watch an ad or get' : 'Get'} more turns, then try again.` };
+  return { title: 'An Error Obstructed the Saga:', text: adsOffered ? error : error.replace(/ watch an ad, or top up\./i, ' or top up.') };
+}
