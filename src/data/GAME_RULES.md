@@ -251,6 +251,7 @@
 - Camp with a ration (8 hours): fully restores Fatigue and Arcane & Divine Energy, recharges your elemental power, and heals 25% of Max HP plus 1 per Healing rank. A character at 0 HP or below needs real healing first.
 - Camp without food: heals nothing and restores no magic, but you get back half your Fatigue. Hunger then lowers every roll until you eat.
 - Inn: a paid room at a tavern restores more than a camp; the innkeeper lists what each room gives.
+- Setting out on an adventure begins it fully rested. Going back to a finished place does not: rest there to recover Fatigue and Energy.
 
 ### Venous Bleeding & Direct Pressure
 
@@ -287,7 +288,7 @@
 ### Road Patrols & Highway Hazards
 
 - Between adventures or during transit across dangerous frontiers, outlaws, brigands, and monsters roam the high roads.
-- One patrol is available before your first completed adventure. Each newly completed adventure replaces your allowance with two patrols; unused patrols do not bank. Resting does not replenish the allowance.
+- One patrol is available before your first completed adventure. Each newly completed adventure replaces your allowance with two patrols; unused patrols do not bank. Resting does not replenish the allowance. Once you have completed all 18 adventures, your patrols and arena bouts each refill 7 game days after you use the first one.
 - A patrol is a GM-run scene: choose your own actions, fight, negotiate, or escape. Setting out costs 3 fatigue; at least four hours pass. You must have positive fatigue and sufficient HP to start. Negative fatigue imposes a check penalty of floor(2 × fatigue deficit).
 - Rougher bands also work the roads: zealot processions, toll-road crossbowmen, anarchist gangs and Inquisition enforcers. They grow with you: a single weak foe at level 1, a pair from level 3, and more skilled and harder-hitting at higher levels. They are meant to wear you down before your next adventure, not to kill you. With two attackers each extra defense in a round is harder, so good armor pays for itself. Each band can also be talked down, outwitted or avoided.
 - Goblin clans roam the roads of Aethelgard, and they remember Skritt. If Skritt traveled with you, goblin traders hail you on the road and can show you the way to Gutterstone Warren, their village, where you can trade and rest. Strangers meet a hungry toll band; finish Ashveil Keep without Skritt and a goblin war band hunts you instead. Peaceful meetings raise your standing with the clans and fights lower it, and that standing decides which goblins you meet next.

@@ -16,6 +16,7 @@
 import { consumeRationFromInventory } from './restEngine';
 import { gatherPackFrom } from './packEngine';
 import { getMapReadiness } from './mapReadiness';
+import { getAllowance, spendAllowance, refillText } from './repeatAllowance';
 import { arenaFeeGp, arenaPurseGp } from '../data/payouts';
 
 export const ARENA_UNLOCK_ADVENTURE = 'iron_colosseum';
@@ -87,14 +88,9 @@ export function getArenaRecord(character) {
 export const isBracketOpen = (character, bracketId) =>
   bracketIndex(bracketId) !== -1 && bracketIndex(bracketId) <= getArenaRecord(character).highestWon + 1;
 
-/** Same shape as patrols: completing an adventure replaces the allowance. */
-export function getArenaAllowance(character) {
-  const completions = new Set(character?.completed_adventures || []).size;
-  const limit = ARENA_BOUTS_AFTER_ADVENTURE;
-  const saved = character?.progression?.arenaAllowance;
-  const used = saved?.completions === completions ? Math.max(0, saved.used || 0) : 0;
-  return { completions, limit, used, remaining: Math.max(0, limit - used) };
-}
+/** Same rule as patrols (repeatAllowance.js). */
+export const getArenaAllowance = (character) =>
+  getAllowance(character, 'arenaAllowance', () => ARENA_BOUTS_AFTER_ADVENTURE);
 
 const goldOf = (character) => character?.currency?.gp ?? character?.currency?.gold ?? 0;
 const withGold = (character, gp) => ({ ...character, currency: { ...(character.currency || {}), gp, gold: gp } });
@@ -107,7 +103,8 @@ export function arenaBlockReason(character, bracketId) {
   if (!bracket) return 'Unknown bracket.';
   if (!isBracketOpen(character, bracketId)) return 'Win the previous bracket first.';
   if (character?.progression?.activeArena || character?.progression?.activePatrol) return 'Finish what you are doing first.';
-  if (getArenaAllowance(character).remaining === 0) return 'No bouts left. Complete an adventure to reset.';
+  const allowance = getArenaAllowance(character);
+  if (allowance.remaining === 0) return `No bouts left. ${refillText(allowance)}`;
   if (!getMapReadiness(character).canPatrol) return 'Rest in town to recover HP and fatigue first.';
   if (goldOf(character) < bracket.feeGp) return `The entry fee is ${bracket.feeGp} gp.`;
   return '';
@@ -127,7 +124,7 @@ export function beginArenaBout(character, bracketId) {
     stats: { ...paid.stats, fatigue: (paid.stats?.fatigue ?? paid.stats?.maxFatigue ?? 15) - ARENA_FATIGUE },
     progression: {
       ...(paid.progression || {}),
-      arenaAllowance: { completions: allowance.completions, used: allowance.used + 1 },
+      arenaAllowance: spendAllowance(character, allowance),
       activeArena: { bracketId, startedAtHours: hourStamp(character.stats), fought: false },
       lastArenaResult: null,
     },

@@ -49,6 +49,7 @@ import {
 } from '../utils/resurrectionEngine';
 import { getDivineInterventionItem, getCompletionGifts, UNDEATH_CURE_ITEM } from '../data/resurrection';
 import { resolveGearRecovery } from '../data/gearRecovery';
+import { arrivalResources } from '../utils/arrival';
 import { getGameHourStamp, getAdventureStartClock, executePearlMemoryReroll } from '../utils/rewardEngine';
 import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../utils/bowstring';
 import { resolveCombatTarget } from '../utils/combatTarget';
@@ -5225,12 +5226,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           ...prev.stats,
           day: startDay,
           hour: startHour,
-          fatigue: expectedMaxFatigue,
-          maxFatigue: expectedMaxFatigue,
-          arcaneSP: expectedMaxArcane,
-          maxArcaneSP: expectedMaxArcane,
-          divineSP: expectedMaxDivine,
-          maxDivineSP: expectedMaxDivine
+          ...arrivalResources(prev.stats, { fatigue: expectedMaxFatigue, arcane: expectedMaxArcane, divine: expectedMaxDivine }, isFreeRoam),
         }
       };
     });

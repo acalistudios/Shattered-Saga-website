@@ -14,6 +14,7 @@ import { consumeRationFromInventory } from './restEngine';
 import { gatherPackFrom } from './packEngine';
 import { TRAVEL_ENCOUNTERS } from '../data/travelEncounters';
 import { getMapReadiness } from './mapReadiness';
+import { getAllowance, spendAllowance } from './repeatAllowance';
 import { patrolCoinCapCp as nextAdventurePatrolCapCp, formatCoin } from '../data/payouts';
 import { isGearTrailCold } from './resurrectionEngine';
 import { SKILLS_LIST } from '../data/gms';
@@ -61,11 +62,8 @@ export const PATROLS_AFTER_ADVENTURE = 2;
 
 /** A completed adventure replaces the allowance; unused patrols never accumulate. */
 export function getPatrolAllowance(character) {
-  const completions = new Set(character?.completed_adventures || []).size;
-  const limit = completions ? PATROLS_AFTER_ADVENTURE : INITIAL_PATROL_ALLOWANCE;
-  const saved = character?.progression?.patrolAllowance;
-  const used = saved?.completions === completions ? Math.max(0, saved.used || 0) : 0;
-  return { completions, limit, used, remaining: Math.max(0, limit - used) };
+  return getAllowance(character, 'patrolAllowance',
+    completions => (completions ? PATROLS_AFTER_ADVENTURE : INITIAL_PATROL_ALLOWANCE));
 }
 
 export function canBeginPatrol(character) {
@@ -479,7 +477,7 @@ export function beginPatrol(character, encounterId, choices = selectPatrolChoice
     is_free_roaming: false,
     progression: {
       ...(spent.progression || {}),
-      patrolAllowance: { completions: allowance.completions, used: allowance.used + 1 },
+      patrolAllowance: spendAllowance(character, allowance),
       activePatrol: {
         encounterId,
         // The road actually traveled: 'any'-region bands meet you where you are.

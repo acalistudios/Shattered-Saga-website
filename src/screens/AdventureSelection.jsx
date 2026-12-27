@@ -13,6 +13,7 @@ import { getRandomTravelEncounter, TRAVEL_ENCOUNTERS } from '../data/travelEncou
 import { getDepotHold, DEPOT_HOLD_DAYS } from '../utils/depotEngine';
 import { keptLoans, lateReturnTerms, returnLoan, getLoan } from '../utils/discoveries';
 import { formatCoin as formatCopper } from '../data/payouts';
+import { refillText } from '../utils/repeatAllowance';
 import { ARENA_BRACKETS, isArenaUnlocked, isBracketOpen, arenaBlockReason, getArenaAllowance, getArenaRecord } from '../utils/arenaEngine';
 import { pendingPatrolEncounterFor, canBeginPatrol, getPatrolAllowance, PATROL_FATIGUE, PATROL_HOURS } from '../utils/patrolEngine';
 import { getMapReadiness } from '../utils/mapReadiness';
@@ -133,7 +134,7 @@ export default function AdventureSelection({
   const fatiguePenalty = Math.floor(Math.max(0, -fatigue) * 2);
   const patrolPenalty = Math.floor(Math.max(0, PATROL_FATIGUE - fatigue) * 2);
   const patrolUnavailableReason = patrolAllowance.remaining === 0
-    ? 'Maximum patrols completed. Complete an adventure to reset.'
+    ? `Maximum patrols completed. ${refillText(patrolAllowance)}`
     : !canPatrol ? 'Rest in town to recover HP and fatigue before patrolling.' : '';
 
   // A16: the Iron Colosseum arena, open after that adventure.
@@ -1399,7 +1400,7 @@ export default function AdventureSelection({
                 Bouts are to yield, not to the death. Entry fees are never refunded; the purse is paid only on a win. Each win opens the next bracket.
               </p>
               <p className="text-3xs text-slate-400 mt-1">
-                Bouts left before your next adventure: <strong className="text-slate-200">{arenaAllowance.remaining} / {arenaAllowance.limit}</strong> · Record: <strong className="text-slate-200">{arenaRecord.wins}W {arenaRecord.losses}L</strong>
+                {arenaAllowance.weekly ? 'Bouts left' : 'Bouts left before your next adventure'}: <strong className="text-slate-200">{arenaAllowance.remaining} / {arenaAllowance.limit}</strong>{arenaAllowance.weekly && ` (${refillText(arenaAllowance)})`} · Record: <strong className="text-slate-200">{arenaRecord.wins}W {arenaRecord.losses}L</strong>
               </p>
             </div>
             <div className="p-5 space-y-3 overflow-y-auto">
