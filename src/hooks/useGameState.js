@@ -50,6 +50,7 @@ import {
 import { getDivineInterventionItem, getCompletionGifts, UNDEATH_CURE_ITEM } from '../data/resurrection';
 import { resolveGearRecovery } from '../data/gearRecovery';
 import { arrivalResources } from '../utils/arrival';
+import { changeLocalProfile, localProfile } from '../utils/localProfile';
 import { startingGear, startingEquipment, splitStartingLoad } from '../utils/startingGear';
 import { getGameHourStamp, getAdventureStartClock, executePearlMemoryReroll } from '../utils/rewardEngine';
 import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../utils/bowstring';
@@ -583,53 +584,7 @@ export default function useGameState() {
       }
     }
 
-    const sessionToken = storage.get('supabase_session_token');
-    if (!sessionToken) {
-      setUserProfile(null);
-      return;
-    }
-
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl || !supabaseAnonKey) {
-      // Simulation Mode
-      const email = storage.get('shattered_email') || 'adventurer@saga.com';
-      const mockProfile = storage.get(`mock_supabase_profile_${email}`, {
-        email,
-        energy_balance: 100,
-        subscription_tier: 'free',
-        subscription_status: 'none'
-      });
-      setUserProfile(mockProfile);
-      return;
-    }
-
-    try {
-      const authRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
-        headers: {
-          "apikey": supabaseAnonKey,
-          "Authorization": `Bearer ${sessionToken}`
-        }
-      });
-      if (!authRes.ok) throw new Error("Auth token invalid");
-      const userData = await authRes.json();
-      const userId = userData.id;
-
-      const profileRes = await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${userId}&select=*`, {
-        headers: {
-          "apikey": supabaseAnonKey,
-          "Authorization": `Bearer ${sessionToken}`
-        }
-      });
-      if (!profileRes.ok) throw new Error("Profile retrieval failed");
-      const profiles = await profileRes.json();
-      if (profiles && profiles.length > 0) {
-        setUserProfile(profiles[0]);
-      }
-    } catch (e) {
-      console.error("Failed to fetch Supabase user profile:", e);
-    }
+    setUserProfile(localProfile());
   }, []);
 
   useEffect(() => {
@@ -1401,19 +1356,10 @@ export default function useGameState() {
       return;
     }
 
-    const sessionToken = getToken() || storage.get('supabase_session_token');
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const signedIn = isBackendConfigured ? !!getToken() : !!userProfile;
 
     if (!sandbox && engineTier === 'byok') {
-      let subscriptionTier;
-      if (!supabaseUrl && !isBackendConfigured) {
-        const email = storage.get('shattered_email') || 'adventurer@saga.com';
-        const mockProfile = storage.get(`mock_supabase_profile_${email}`, null);
-        subscriptionTier = mockProfile ? mockProfile.subscription_tier : 'free';
-      } else {
-        subscriptionTier = userProfile ? userProfile.subscription_tier : 'free';
-      }
-      
+      const subscriptionTier = userProfile?.subscription_tier || 'free';
       const isSubscribed = ['supporter', 'adventurer', 'legend'].includes(subscriptionTier);
       if (!isSubscribed) {
         setIsLoading(false);
@@ -1432,24 +1378,15 @@ export default function useGameState() {
       engineTier = 'free';
       return true;
     };
-    if (engineTier === 'premium' && !sandbox && !sessionToken && isBackendConfigured) {
+    if (engineTier === 'premium' && !sandbox && !signedIn && isBackendConfigured) {
       if (!switchToChronicler('The Loremaster needs a signed-in account: its turns come from your balance.')) {
         setApiError('Sign in to play with The Loremaster, or switch your GM to The Chronicler.');
         return;
       }
     }
 
-    if (sessionToken && engineTier === 'premium') {
-      let currentEnergy;
-      if (!supabaseUrl && !isBackendConfigured) {
-        // Simulation mode
-        const email = storage.get('shattered_email') || 'adventurer@saga.com';
-        const mockProfile = storage.get(`mock_supabase_profile_${email}`, null);
-        currentEnergy = mockProfile ? mockProfile.energy_balance : 0;
-      } else {
-        // Production mode
-        currentEnergy = userProfile ? userProfile.energy_balance : 0;
-      }
+    if (signedIn && engineTier === 'premium') {
+      const currentEnergy = userProfile?.energy_balance ?? 0;
 
       if (currentEnergy < PREMIUM_TURN_COST
         && !switchToChronicler(`The Loremaster uses ${PREMIUM_TURN_COST} turns per action and you have ${currentEnergy}.`)) {
@@ -4285,20 +4222,10 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       if (engineTier === 'premium') {
         deductEnergy(activeGmId, response.totalTokens);
 
-        if (sessionToken) {
-          if (!supabaseUrl) {
-            const email = storage.get('shattered_email') || 'adventurer@saga.com';
-            const mockProfile = storage.get(`mock_supabase_profile_${email}`, null);
-            if (mockProfile) {
-              mockProfile.energy_balance = Math.max(0, (mockProfile.energy_balance || 0) - 1);
-              storage.set(`mock_supabase_profile_${email}`, mockProfile);
-              setUserProfile(mockProfile);
-            }
-          } else {
-            await fetchUserProfile();
-          }
-        }
-      } else if (engineTier === 'free' && sessionToken && isBackendConfigured && !sandbox) {
+        // The balance shown, after the server (or the pretend account) has charged it.
+        if (!isBackendConfigured) changeLocalProfile((p) => ({ energy_balance: Math.max(0, p.energy_balance - PREMIUM_TURN_COST) }));
+        else if (signedIn && !sandbox) fetchUserProfile();
+      } else if (engineTier === 'free' && signedIn && isBackendConfigured && !sandbox) {
         // Chronicler turns also come off the account balance; keep the display current.
         fetchUserProfile();
       }

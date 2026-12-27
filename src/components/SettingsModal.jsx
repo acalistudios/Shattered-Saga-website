@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import storage from '../utils/storage';
+import { changeLocalProfile } from '../utils/localProfile';
 import { isBackendConfigured } from '../utils/authApi';
 
 export default function SettingsModal({
@@ -13,157 +13,16 @@ export default function SettingsModal({
 }) {
   const [localSandbox, setLocalSandbox] = useState(settings.sandboxMode);
 
-  // Auth States
-  const [authTab, setAuthTab] = useState('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState(null);
-  const [authSuccess, setAuthSuccess] = useState(null);
-
   if (!isOpen) return null;
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-  const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-  const isSimulationMode = (!supabaseUrl || !supabaseAnonKey) && !isBackendConfigured;
-
-  // Auth Operations
-  const handleAuthSubmit = async (e) => {
-    e.preventDefault();
-    if (!email || !password) {
-      setAuthError("Please fill out all fields.");
-      return;
-    }
-
-    setAuthLoading(true);
-    setAuthError(null);
-    setAuthSuccess(null);
-
-    if (isSimulationMode) {
-      // Simulation Mode Auth
-      setTimeout(() => {
-        const mockToken = `mock-jwt-token-for-${email}`;
-        storage.set('supabase_session_token', mockToken);
-        storage.set('shattered_email', email);
-        
-        const username = email.split('@')[0];
-        storage.set('shattered_username', username);
-
-        // Fetch or create profile locally
-        const mockProfile = storage.get(`mock_supabase_profile_${email}`, {
-          id: 'mock-uuid-' + Math.random().toString(36).substring(2, 9),
-          email: email,
-          energy_balance: 100,
-          subscription_tier: 'free',
-          subscription_status: 'none'
-        });
-        storage.set(`mock_supabase_profile_${email}`, mockProfile);
-
-        setAuthLoading(false);
-        setAuthSuccess(authTab === 'login' ? "Logged in successfully (Simulated)!" : "Account created and logged in (Simulated)!");
-        
-        // Dispatch custom update event
-        window.dispatchEvent(new Event('shattered_auth_update'));
-        
-        setTimeout(() => {
-          setAuthSuccess(null);
-          setEmail('');
-          setPassword('');
-        }, 1500);
-      }, 800);
-    } else {
-      // Real Supabase Auth via REST
-      try {
-        let authEndpoint = '';
-        let body = {};
-        if (authTab === 'login') {
-          authEndpoint = `${supabaseUrl}/auth/v1/token?grant_type=password`;
-          body = { email, password };
-        } else {
-          authEndpoint = `${supabaseUrl}/auth/v1/signup`;
-          body = { email, password };
-        }
-
-        const res = await fetch(authEndpoint, {
-          method: 'POST',
-          headers: {
-            'apikey': supabaseAnonKey,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(body)
-        });
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error_description || errData.message || `Auth failed with status ${res.status}`);
-        }
-
-        const data = await res.json();
-        const token = data.access_token;
-        if (!token) {
-          throw new Error("Unable to obtain access token from response.");
-        }
-
-        storage.set('supabase_session_token', token);
-        storage.set('shattered_email', email);
-        const username = email.split('@')[0];
-        storage.set('shattered_username', username);
-
-        setAuthLoading(false);
-        setAuthSuccess(authTab === 'login' ? "Logged in successfully!" : "Account created successfully! Please verify your email if required.");
-        
-        // Dispatch custom update event
-        window.dispatchEvent(new Event('shattered_auth_update'));
-
-        setTimeout(() => {
-          setAuthSuccess(null);
-          setEmail('');
-          setPassword('');
-        }, 1500);
-      } catch (err) {
-        setAuthLoading(false);
-        setAuthError(err.message);
-      }
-    }
-  };
+  // Pretend purchases, for work without a server.
+  const addTurns = (turns) => changeLocalProfile((p) => ({ energy_balance: p.energy_balance + turns }));
 
   const handleSignOut = async () => {
     // The app's sign-out uploads pending progress and clears this device's slots,
     // so the next player to sign in cannot claim them.
-    if (isBackendConfigured) return onLogout();
-    storage.remove('supabase_session_token');
-    storage.remove('shattered_email');
-    storage.remove('shattered_username');
-    window.dispatchEvent(new Event('shattered_auth_update'));
-    onClose();
-  };
-
-  // Turn Recharge & Tier Upgrade Simulation
-  const handleSimulatePurchase = (turns) => {
-    if (!userProfile) return;
-    const email = storage.get('shattered_email') || 'adventurer@saga.com';
-    const profile = storage.get(`mock_supabase_profile_${email}`, null);
-    if (profile) {
-      profile.energy_balance += turns;
-      storage.set(`mock_supabase_profile_${email}`, profile);
-      // Notify update
-      window.dispatchEvent(new Event('shattered_auth_update'));
-    }
-  };
-
-  const handleSimulateUpgrade = (tier) => {
-    if (!userProfile) return;
-    const email = storage.get('shattered_email') || 'adventurer@saga.com';
-    const profile = storage.get(`mock_supabase_profile_${email}`, null);
-    if (profile) {
-      profile.subscription_tier = tier;
-      profile.subscription_status = 'active';
-      if (tier === 'adventurer') profile.energy_balance += 1500;
-      if (tier === 'legend') profile.energy_balance += 5000;
-      storage.set(`mock_supabase_profile_${email}`, profile);
-      // Notify update
-      window.dispatchEvent(new Event('shattered_auth_update'));
-    }
+    await onLogout();
+    if (!isBackendConfigured) onClose();
   };
 
   return (
@@ -220,24 +79,24 @@ export default function SettingsModal({
                 </div>
               </div>
 
-              {isSimulationMode && (
+              {!isBackendConfigured && (
                 <div className="border-t border-dashed border-slate-900 pt-3 space-y-2">
                   <p className="text-4xs text-slate-500 uppercase tracking-widest font-bold">Simulation Controls</p>
                   <div className="flex flex-wrap gap-2">
                     <button
-                      onClick={() => handleSimulatePurchase(200)}
+                      onClick={() => addTurns(200)}
                       className="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 text-3xs font-semibold cursor-pointer border border-slate-800"
                     >
                       Buy 200 Turns ($1)
                     </button>
                     <button
-                      onClick={() => handleSimulatePurchase(1500)}
+                      onClick={() => addTurns(1500)}
                       className="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 text-3xs font-semibold cursor-pointer border border-slate-800"
                     >
                       Buy 1500 Turns ($5)
                     </button>
                     <button
-                      onClick={() => handleSimulateUpgrade('adventurer')}
+                      onClick={() => changeLocalProfile((p) => ({ subscription_tier: 'adventurer', subscription_status: 'active', energy_balance: p.energy_balance + 1500 }))}
                       className="px-2.5 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-3xs font-semibold cursor-pointer border border-amber-500/20"
                     >
                       Subscribe Adventurer ($4.99/mo)
@@ -265,7 +124,7 @@ export default function SettingsModal({
                 </button>
               </div>
             </div>
-          ) : isBackendConfigured ? (
+          ) : (
             /* Cloud Sync Help Notice */
             <div className="p-4 rounded-lg bg-slate-950 border border-slate-850/80 space-y-3 text-center animate-fadeIn">
               <p className="text-xs text-slate-350 leading-relaxed">
@@ -278,71 +137,6 @@ export default function SettingsModal({
               >
                 Sign In / Choose a Plan
               </button>
-            </div>
-          ) : (
-            /* Auth Forms */
-            <div className="p-4 rounded-lg bg-slate-950 border border-slate-850/80 space-y-4">
-              <div className="flex border-b border-slate-900">
-                <button
-                  onClick={() => setAuthTab('login')}
-                  className={`flex-1 pb-2 text-center text-xs uppercase tracking-wider font-extrabold transition-colors cursor-pointer ${
-                    authTab === 'login' ? 'text-amber-400 border-b-2 border-amber-500' : 'text-slate-500 hover:text-slate-400'
-                  }`}
-                >
-                  Sign In
-                </button>
-                <button
-                  onClick={() => setAuthTab('register')}
-                  className={`flex-1 pb-2 text-center text-xs uppercase tracking-wider font-extrabold transition-colors cursor-pointer ${
-                    authTab === 'register' ? 'text-amber-400 border-b-2 border-amber-500' : 'text-slate-500 hover:text-slate-400'
-                  }`}
-                >
-                  Register
-                </button>
-              </div>
-
-              <form onSubmit={handleAuthSubmit} className="space-y-3 pt-1">
-                {authError && (
-                  <div className="p-2.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
-                    {authError}
-                  </div>
-                )}
-                {authSuccess && (
-                  <div className="p-2.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-                    {authSuccess}
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-4xs uppercase tracking-widest text-slate-500 font-bold mb-1">Email</label>
-                  <input
-                    type="email"
-                    placeholder="Enter your email..."
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded focus:outline-none focus:border-amber-500 text-slate-200"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-4xs uppercase tracking-widest text-slate-500 font-bold mb-1">Password</label>
-                  <input
-                    type="password"
-                    placeholder="Enter your password..."
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-900 border border-slate-800 rounded focus:outline-none focus:border-amber-500 text-slate-200"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full py-2.5 rounded bg-amber-500 text-slate-950 font-bold text-xs uppercase tracking-widest hover:brightness-110 active:scale-99 transition-all cursor-pointer disabled:opacity-40"
-                >
-                  {authLoading ? 'Authorizing...' : authTab === 'login' ? 'Sign In to Account' : 'Create Chronicle Account'}
-                </button>
-              </form>
             </div>
           )}
         </div>

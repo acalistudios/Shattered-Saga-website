@@ -22,7 +22,6 @@ import { ADVENTURES_LIST } from '../data/adventures';
 import { getAdventureById } from '../data/adventureLookup';
 import { getDifficultyScaling, applyChoiceDifficultyScaling } from '../data/difficultyScaling';
 import { PRESET_METADATA } from '../data/portraits';
-import storage from '../utils/storage';
 import { storyScrollTop, firstUnread } from '../utils/storyScroll';
 import { calculateWeightAndVolume, getItemDetails, getItemSlot, getEquippedDefenseGear } from '../utils/items';
 import AccountStatusPills from '../components/AccountStatusPills';
@@ -31,7 +30,7 @@ import SlowNotice from '../components/SlowNotice';
 import { requestedCheck, isTypedSearch, shortName, speaksForCheck, stripCheckRequests, typedSpellSkill } from '../utils/gmChecks';
 import { formatCoin } from '../data/payouts';
 import { stripEngineTags, stripJournalTags, sanitizePlayerObjective, sanitizePlayerNpcDesc } from '../utils/playerInput';
-import { getToken } from '../utils/authApi';
+import { getToken, isBackendConfigured } from '../utils/authApi';
 import { skillRankCost } from '../data/progressionRewards';
 import { getCompanionById, getCompanionsForAdventure } from '../data/companions';
 import { getQuestStepProgress, isRoomLocked, getRoomLockReason, isSecretRoom, isSecretRoomHidden } from '../utils/adventureDepth';
@@ -608,7 +607,7 @@ export default function PlayScreen({
   const mostUsedSkillName = SKILLS_LIST.find((s) => s.id === mostUsedSkillId)?.name || 'None';
   const activeKeystones = getActiveKeystoneResonances(character);
 
-  const sessionToken = getToken() || storage.get('supabase_session_token');
+  const signedIn = isBackendConfigured ? !!getToken() : !!userProfile;
   const energyBalance = userProfile ? userProfile.energy_balance : null;
   // Two bars: standard turns and premium turns. One balance pays for both; a
   // premium turn uses PREMIUM_TURN_COST of it. Adventurer/Legend also get a
@@ -616,7 +615,7 @@ export default function PlayScreen({
   const PREMIUM_TURN_COST = userProfile?.premium_turn_cost || 8;
   const tier = userProfile?.subscription_tier || 'free';
   const fairUse = userProfile?.fair_use || null;
-  const turnBars = !sessionToken && !userProfile
+  const turnBars = !signedIn && !userProfile
     ? [{
         label: 'Guest turns',
         value: `${gmEnergies[activeGm.id]}%`,
@@ -3988,7 +3987,7 @@ export default function PlayScreen({
       {isGmPickerOpen && onSwapGm && (
         <GmPickerModal
           activeGmId={activeGm.id}
-          balance={sessionToken ? energyBalance : null}
+          balance={signedIn ? energyBalance : null}
           isByok={settings?.engineTier === 'byok'}
           onSelect={onSwapGm}
           onClose={() => setIsGmPickerOpen(false)}

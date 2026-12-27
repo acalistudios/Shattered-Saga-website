@@ -67,8 +67,16 @@ const watchOtherTabs = () => {
   });
 };
 
+// Sign-in moved off Supabase in 2026; nothing reads what it left on the device.
+const OLD_SIGN_IN = /^(CapacitorStorage\.)?(supabase_session_token|(shatteredsaga_)?mock_supabase_profile_.*)$/;
+const forgetOldSignIn = () => {
+  try {
+    Object.keys(localStorage).filter((key) => OLD_SIGN_IN.test(key)).forEach((key) => localStorage.removeItem(key));
+  } catch { /* storage is blocked; there is nothing to forget */ }
+};
+
 const normalizeKey = (key) => {
-  if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_') || key === 'supabase_session_token') {
+  if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_')) {
     return key;
   }
   return `shatteredsaga_${key}`;
@@ -123,6 +131,7 @@ const storage = {
     if (isInitialized) return;
     for (let slot = 1; slot <= 8; slot++) seenStamps.set(slot, readStamp(slot));
     watchOtherTabs();
+    forgetOldSignIn();
     try {
       // 1. Fetch all keys from Capacitor Preferences (native platforms only;
       // Preferences.getKeys() is not implemented on web).
@@ -130,7 +139,7 @@ const storage = {
         const { keys } = await Preferences.getKeys();
         for (const key of keys) {
           const cleanKey = key.startsWith('_cap_') ? key.substring(5) : key;
-          if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_') || cleanKey === 'supabase_session_token') {
+          if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_')) {
             const { value } = await Preferences.get({ key: cleanKey });
             try {
               memoryCache[cleanKey] = value !== null ? JSON.parse(value) : null;
@@ -144,7 +153,7 @@ const storage = {
       // 2. Fallback / Sync from localStorage (for web-only execution or migration)
       Object.keys(localStorage).forEach(key => {
         const cleanKey = key.startsWith('_cap_') ? key.substring(5) : key;
-        if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_') || cleanKey === 'supabase_session_token') {
+        if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_')) {
           if (!(cleanKey in memoryCache)) {
             const raw = localStorage.getItem(key);
             try {
@@ -163,7 +172,7 @@ const storage = {
       // LocalStorage only fallback
       Object.keys(localStorage).forEach(key => {
         const cleanKey = key.startsWith('_cap_') ? key.substring(5) : key;
-        if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_') || cleanKey === 'supabase_session_token') {
+        if (cleanKey.startsWith('shatteredsaga_') || cleanKey.startsWith('shattered_')) {
           const raw = localStorage.getItem(key);
           try {
             memoryCache[cleanKey] = raw !== null ? JSON.parse(raw) : null;
@@ -281,7 +290,7 @@ const storage = {
     if (Capacitor.isNativePlatform()) {
       Preferences.getKeys().then(({ keys }) => {
         keys.forEach(key => {
-          if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_') || key === 'supabase_session_token') {
+          if (key.startsWith('shatteredsaga_') || key.startsWith('shattered_')) {
             Preferences.remove({ key }).catch(() => {});
           }
         });
@@ -293,7 +302,7 @@ const storage = {
       Object.keys(localStorage).forEach(key => {
         // In a browser, Capacitor keeps a second copy of everything under its own prefix.
         const name = key.replace(/^CapacitorStorage\./, '');
-        if (name.startsWith('shatteredsaga_') || name.startsWith('shattered_') || name === 'supabase_session_token') {
+        if (name.startsWith('shatteredsaga_') || name.startsWith('shattered_')) {
           localStorage.removeItem(key);
         }
       });

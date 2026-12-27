@@ -211,7 +211,7 @@ export async function deleteAccount(email) {
   return post('/api/account/delete', { email }, true);
 }
 
-// Current user's tier + energy (replaces the Supabase profile fetch).
+// Current user's tier + energy.
 export async function fetchMe() {
   const t = getToken();
   const headers = {};

@@ -37,8 +37,6 @@ jobs:
           # Public build-time config. The shared AI keys live on the Worker as
           # secrets — never here, since VITE_* values are embedded in the bundle.
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           # Ads for free play (src/utils/ads.js). Public IDs, so repository
           # variables rather than secrets; unset = no ads are shown.
           VITE_ADSENSE_CLIENT: ${{ vars.VITE_ADSENSE_CLIENT }}

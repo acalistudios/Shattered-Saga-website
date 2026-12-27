@@ -10,6 +10,7 @@ import ResurrectionModal from './components/ResurrectionModal';
 // GMSelection screen removed: the game now uses a single neutral narrator.
 import AccountScreen from './screens/AccountScreen';
 import SettingsModal from './components/SettingsModal';
+import { signInLocally } from './utils/localProfile';
 import DowntimeMarketModal from './components/DowntimeMarketModal';
 import GlobalMusicPlayer from './components/GlobalMusicPlayer';
 import { ADVENTURES_LIST } from './data/adventures';
@@ -606,61 +607,6 @@ function App() {
     enemyAttacksQueue,
   ]);
 
-  // Parse Supabase OAuth redirect URL hash on boot (legacy path only).
-  useEffect(() => {
-    if (isBackendConfigured) return; // Better Auth backend handles auth instead.
-    const parseOAuthHash = async () => {
-      const hash = window.location.hash;
-      if (hash) {
-        const params = new URLSearchParams(hash.replace('#', '?'));
-        const accessToken = params.get('access_token');
-        const errorDescription = params.get('error_description');
-        
-        if (accessToken) {
-          storage.set('supabase_session_token', accessToken);
-          // Clear hash from address bar immediately
-          window.history.replaceState(null, null, window.location.pathname + window.location.search);
-          
-          const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-          const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-          
-          if (supabaseUrl && supabaseAnonKey) {
-            try {
-              const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
-                headers: {
-                  'apikey': supabaseAnonKey,
-                  'Authorization': `Bearer ${accessToken}`
-                }
-              });
-              if (res.ok) {
-                const userData = await res.json();
-                if (userData && userData.email) {
-                  storage.set('shattered_email', userData.email);
-                  const newUsername = userData.email.split('@')[0];
-                  storage.set('shattered_username', newUsername);
-                  
-                  // Update local state
-                  setUsername(newUsername);
-                  setIsLoggedIn(true);
-                  
-                  // Notify useGameState to fetch user profile
-                  window.dispatchEvent(new Event('shattered_auth_update'));
-                }
-              }
-            } catch (err) {
-              console.error("Error retrieving user details from Supabase OAuth:", err);
-            }
-          }
-        } else if (errorDescription) {
-          console.error("OAuth error:", errorDescription);
-          alert(`Authentication failed: ${errorDescription}`);
-        }
-      }
-    };
-    
-    parseOAuthHash();
-  }, []);
-
   const handleSocialLogin = (provider) => {
     const isOAuthProvider = ['google', 'facebook'].includes(provider);
 
@@ -673,60 +619,18 @@ function App() {
       return;
     }
 
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-
+    // Anything but a provider name is a guest's display name.
+    let email = `${provider}-hero@shatteredsaga.com`;
+    let displayName = `${provider.charAt(0).toUpperCase() + provider.slice(1)}_Saga_Hero`;
     if (!isOAuthProvider) {
-      // Guest / Sandbox Login
       setSandboxMode(true);
-      const email = 'guest-adventurer@shatteredsaga.com';
-      const displayName = provider; // e.g., 'Guest_Adventurer'
-      
       prepareLocalSlotsForGuest();
-      storage.set('shattered_email', email);
-      storage.set('shattered_username', displayName);
-      
-      const mockProfile = storage.get(`mock_supabase_profile_${email}`, {
-        email: email,
-        energy_balance: 100,
-        subscription_tier: 'free',
-        subscription_status: 'none'
-      });
-      storage.set(`mock_supabase_profile_${email}`, mockProfile);
-      storage.set('supabase_session_token', `mock-session-token-for-${email}`);
-      
-      setUsername(displayName);
-      setIsLoggedIn(true);
-      window.dispatchEvent(new Event('shattered_auth_update'));
-      return;
+      email = 'guest-adventurer@shatteredsaga.com';
+      displayName = provider;
     }
-
-    if (!supabaseUrl || !supabaseAnonKey) {
-      // Simulation/Sandbox Mode: Mock login based on provider
-      const email = `${provider}-hero@shatteredsaga.com`;
-      const displayName = `${provider.charAt(0).toUpperCase() + provider.slice(1)}_Saga_Hero`;
-      
-      storage.set('shattered_email', email);
-      storage.set('shattered_username', displayName);
-      
-      const mockProfile = storage.get(`mock_supabase_profile_${email}`, {
-        email: email,
-        energy_balance: 100,
-        subscription_tier: 'free',
-        subscription_status: 'none'
-      });
-      storage.set(`mock_supabase_profile_${email}`, mockProfile);
-      storage.set('supabase_session_token', `mock-oauth-token-for-${email}`);
-      
-      setUsername(displayName);
-      setIsLoggedIn(true);
-      window.dispatchEvent(new Event('shattered_auth_update'));
-    } else {
-      // Real Supabase OAuth Redirect
-      const redirectTo = window.location.origin + window.location.pathname;
-      const authorizeUrl = `${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(redirectTo)}&apikey=${supabaseAnonKey}`;
-      window.location.href = authorizeUrl;
-    }
+    setUsername(displayName);
+    setIsLoggedIn(true);
+    signInLocally(email, displayName);
   };
 
   const handleLogout = async () => {
@@ -744,7 +648,6 @@ function App() {
       prepareLocalSlotsForGuest();
       storage.remove('shattered_username');
       storage.remove('shattered_email');
-      storage.remove('supabase_session_token');
       // The signed-out player's character is still in memory, and the persist
       // effects would write it into the now-guest slots on the next change,
       // where the next player to sign in could claim it (grok-bot S1). Restart
@@ -756,7 +659,6 @@ function App() {
     }
     storage.remove('shattered_username');
     storage.remove('shattered_email');
-    storage.remove('supabase_session_token');
     setIsLoggedIn(false);
     setUsername('');
     cloudReconciledRef.current = null;
@@ -1025,76 +927,14 @@ function App() {
       return { success: true };
     }
 
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-
-    if (!supabaseUrl || !supabaseAnonKey) {
-      // Sandbox Mode
-      setSandboxMode(true);
-      const usernamePrefix = email.split('@')[0];
-      const displayName = usernamePrefix.charAt(0).toUpperCase() + usernamePrefix.slice(1) + '_Adventurer';
-      
-      storage.set('shattered_email', email);
-      storage.set('shattered_username', displayName);
-      
-      const mockProfile = storage.get(`mock_supabase_profile_${email}`, {
-        email: email,
-        energy_balance: 100,
-        subscription_tier: 'free',
-        subscription_status: 'none'
-      });
-      storage.set(`mock_supabase_profile_${email}`, mockProfile);
-      storage.set('supabase_session_token', `mock-password-token-for-${email}`);
-      
-      setUsername(displayName);
-      setIsLoggedIn(true);
-      window.dispatchEvent(new Event('shattered_auth_update'));
-      return { success: true, mode: 'sandbox' };
-    }
-    
-    // Real Supabase Email/Password Call
-    try {
-      const endpoint = isSignUp ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
-      const res = await fetch(`${supabaseUrl}${endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': supabaseAnonKey
-        },
-        body: JSON.stringify({ email, password })
-      });
-      
-      if (!res.ok) {
-        const errJson = await res.json();
-        throw new Error(errJson.error_description || errJson.msg || errJson.message || 'Authentication failed');
-      }
-      
-      const data = await res.json();
-      
-      if (isSignUp && !data.access_token) {
-        return { 
-          success: true, 
-          message: '✨ Account registered! Please check your email to confirm your account before logging in.' 
-        };
-      }
-      
-      const token = data.access_token;
-      const userEmail = data.user?.email || email;
-      const usernameVal = userEmail.split('@')[0];
-      
-      storage.set('supabase_session_token', token);
-      storage.set('shattered_email', userEmail);
-      storage.set('shattered_username', usernameVal);
-      
-      setUsername(usernameVal);
-      setIsLoggedIn(true);
-      window.dispatchEvent(new Event('shattered_auth_update'));
-      
-      return { success: true };
-    } catch (err) {
-      console.error('Email/Password Auth Error:', err);
-      throw err;
-    }
+    // Built without a server: any email signs in, on this device only.
+    setSandboxMode(true);
+    const prefix = email.split('@')[0];
+    const displayName = prefix.charAt(0).toUpperCase() + prefix.slice(1) + '_Adventurer';
+    setUsername(displayName);
+    setIsLoggedIn(true);
+    signInLocally(email, displayName);
+    return { success: true, mode: 'sandbox' };
   };
 
   // A printed sheet holds only the hero; everything else in the slot is cleared.
