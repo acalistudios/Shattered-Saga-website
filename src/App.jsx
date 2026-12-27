@@ -3,15 +3,11 @@ import useSettings from './hooks/useSettings';
 import useGameState from './hooks/useGameState';
 import useAudioPlayer from './hooks/useAudioPlayer';
 import Splash from './screens/Splash';
-import CharacterCreation from './screens/CharacterCreation';
-import AdventureSelection from './screens/AdventureSelection';
-import PlayScreen from './screens/PlayScreen';
 import ResurrectionModal from './components/ResurrectionModal';
 // GMSelection screen removed: the game now uses a single neutral narrator.
-import AccountScreen from './screens/AccountScreen';
 import SettingsModal from './components/SettingsModal';
 import { signInLocally } from './utils/localProfile';
-import DowntimeMarketModal from './components/DowntimeMarketModal';
+import { lazyScreen, preloadScreens } from './utils/lazyScreen';
 import GlobalMusicPlayer from './components/GlobalMusicPlayer';
 import { ADVENTURES_LIST } from './data/adventures';
 import { isGloballyBanned } from './utils/safety';
@@ -58,7 +54,18 @@ import {
   prepareLocalSlotsForGuest,
 } from './utils/cloudSaves';
 
+// Downloaded apart from the main script, which held the first page up.
+const CharacterCreation = lazyScreen(() => import('./screens/CharacterCreation'));
+const AdventureSelection = lazyScreen(() => import('./screens/AdventureSelection'));
+const PlayScreen = lazyScreen(() => import('./screens/PlayScreen'));
+const AccountScreen = lazyScreen(() => import('./screens/AccountScreen'));
+const DowntimeMarketModal = lazyScreen(() => import('./components/DowntimeMarketModal'));
+
+
 function App() {
+  // Once the first page is up, fetch the rest in the background.
+  useEffect(() => { const later = setTimeout(preloadScreens, 1500); return () => clearTimeout(later); }, []);
+
   const {
     settings,
     updateApiKey,
