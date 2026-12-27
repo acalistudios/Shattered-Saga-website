@@ -437,6 +437,22 @@ export default function DowntimeMarketModal({
     }
   };
 
+  const pickHub = (id) => {
+    setSelectedHubId(id);
+    setSelectedMerchant(null);
+    setInteractMessage('');
+  };
+  const pickMerchant = (m) => {
+    if (!m) return;
+    setSelectedMerchant(m);
+    setInteractMessage('');
+    setActiveTab(m.isTavern ? 'tavern' : 'buy');
+  };
+  const purseText = formatCoins((character.currency?.gp ?? character.currency?.gold ?? 0) * 100 + (character.currency?.sp || 0) * 10 + (character.currency?.cp || 0));
+  const loadColor = load.isOverloaded ? 'text-red-400 font-bold' : load.isEncumbered ? 'text-amber-300' : 'text-slate-400';
+  const loadText = `🎒 Load ${loadPct}%${load.isOverloaded ? ' (overloaded!)' : load.isSlowed ? ' (slowed)' : load.isEncumbered ? ' (encumbered)' : ''}`;
+  const phoneSelect = 'w-full min-w-0 min-h-10 px-2 rounded bg-slate-900 border border-slate-700 text-3xs font-bold text-amber-300';
+
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-2 md:p-4">
       {/* Phones get the full dynamic viewport height; the fixed 620px desktop
@@ -444,12 +460,12 @@ export default function DowntimeMarketModal({
       <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-4xl w-full h-[calc(100dvh-1rem)] md:h-[620px] shadow-2xl flex flex-col overflow-hidden relative font-sans text-slate-100">
         
         {/* Header */}
-        <div className="bg-slate-950 p-4 border-b border-slate-850 flex justify-between items-center">
+        <div className="bg-slate-950 px-4 py-2 md:p-4 border-b border-slate-850 flex justify-between items-center">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🛒</span>
             <div>
               <h2 className="text-lg font-bold text-amber-400 font-serif">Downtime Marketplace</h2>
-              <p className="text-5xs text-slate-400 uppercase tracking-widest">Trade, rest, and build relationships in completed towns</p>
+              <p className="hidden md:block text-5xs text-slate-400 uppercase tracking-widest">Trade, rest, and build relationships in completed towns</p>
             </div>
           </div>
           <button
@@ -467,7 +483,31 @@ export default function DowntimeMarketModal({
         <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
 
           {/* Sidebar - Trade Hubs & Merchant List */}
-          <div className="w-full md:w-60 shrink-0 max-h-[30%] md:max-h-none bg-slate-950/65 border-b md:border-b-0 md:border-r border-slate-850 p-3 md:p-4 flex flex-col gap-4 overflow-y-auto">
+          {/* On a phone the two lists took a third of the screen and pushed the
+              goods below it, so there they are two drop-downs and one line. */}
+          <div className="md:hidden shrink-0 bg-slate-950/65 border-b border-slate-850 p-3 flex flex-col gap-2">
+            {unlockedHubs.length === 0 ? (
+              <p className="text-3xs text-slate-400 italic">No trade hubs unlocked yet. Complete adventures to unlock towns!</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <select aria-label="Town" value={activeHub?.id || ''} onChange={(e) => pickHub(e.target.value)} className={phoneSelect}>
+                  {!activeHub && <option value="">Choose a town</option>}
+                  {unlockedHubs.map(hub => <option key={hub.id} value={hub.id}>{hub.name}</option>)}
+                </select>
+                {activeHub && (
+                  <select aria-label="Merchant" value={merchantsList.findIndex((m) => m.name === selectedMerchant?.name)} onChange={(e) => pickMerchant(merchantsList[e.target.value])} className={phoneSelect}>
+                    {!selectedMerchant && <option value={-1}>Choose a merchant</option>}
+                    {merchantsList.map((m, idx) => <option key={`${m.name}-${idx}`} value={idx}>{m.name} ({m.role})</option>)}
+                  </select>
+                )}
+              </div>
+            )}
+            <div className="flex justify-between text-3xs font-mono text-slate-300">
+              <span>💰 {purseText}</span>
+              <span className={loadColor}>{loadText}</span>
+            </div>
+          </div>
+          <div className="hidden w-full md:w-60 shrink-0 bg-slate-950/65 border-b md:border-b-0 md:border-r border-slate-850 p-3 md:p-4 md:flex flex-col gap-4 overflow-y-auto">
             
             {/* Hubs Selector */}
             <div>
@@ -481,11 +521,7 @@ export default function DowntimeMarketModal({
                   {unlockedHubs.map(hub => (
                     <button
                       key={hub.id}
-                      onClick={() => {
-                        setSelectedHubId(hub.id);
-                        setSelectedMerchant(null);
-                        setInteractMessage('');
-                      }}
+                      onClick={() => pickHub(hub.id)}
                       className={`w-full text-left px-3 py-2 rounded text-3xs font-serif font-bold transition-all border cursor-pointer ${
                         selectedHubId === hub.id
                           ? 'bg-amber-950/30 border-amber-600/50 text-amber-300 shadow-[0_0_10px_rgba(217,119,6,0.15)]'
@@ -507,15 +543,7 @@ export default function DowntimeMarketModal({
                   {merchantsList.map((m, idx) => (
                     <button
                       key={`${activeHub.id}-${m.name}-${m.isTavern ? 'tavern' : 'merchant'}-${idx}`}
-                      onClick={() => {
-                        setSelectedMerchant(m);
-                        setInteractMessage('');
-                        if (m.isTavern) {
-                          setActiveTab('tavern');
-                        } else {
-                          setActiveTab('buy');
-                        }
-                      }}
+                      onClick={() => pickMerchant(m)}
                       className={`w-full text-left px-3 py-2 rounded text-3xs transition-all border cursor-pointer ${
                         selectedMerchant?.name === m.name
                           ? 'bg-slate-800 border-amber-500/40 text-amber-305'
@@ -540,10 +568,10 @@ export default function DowntimeMarketModal({
                 <span>💰 Total Balance</span>
               </div>
               <div className="text-3xs text-slate-300 mt-1 font-mono">
-                {formatCoins((character.currency?.gp ?? character.currency?.gold ?? 0) * 100 + (character.currency?.sp || 0) * 10 + (character.currency?.cp || 0))}
+                {purseText}
               </div>
-              <div className={`text-3xs mt-1 font-mono ${load.isOverloaded ? 'text-red-400 font-bold' : load.isEncumbered ? 'text-amber-300' : 'text-slate-400'}`}>
-                🎒 Load {loadPct}%{load.isOverloaded ? ' (overloaded!)' : load.isSlowed ? ' (slowed)' : load.isEncumbered ? ' (encumbered)' : ''}
+              <div className={`text-3xs mt-1 font-mono ${loadColor}`}>
+                {loadText}
               </div>
             </div>
 
@@ -562,7 +590,7 @@ export default function DowntimeMarketModal({
                     <img
                       src={merchantPortrait}
                       alt={selectedMerchant.name}
-                      className="w-28 md:w-36 aspect-[16/9] object-cover object-top rounded border border-slate-800 shrink-0"
+                      className="w-20 md:w-36 aspect-[16/9] object-cover object-top rounded border border-slate-800 shrink-0"
                       onError={(event) => { event.currentTarget.style.display = 'none'; }}
                     />
                   )}
@@ -573,14 +601,14 @@ export default function DowntimeMarketModal({
                         {selectedMerchant.role}
                       </span>
                     </h3>
-                    <p className="text-3xs text-slate-400 mt-1 max-w-lg leading-relaxed">
+                    <p className="hidden md:block text-3xs text-slate-400 mt-1 max-w-lg leading-relaxed">
                       {selectedMerchant.notes || "Ready to trade and supply you for your journeys."}
                     </p>
                   </div>
                   </div>
                   
                   {/* Reputation Badge */}
-                  <div className="sm:text-right sm:border-l border-slate-850 sm:pl-6 shrink-0">
+                  <div className="flex items-baseline gap-2 sm:block sm:text-right sm:border-l border-slate-850 sm:pl-6 shrink-0">
                     <span className="text-6xs text-slate-500 font-bold uppercase tracking-wider block">Relationship</span>
                     <span className={`text-sm font-black font-serif block mt-0.5 ${rankColor}`}>
                       {relationRank}
@@ -597,7 +625,7 @@ export default function DowntimeMarketModal({
                     <>
                       <button
                         onClick={() => setActiveTab('buy')}
-                        className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 md:px-4 py-2.5 md:py-2 whitespace-nowrap shrink-0 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
                           activeTab === 'buy' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -605,7 +633,7 @@ export default function DowntimeMarketModal({
                       </button>
                       <button
                         onClick={() => setActiveTab('sell')}
-                        className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 md:px-4 py-2.5 md:py-2 whitespace-nowrap shrink-0 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
                           activeTab === 'sell' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -616,7 +644,7 @@ export default function DowntimeMarketModal({
                   {(selectedMerchant.isTavern || selectedMerchant.hasTavern) && (
                     <button
                       onClick={() => setActiveTab('tavern')}
-                      className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
+                      className={`px-3 md:px-4 py-2.5 md:py-2 whitespace-nowrap shrink-0 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
                         activeTab === 'tavern' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                       }`}
                     >
@@ -625,7 +653,7 @@ export default function DowntimeMarketModal({
                   )}
                   <button
                     onClick={() => setActiveTab('interact')}
-                    className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 md:px-4 py-2.5 md:py-2 whitespace-nowrap shrink-0 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
                       activeTab === 'interact' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -634,7 +662,7 @@ export default function DowntimeMarketModal({
 
                   <button
                     onClick={() => setActiveTab('stash')}
-                    className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 md:px-4 py-2.5 md:py-2 whitespace-nowrap shrink-0 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
                       activeTab === 'stash' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -644,7 +672,7 @@ export default function DowntimeMarketModal({
                   {getTrainerConfig(selectedMerchant.name) && (
                     <button
                       onClick={() => setActiveTab('train')}
-                      className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
+                      className={`px-3 md:px-4 py-2.5 md:py-2 whitespace-nowrap shrink-0 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
                         activeTab === 'train' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                       }`}
                     >
@@ -655,7 +683,7 @@ export default function DowntimeMarketModal({
                   {forgePlateArmorAt && isForgeMerchant(selectedMerchant) && (
                     <button
                       onClick={() => setActiveTab('forge')}
-                      className={`px-4 py-2 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
+                      className={`px-3 md:px-4 py-2.5 md:py-2 whitespace-nowrap shrink-0 border-b-2 text-3xs font-bold transition-all cursor-pointer ${
                         activeTab === 'forge' ? 'border-amber-500 text-amber-305' : 'border-transparent text-slate-400 hover:text-slate-200'
                       }`}
                     >

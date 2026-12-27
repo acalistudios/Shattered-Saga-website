@@ -597,7 +597,10 @@ export default function AdventureSelection({
                 }
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    aria-label={`${reg.name}${storyUnlocked ? (travelUnlocked ? '' : ', dangerous crossing') : ', locked'}`}
+                    aria-pressed={isSelected}
                     key={reg.id}
                     style={{ left: `${reg.x}%`, top: `${reg.y}%` }}
                     className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer"
@@ -622,7 +625,7 @@ export default function AdventureSelection({
                       {!storyUnlocked && <span className="text-red-400 ml-1">🔒</span>}
                       {storyUnlocked && !travelUnlocked && <span className="text-orange-400 ml-1">⚠️</span>}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
 
@@ -648,7 +651,10 @@ export default function AdventureSelection({
                 }
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    aria-label={`${adv.name}${isNodeCompleted ? ', completed' : unlocked ? '' : ', locked'}`}
+                    aria-pressed={isSelected}
                     key={adv.id}
                     style={{ left: `${coords.x}%`, top: `${coords.y}%` }}
                     className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer"
@@ -679,7 +685,7 @@ export default function AdventureSelection({
                       {adv.name}
                       {isNodeCompleted && <span className="text-emerald-400 ml-1">✓</span>}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
 
@@ -1240,14 +1246,15 @@ export default function AdventureSelection({
                 <h3 className="text-lg font-bold font-serif text-amber-400 tracking-wider flex items-center gap-2">
                   <span>🏰 Stronghold Chest (Stash)</span>
                 </h3>
-                <p className="text-3xs text-slate-400 uppercase tracking-widest mt-0.5">
+                <p className="hidden md:block text-3xs text-slate-400 uppercase tracking-widest mt-0.5">
                   Transfer gear between your character and home vault. Sell surplus items for 50% gold value.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsChestOpen(false)}
-                className="text-slate-400 hover:text-slate-200 text-sm font-bold p-1 bg-slate-800 rounded cursor-pointer transition-colors"
+                aria-label="Close stash"
+                className="text-slate-400 hover:text-slate-200 text-sm font-bold min-w-10 min-h-10 shrink-0 bg-slate-800 rounded cursor-pointer transition-colors"
               >
                 ✕
               </button>
@@ -1273,7 +1280,7 @@ export default function AdventureSelection({
                     Your backpack is empty.
                   </div>
                 ) : (
-                  <ul className="space-y-1.5 max-h-[40vh] overflow-y-auto pr-1">
+                  <ul className="space-y-1.5 md:max-h-[40vh] md:overflow-y-auto md:pr-1">
                     {character.inventory.map((item, idx) => {
                       const details = getItemDetails(item);
                       const basePrice = formatCoin(details.value);
@@ -1328,7 +1335,7 @@ export default function AdventureSelection({
                     {character?.name || 'This hero'}'s stash is empty.
                   </div>
                 ) : (
-                  <ul className="space-y-1.5 max-h-[40vh] overflow-y-auto pr-1">
+                  <ul className="space-y-1.5 md:max-h-[40vh] md:overflow-y-auto md:pr-1">
                     {stash.map((item, idx) => {
                       const details = getItemDetails(item);
                       const basePrice = formatCoin(details.value);
