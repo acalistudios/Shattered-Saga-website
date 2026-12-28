@@ -68,7 +68,7 @@ import {
 import { getSupplyDepot } from '../data/supplyDepot';
 import { rollDiceExpression } from '../utils/dice';
 import { enemyStyleFromNpc, enemyStyleFromWeapon, rollEnemyDefense, mundaneDamageFactor, mundaneImmunityFromArmor } from '../utils/enemyDefense';
-import { getAttackPenalty } from '../utils/combatModifiers';
+import { getAttackPenalty, explainAttackRoll } from '../utils/combatModifiers';
 import { ammoKindForWeapon, countAmmo, takeOneAmmo, recordSpent, rollRecovery, returnRecovered, spentTotal, listThrowables, takeItemAt, gatherRocks, RECOVERY_SEARCH_DIFFICULTY } from '../utils/ammoRecovery';
 import { resolveThrow, isIncorporeal, SMOKE_ROUNDS } from '../utils/throwing';
 import { critBonus, isFumble, foeFumbled, CRIT_NOTE, FUMBLE_NOTE } from '../utils/criticals';
@@ -2629,7 +2629,7 @@ ${activeAdventure.patrolGmNote ? `${activeAdventure.patrolGmNote}
 ${getPatrolChoices(character).map(c => `- ${c.text} [${c.skill}, ${c.difficulty}]`).join('\n')}
 Respect the engine's supplied check result when the player uses a suggestion; do not substitute a different skill or reroll. Freeform actions remain available.
 ${hunted ? `This is the band that killed the player on this road and took their gear. ${activeAdventure.npcs[0].name} has it. Make that recognizable, but do not hand it over: the engine returns it if the player wins.\n` : ''}End the patrol by emitting exactly one of these, once, when it is truly over:
-- [patrol_end: victory] — the band is defeated, routed, or surrenders after a fight.
+- [patrol_end: victory] — the band is defeated, routed, or surrenders after a fight. If the player wounded them and they yield, that is victory, not parley.
 - [patrol_end: parley] — the player talks, bribes, or intimidates their way past without a fight.
 - [patrol_end: escaped] — the player gets away.
 The engine pays the predefined spoils and reports them; never name loot or amounts yourself. Never emit [milestone: adventure_complete], [objective_complete] or [ending_selected] on a patrol.
@@ -4012,7 +4012,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const recovered = outcome === 'victory' && pending?.patrolEncounterId === activePatrol.encounterId ? (pending.items || []) : [];
         const roadFind = outcome === 'escaped' ? null : roadKeepsake(character);
         setCharacter(prev => applyKeepsake(applyPatrolFinish(prev, { outcome, loot }).character, roadFind));
-        cleanedText += `\n\n${describePatrolResult({ outcome, loot, recovered }, character.progression?.droppedPack)}${roadFind ? `\n\nYou also found a keepsake: ${roadFind.item}. Somebody would treasure it.` : ''}`;
+        cleanedText += `\n\n${describePatrolResult({ outcome, loot, recovered, fought }, character.progression?.droppedPack)}${roadFind ? `\n\nYou also found a keepsake: ${roadFind.item}. Somebody would treasure it.` : ''}`;
         setActiveEnemy(null);
         setCombatStance(null);
         setCounterOpportunities(null);
@@ -7344,7 +7344,6 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const names = [];
       // Hunger, exhaustion and a heavy load (utils/combatModifiers.js).
       const atkPen = getAttackPenalty(character);
-      const atkPenStr = atkPen.text ? `, Penalties: ${atkPen.text}` : '';
 
       strikes.forEach((strike, idx) => {
         if (enemyHp <= 0) return; // the first blow already finished it
@@ -7369,9 +7368,13 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const traitNote = [weaponProps.traitHit ? `${wType.label} ${weaponProps.traitHit > 0 ? '+' : ''}${weaponProps.traitHit} to hit` : '', traitMods.damage ? `crushing +${traitMods.damage} vs armor` : ''].filter(Boolean).join('; ');
         const matchupStr = (enemyDef.notes.length ? ` Matchup: ${enemyDef.notes.join('; ')}.` : '') + (traitNote ? ` Weapon: ${traitNote}.` : '');
         const luckGain = bendAttack(attr1Roll + attr2Roll + skillRoll, character.attributes.coordination, character.attributes.power, skillRanks);
-        const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + weaponProps.attackBonus + weaponProps.traitHit + strike.pen.hit + atkPen.total + (idx === 0 ? (nextRollModifier || 0) : 0);
+        const { total: totalRoll, text: rollText } = explainAttackRoll(
+          [['Coord', attr1Roll], ['Power', attr2Roll], ['Skill', skillRoll]],
+          [['Luck', luckGain], ['Morality', hitBonus], ['Weapon Bonus', weaponProps.attackBonus], [wType?.label || 'Weapon', weaponProps.traitHit], ['Dual wield', strike.pen.hit], ['Next-roll bonus', idx === 0 ? (nextRollModifier || 0) : 0]],
+          atkPen,
+        );
         const dualStr = strike.label ? ` (${strike.label}, dual wield ${strike.pen.hit} to hit, ${strike.pen.damage} damage)` : '';
-        const rollStr = `Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Power: ${attr2Roll}, Skill: ${skillRoll}${atkPenStr}`;
+        const rollStr = `Attack Roll: ${totalRoll} (${rollText})`;
 
         // Beat the defence by 8+: +3 damage; miss by 8+: Off Balance (utils/criticals.js).
         const crit = critBonus(totalRoll, defenseRoll);
@@ -7401,8 +7404,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
               effectTexts.push(effect.text);
             }
           });
-          const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}, Morality Dmg Bonus: +${dmgBonus}` : ''}${keystoneAtkDmg > 0 ? `, Cinder Might: +${keystoneAtkDmg}` : ''}${weaponProps.attackBonus ? `, Weapon Bonus: +${weaponProps.attackBonus}` : ''}${weaponProps.damageBonus ? `, Reward Damage Bonus: +${weaponProps.damageBonus}` : ''}${effectTexts.length ? `, Reward Effects: ${effectTexts.join('; ')}` : ''}`;
-          notices.push(`[Combat Action: Melee Strike${dualStr} using ${weaponProps.name} vs ${activeEnemy.name}. ${rollStr}${bonusesStr}) vs Defense Roll: ${defenseRoll}. Hit! Raw Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${keystoneAtkDmg > 0 ? ` +${keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critStr}${coat.note ? ` ${coat.note}.` : ''} Net Damage: ${netDmg}. Enemy HP is now ${enemyHp}/${activeEnemy.maxHp}.${matchupStr}${immunityStr}]`);
+          const effectsStr = effectTexts.length ? ` Reward Effects: ${effectTexts.join('; ')}.` : '';
+          notices.push(`[Combat Action: Melee Strike${dualStr} using ${weaponProps.name} vs ${activeEnemy.name}. ${rollStr} vs Defense Roll: ${defenseRoll}. Hit! Raw Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${keystoneAtkDmg > 0 ? ` +${keystoneAtkDmg} keystone` : ''}${weaponProps.damageBonus ? ` +${weaponProps.damageBonus} weapon` : ''}), Soak: ${soak}.${effectsStr}${critStr}${coat.note ? ` ${coat.note}.` : ''} Net Damage: ${netDmg}. Enemy HP is now ${enemyHp}/${activeEnemy.maxHp}.${matchupStr}${immunityStr}]`);
         } else if (enemyDef.defence === 'block') {
           // A shield block still lets part of the blow through (same rule as the player's).
           const rawDmg = Math.max(0, rollDiceExpression(weaponProps.dice) + dmgBonus + weaponProps.damageBonus + keystoneAtkDmg + strike.pen.damage + traitMods.damage);
@@ -7411,10 +7414,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           const netDmg = applyImmunity(Math.max(0, rawDmg - soak - shieldBlock));
           if (netDmg > 0) anyHit = true;
           enemyHp = Math.max(0, enemyHp - netDmg);
-          notices.push(`[Combat Action: Melee Strike${dualStr} using ${weaponProps.name} vs ${activeEnemy.name}. ${rollStr}) vs Block Roll: ${defenseRoll}. Blocked by shield! Raw Damage: ${rawDmg}, Soak: ${soak}, Shield: 1d${enemyDef.blockDie} (${shieldBlock}). Net Damage: ${netDmg}. Enemy HP is now ${enemyHp}/${activeEnemy.maxHp}.${fumbleStr}${matchupStr}${immunityStr}]`);
+          notices.push(`[Combat Action: Melee Strike${dualStr} using ${weaponProps.name} vs ${activeEnemy.name}. ${rollStr} vs Block Roll: ${defenseRoll}. Blocked by shield! Raw Damage: ${rawDmg}, Soak: ${soak}, Shield: 1d${enemyDef.blockDie} (${shieldBlock}). Net Damage: ${netDmg}. Enemy HP is now ${enemyHp}/${activeEnemy.maxHp}.${fumbleStr}${matchupStr}${immunityStr}]`);
         } else {
-          const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${weaponProps.attackBonus ? `, Weapon Bonus: +${weaponProps.attackBonus}` : ''}`;
-          notices.push(`[Combat Action: Melee Strike${dualStr} using ${weaponProps.name} vs ${activeEnemy.name}. ${rollStr}${bonusesStr}) vs Defense Roll: ${defenseRoll}. Miss! no damage dealt.${fumbleStr}${matchupStr}]`);
+          notices.push(`[Combat Action: Melee Strike${dualStr} using ${weaponProps.name} vs ${activeEnemy.name}. ${rollStr} vs Defense Roll: ${defenseRoll}. Miss! no damage dealt.${fumbleStr}${matchupStr}]`);
         }
       });
       setNextRollModifier(0);
@@ -7474,19 +7476,22 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           let skillRoll = 0;
           for (let i = 0; i < (character.skills.marksmanship || 0); i++) skillRoll += rollDie(2);
           const luckGain = bendAttack(attr1Roll + attr2Roll + skillRoll, character.attributes.coordination, character.attributes.coordination, character.skills.marksmanship);
-          const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + bowProfile.attackBonus + traitHit + atkPen.total + shotPen + (shot === 0 ? (nextRollModifier || 0) : 0);
+          const { total: totalRoll, text: rollText } = explainAttackRoll(
+            [['Coord', attr1Roll], ['Coord', attr2Roll], ['Marksmanship', skillRoll]],
+            [['Luck', luckGain], ['Morality', hitBonus], ['Weapon Bonus', bowProfile.attackBonus], ['Steady', traitHit], ['Quick shot', shotPen], ['Next-roll bonus', shot === 0 ? (nextRollModifier || 0) : 0]],
+            atkPen,
+          );
           // Arrows/stones: a shield blocks them, nothing else parries them (data/gearStats.js).
           const enemyDef = rollEnemyDefense(activeEnemy, 'ranged');
           const rangedDefenseRoll = enemyDef.roll;
           const shotLabel = shots > 1 ? ` (quick shot ${shot + 1} of ${shots}, ${shotPen} to hit)` : '';
           const notes = [
             enemyDef.notes.length ? `Matchup: ${enemyDef.notes.join('; ')}.` : '',
-            atkPen.text ? `Penalties: ${atkPen.text}.` : '',
-            traitHit ? `Weapon trait: ${traitHit > 0 ? '+' : ''}${traitHit} to hit.` : '',
+            effectTexts.length ? `Reward Effects: ${effectTexts.join('; ')}.` : '',
             traitMods.pierce ? `Bolt pierces ${traitMods.pierce} armor.` : '',
             immunity.note ? `${immunity.note}.` : '',
           ].filter(Boolean).join(' ');
-          const rollStr = `Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Coord: ${attr2Roll}, Marksmanship: ${skillRoll}${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${bowProfile.attackBonus ? `, Weapon Bonus: +${bowProfile.attackBonus}` : ''}${traitHit ? `, Steady: ${traitHit > 0 ? '+' : ''}${traitHit}` : ''}${effectTexts.length ? `, Reward Effects: ${effectTexts.join('; ')}` : ''})`;
+          const rollStr = `Attack Roll: ${totalRoll} (${rollText})`;
           const rawDmg = rollDiceExpression(bowDice) + dmgBonus + bowProfile.damageBonus + keystoneAtkDmg + traitMods.damage;
           const soak = Math.max(0, rollDiceExpression(activeEnemy.armorSoak || "1d3") - traitMods.pierce);
           // A shaft that strikes flesh or a shield is easier to find afterwards.
@@ -7536,7 +7541,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }
 
       const luckGain = bendAttack(attr1Roll + attr2Roll + skillRoll, character.attributes.attunement, character.attributes.intellect, skillRanks);
-      const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + getAttackPenalty(character).total + (nextRollModifier || 0);
+      const { total: totalRoll, text: rollText } = explainAttackRoll(
+        [['Attunement', attr1Roll], ['Intellect', attr2Roll], ['Arcane Shaping', skillRoll]],
+        [['Luck', luckGain], ['Morality', hitBonus], ['Next-roll bonus', nextRollModifier || 0]],
+        getAttackPenalty(character),
+      );
       const isHit = totalRoll >= enemyDefenseRoll;
       setNextRollModifier(0);
 
@@ -7550,8 +7559,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const netDmg = Math.max(1, rawDmg - soak) + critBonus(totalRoll, enemyDefenseRoll);
         const nextHp = Math.max(0, activeEnemy.hp - netDmg);
 
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}, Morality Dmg Bonus: +${dmgBonus}` : ''}${keystoneSpellPwr > 0 ? `, Void Weave: +${keystoneSpellPwr}` : ''}${keystoneAtkDmg > 0 ? `, Cinder Might: +${keystoneAtkDmg}` : ''}`;
-        systemNotice = `[Combat Action: Arcane Spell Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Attunement: ${attr1Roll}, Intellect: ${attr2Roll}, Arcane Shaping: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Radiant Arcane Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
+        systemNotice = `[Combat Action: Arcane Spell Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Radiant Arcane Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
 
         if (nextHp === 0) {
           systemNotice += " [combat_end]";
@@ -7559,8 +7567,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         setActiveEnemy(prev => ({ ...prev, hp: nextHp }));
       } else {
-        const bonusesStr = hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : '';
-        systemNotice = `[Combat Action: Arcane Spell Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Attunement: ${attr1Roll}, Intellect: ${attr2Roll}, Arcane Shaping: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
+        systemNotice = `[Combat Action: Arcane Spell Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
       }
     } else if (maneuverType === 'divine_attack') {
       const attr1Roll = rollAttribute(character.attributes.empathy || 1);
@@ -7573,7 +7580,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }
 
       const luckGain = bendAttack(attr1Roll + attr2Roll + skillRoll, character.attributes.empathy, character.attributes.willpower, skillRanks);
-      const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + getAttackPenalty(character).total + (nextRollModifier || 0);
+      const { total: totalRoll, text: rollText } = explainAttackRoll(
+        [['Empathy', attr1Roll], ['Willpower', attr2Roll], ['Divine Manifestation', skillRoll]],
+        [['Luck', luckGain], ['Morality', hitBonus], ['Next-roll bonus', nextRollModifier || 0]],
+        getAttackPenalty(character),
+      );
       const isHit = totalRoll >= enemyDefenseRoll;
       setNextRollModifier(0);
 
@@ -7587,8 +7598,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const netDmg = Math.max(1, rawDmg - soak) + critBonus(totalRoll, enemyDefenseRoll);
         const nextHp = Math.max(0, activeEnemy.hp - netDmg);
 
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}, Morality Dmg Bonus: +${dmgBonus}` : ''}${keystoneSpellPwr > 0 ? `, Void Weave: +${keystoneSpellPwr}` : ''}${keystoneAtkDmg > 0 ? `, Cinder Might: +${keystoneAtkDmg}` : ''}`;
-        systemNotice = `[Combat Action: Divine Smiting Spell vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Empathy: ${attr1Roll}, Willpower: ${attr2Roll}, Divine Manifestation: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Holy radiant damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
+        systemNotice = `[Combat Action: Divine Smiting Spell vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Holy radiant damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
 
         if (nextHp === 0) {
           systemNotice += " [combat_end]";
@@ -7596,7 +7606,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         setActiveEnemy(prev => ({ ...prev, hp: nextHp }));
       } else {
-        systemNotice = `[Combat Action: Divine Smiting Spell vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Empathy: ${attr1Roll}, Willpower: ${attr2Roll}, Divine Manifestation: ${skillRoll}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
+        systemNotice = `[Combat Action: Divine Smiting Spell vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
       }
     } else if (maneuverType === 'throw') {
       // Throw from the pack (utils/ammoRecovery.js listThrowables; outcomes in
@@ -7633,7 +7643,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           let skillRoll = 0;
           for (let s = 0; s < (character.skills.thrown_weapons || 0); s++) skillRoll += rollDie(2);
           const luckGain = bendAttack(attr1Roll + attr2Roll + skillRoll, character.attributes.coordination, character.attributes.power, character.skills.thrown_weapons);
-          const totalRoll = attr1Roll + attr2Roll + skillRoll + luckGain + hitBonus + (p.hit || 0) + magic + atkPen.total + (i === 0 ? (nextRollModifier || 0) : 0);
+          const { total: totalRoll, text: rollText } = explainAttackRoll(
+            [['Coord', attr1Roll], ['Power', attr2Roll], ['Thrown Weapons', skillRoll]],
+            [['Luck', luckGain], ['Morality', hitBonus], [p.label, p.hit || 0], ['Weapon Bonus', magic], ['Next-roll bonus', i === 0 ? (nextRollModifier || 0) : 0]],
+            atkPen,
+          );
           // A net cannot be caught on a shield: the foe can only dodge it.
           const enemyDef = p.unblockable
             ? { roll: enemyDefenseRoll, defence: 'dodge', blockDie: 0, notes: [] }
@@ -7647,7 +7661,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           if (r.entangleRounds) entangleRounds = Math.max(entangleRounds, r.entangleRounds);
           if (r.weakens) weakens = true;
           const label = throws > 1 ? ` (throw ${i + 1} of ${throws})` : '';
-          const rollStr = `Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Power: ${attr2Roll}, Thrown Weapons: ${skillRoll}${p.hit ? `, ${p.label} ${p.hit > 0 ? '+' : ''}${p.hit}` : ''}${magic ? `, Weapon Bonus: +${magic}` : ''}${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${atkPen.text ? `, Penalties: ${atkPen.text}` : ''})`;
+          const rollStr = `Attack Roll: ${totalRoll} (${rollText})`;
           const result = r.outcome === 'no_effect' ? 'No effect!'
             : r.outcome === 'miss' ? 'Miss!'
               : p.effect === 'entangle' ? 'Hit!'
@@ -7920,7 +7934,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }
 
       const atkPen = getAttackPenalty(character);
-      const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + weaponProps.attackBonus + weaponProps.traitHit + atkPen.total;
+      const { total: totalRoll, text: rollText } = explainAttackRoll([['Coord', attr1Roll], ['Power', attr2Roll], ['Skill', skillRoll]], [['Morality', hitBonus], ['Weapon Bonus', weaponProps.attackBonus], [weaponProps.type?.label || 'Weapon', weaponProps.traitHit]], atkPen);
       const isHit = totalRoll >= enemyDefenseRoll;
       const immunity = mundaneDamageFactor(activeEnemy, { magical: weaponProps.attackBonus > 0 });
       const counterTrait = traitDamageMods(weaponProps.type, activeEnemy.armorSoak);
@@ -7949,8 +7963,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           }
         });
 
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}, Morality Dmg Bonus: +${dmgBonus}` : ''}${keystoneAtkDmg > 0 ? `, Cinder Might: +${keystoneAtkDmg}` : ''}${weaponProps.attackBonus ? `, Weapon Bonus: +${weaponProps.attackBonus}` : ''}${weaponProps.damageBonus ? `, Reward Damage Bonus: +${weaponProps.damageBonus}` : ''}${effectTexts.length ? `, Reward Effects: ${effectTexts.join('; ')}` : ''}`;
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Melee Strike using ${weaponProps.name} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Power: ${attr2Roll}, Skill: ${skillRoll}${bonusesStr}${atkPen.text ? `, Penalties: ${atkPen.text}` : ''}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Raw Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${keystoneAtkDmg > 0 ? ` +${keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.${immunity.note ? ` ${immunity.note}.` : ''}]`;
+        const effectsStr = effectTexts.length ? ` Reward Effects: ${effectTexts.join('; ')}.` : '';
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Melee Strike using ${weaponProps.name} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Raw Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${keystoneAtkDmg > 0 ? ` +${keystoneAtkDmg} keystone` : ''}${weaponProps.damageBonus ? ` +${weaponProps.damageBonus} weapon` : ''}), Soak: ${soak}.${effectsStr}${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.${immunity.note ? ` ${immunity.note}.` : ''}]`;
 
         if (nextHp === 0) {
           systemNotice += " [combat_end]";
@@ -7958,8 +7972,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         setActiveEnemy(prev => ({ ...prev, hp: nextHp, statuses: nextEnemyStatuses }));
       } else {
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${weaponProps.attackBonus ? `, Weapon Bonus: +${weaponProps.attackBonus}` : ''}${atkPen.text ? `, Penalties: ${atkPen.text}` : ''}`;
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Melee Strike using ${weaponProps.name} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Power: ${attr2Roll}, Skill: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Melee Strike using ${weaponProps.name} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
       }
     } else if (counterType === 'ranged') {
       const rightItem = character.equipment?.hand_right;
@@ -7984,7 +7997,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       }
 
       const atkPen = getAttackPenalty(character);
-      const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + bowProfile.attackBonus + traitHit + atkPen.total;
+      const { total: totalRoll, text: rollText } = explainAttackRoll([['Coord', attr1Roll], ['Coord', attr2Roll], ['Marksmanship', skillRoll]], [['Morality', hitBonus], ['Weapon Bonus', bowProfile.attackBonus], ['Steady', traitHit]], atkPen);
       const isHit = totalRoll >= enemyDefenseRoll;
       const immunity = mundaneDamageFactor(activeEnemy, { magical: bowProfile.attackBonus > 0 });
 
@@ -8008,8 +8021,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           }
         });
 
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}, Morality Dmg Bonus: +${dmgBonus}` : ''}${keystoneAtkDmg > 0 ? `, Cinder Might: +${keystoneAtkDmg}` : ''}${bowProfile.attackBonus ? `, Weapon Bonus: +${bowProfile.attackBonus}` : ''}${bowProfile.damageBonus ? `, Reward Damage Bonus: +${bowProfile.damageBonus}` : ''}${effectTexts.length ? `, Reward Effects: ${effectTexts.join('; ')}` : ''}`;
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Ranged Shot using ${bowName} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Coord: ${attr2Roll}, Marksmanship: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Raw Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${keystoneAtkDmg > 0 ? ` +${keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
+        const effectsStr = effectTexts.length ? ` Reward Effects: ${effectTexts.join('; ')}.` : '';
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Ranged Shot using ${bowName} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Raw Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${keystoneAtkDmg > 0 ? ` +${keystoneAtkDmg} keystone` : ''}${bowProfile.damageBonus ? ` +${bowProfile.damageBonus} weapon` : ''}), Soak: ${soak}.${effectsStr}${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
 
         if (nextHp === 0) {
           systemNotice += " [combat_end]";
@@ -8017,8 +8030,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         setActiveEnemy(prev => ({ ...prev, hp: nextHp }));
       } else {
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : ''}${bowProfile.attackBonus ? `, Weapon Bonus: +${bowProfile.attackBonus}` : ''}`;
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Ranged Shot using ${bowName} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Coord: ${attr1Roll}, Coord: ${attr2Roll}, Marksmanship: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Ranged Shot using ${bowName} vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
       }
     } else if (counterType === 'arcane') {
       const attr1Roll = rollAttribute(character.attributes.attunement || 1);
@@ -8030,7 +8042,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         skillRoll += rollDie(2);
       }
 
-      const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + getAttackPenalty(character).total;
+      const { total: totalRoll, text: rollText } = explainAttackRoll([['Attunement', attr1Roll], ['Intellect', attr2Roll], ['Arcane Shaping', skillRoll]], [['Morality', hitBonus]], getAttackPenalty(character));
       const isHit = totalRoll >= enemyDefenseRoll;
 
       actionDesc = `*In a flash of light, I unleash an Arcane Counter-Strike at ${activeEnemy.name}!*`;
@@ -8041,8 +8053,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const netDmg = Math.max(1, rawDmg - soak) + critBonus(totalRoll, enemyDefenseRoll);
         const nextHp = Math.max(0, activeEnemy.hp - netDmg);
 
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}, Morality Dmg Bonus: +${dmgBonus}` : ''}${keystoneSpellPwr > 0 ? `, Void Weave: +${keystoneSpellPwr}` : ''}${keystoneAtkDmg > 0 ? `, Cinder Might: +${keystoneAtkDmg}` : ''}`;
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Arcane Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Attunement: ${attr1Roll}, Intellect: ${attr2Roll}, Arcane Shaping: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Radiant Arcane Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Arcane Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Radiant Arcane Damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
 
         if (nextHp === 0) {
           systemNotice += " [combat_end]";
@@ -8050,8 +8061,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         setActiveEnemy(prev => ({ ...prev, hp: nextHp }));
       } else {
-        const bonusesStr = hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : '';
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Arcane Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Attunement: ${attr1Roll}, Intellect: ${attr2Roll}, Arcane Shaping: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Arcane Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
       }
     } else if (counterType === 'divine') {
       const attr1Roll = rollAttribute(character.attributes.empathy || 1);
@@ -8063,7 +8073,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         skillRoll += rollDie(2);
       }
 
-      const totalRoll = attr1Roll + attr2Roll + skillRoll + hitBonus + getAttackPenalty(character).total;
+      const { total: totalRoll, text: rollText } = explainAttackRoll([['Empathy', attr1Roll], ['Willpower', attr2Roll], ['Divine Manifestation', skillRoll]], [['Morality', hitBonus]], getAttackPenalty(character));
       const isHit = totalRoll >= enemyDefenseRoll;
 
       actionDesc = `*With holy wrath, I strike back with a Divine Counter-Strike at ${activeEnemy.name}!*`;
@@ -8074,8 +8084,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         const netDmg = Math.max(1, rawDmg - soak) + critBonus(totalRoll, enemyDefenseRoll);
         const nextHp = Math.max(0, activeEnemy.hp - netDmg);
 
-        const bonusesStr = `${hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}, Morality Dmg Bonus: +${dmgBonus}` : ''}${keystoneSpellPwr > 0 ? `, Void Weave: +${keystoneSpellPwr}` : ''}${keystoneAtkDmg > 0 ? `, Cinder Might: +${keystoneAtkDmg}` : ''}`;
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Divine Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Empathy: ${attr1Roll}, Willpower: ${attr2Roll}, Divine Manifestation: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Holy radiant damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Divine Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Hit! Holy radiant damage: ${rawDmg} (includes +${dmgBonus} morality bonus${(keystoneSpellPwr + keystoneAtkDmg) > 0 ? ` +${keystoneSpellPwr + keystoneAtkDmg} keystone` : ''}), Soak: ${soak}.${critBonus(totalRoll, enemyDefenseRoll) ? CRIT_NOTE : ''} Net Damage: ${netDmg}. Enemy HP is now ${nextHp}/${activeEnemy.maxHp}.]`;
 
         if (nextHp === 0) {
           systemNotice += " [combat_end]";
@@ -8083,8 +8092,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
 
         setActiveEnemy(prev => ({ ...prev, hp: nextHp }));
       } else {
-        const bonusesStr = hitBonus > 0 ? `, Morality Hit Bonus: +${hitBonus}` : '';
-        systemNotice = `[Combat Action: Opportunity Counter-Attack! Divine Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (Empathy: ${attr1Roll}, Willpower: ${attr2Roll}, Divine Manifestation: ${skillRoll}${bonusesStr}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
+        systemNotice = `[Combat Action: Opportunity Counter-Attack! Divine Counter-Strike vs ${activeEnemy.name}. Attack Roll: ${totalRoll} (${rollText}) vs Defense Roll: ${enemyDefenseRoll}. Miss! no damage dealt.]`;
       }
     }
 

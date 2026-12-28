@@ -661,6 +661,8 @@ export default function PlayScreen({
   const isPatrol = !!activeAdventure?.isPatrol;
   // The GM ended the patrol and the engine paid out: only the way home is left.
   const patrolOver = isPatrol && !character.progression?.activePatrol && character.stats.hp > -5;
+  const patrolResult = character.progression?.lastPatrolResult;
+  const patrolPaid = patrolResult?.loot?.coinCp > 0 || patrolResult?.loot?.items?.length > 0 || patrolResult?.recovered?.length > 0;
   const isArena = !!activeAdventure?.isArena;
   const arenaOver = isArena && !character.progression?.activeArena;
   // A replay pays nothing (executeMilestoneUpgrades), so it must promise nothing.
@@ -2298,7 +2300,7 @@ export default function PlayScreen({
             <span className="text-3xl">🛡️</span>
             <h3 className="text-sm font-extrabold uppercase font-serif text-amber-400 tracking-wider">Patrol Over</h3>
             <p className="text-2xs text-slate-400 max-w-xs leading-relaxed">
-              The road is quiet again. Your spoils are in your pack.
+              The road is quiet again.{patrolPaid ? ' Your spoils are in your pack.' : ''}
             </p>
             <button
               type="button"

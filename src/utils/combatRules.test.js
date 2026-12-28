@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getArmorPieces, getArmorPieceType, describeGear, getWeaponType, getParryDie, traitDamageMods } from '../data/gearStats';
 import { mundaneImmunityFromArmor, mundaneDamageFactor, isMentalAttack, rollEnemyDefense } from './enemyDefense';
-import { getAttackPenalty } from './combatModifiers';
+import { getAttackPenalty, explainAttackRoll } from './combatModifiers';
 import { getCombatSheet } from './combatSheet';
 
 const hero = (over = {}) => ({
@@ -119,5 +119,21 @@ describe('combat stats panel numbers', () => {
     const s = getCombatSheet(hero({ equipment: { hand_right: 'Steel Sword', hand_left: 'Dagger' } }));
     expect(s.attacksPerAction).toBe(2);
     expect(s.attacks.map((a) => a.hitMod)).toEqual([-1, -1]);
+  });
+});
+
+describe('explainAttackRoll', () => {
+  it('shows the heavy load that lowered the roll (Rowan, 2026-12-27: 1 + 1 + 6 read as 7)', () => {
+    const roll = explainAttackRoll(
+      [['Empathy', 1], ['Willpower', 1], ['Divine Manifestation', 6]],
+      [['Luck', 0], ['Morality', 0]],
+      { total: -1, text: 'heavy load -1' },
+    );
+    expect(roll).toEqual({ total: 7, text: 'Empathy: 1, Willpower: 1, Divine Manifestation: 6, Penalties: heavy load -1' });
+  });
+
+  it('lists every bonus that counted, signed, and leaves out the zeros', () => {
+    const roll = explainAttackRoll([['Coord', 2], ['Power', 0]], [['Luck', 2], ['Dual wield', -3], ['Morality', 0], ['Next-roll bonus', 1]]);
+    expect(roll).toEqual({ total: 2, text: 'Coord: 2, Power: 0, Luck: +2, Dual wield: -3, Next-roll bonus: +1' });
   });
 });

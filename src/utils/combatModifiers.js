@@ -8,6 +8,23 @@
 import { calculateWeightAndVolume } from './items';
 import { conditionMods, conditionText } from './conditions';
 
+/**
+ * An attack roll's total and its explanation, built from the same list so the
+ * parts shown always add up to the total. `dice` are always shown; `mods` (luck,
+ * morality, weapon...) only when they are not zero. Damage bonuses do not belong
+ * here: listing them made rolls look 2 or 3 higher than they were.
+ */
+export function explainAttackRoll(dice, mods = [], penalty = { total: 0, text: '' }) {
+  const used = mods.filter(([, n]) => n);
+  const total = [...dice, ...used].reduce((sum, [, n]) => sum + n, 0) + (penalty.total || 0);
+  const parts = [
+    ...dice.map(([label, n]) => `${label}: ${n}`),
+    ...used.map(([label, n]) => `${label}: ${n > 0 ? '+' : ''}${n}`),
+  ];
+  if (penalty.total) parts.push(`Penalties: ${penalty.text}`);
+  return { total, text: parts.join(', ') };
+}
+
 export function getAttackPenalty(character) {
   const starvation = character?.daysWithoutFood || 0;
   const stats = character?.stats || {};

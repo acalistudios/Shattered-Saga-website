@@ -625,10 +625,11 @@ export function pendingPatrolEncounterFor(character, regionId) {
 }
 
 /** One-line summary of a finished patrol for the play log. */
-export function describePatrolResult({ outcome, loot, recovered = [], pursuitDamage = 0 }, droppedPack = null) {
+export function describePatrolResult({ outcome, loot, recovered = [], pursuitDamage = 0, fought = false }, droppedPack = null) {
   const head = {
     victory: 'Patrol over: the band is beaten.',
-    parley: 'Patrol over: you got past without a fight.',
+    // Blows can be traded before the talking starts.
+    parley: fought ? 'Patrol over: the fight ended in a truce.' : 'Patrol over: you got past without a fight.',
     escaped: 'Patrol over: you got away.',
   }[outcome] || 'Patrol over.';
   const parts = [];

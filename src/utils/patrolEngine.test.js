@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   applyPatrolCosts, rollPatrolLoot, patrolGearRecovery, pendingPatrolEncounterFor,
   isConsumable, addLootToInventory, buildPatrolAdventure, patrolIdFor, isPatrolId,
-  beginPatrol, markPatrolFought, normalizePatrolOutcome, rollPatrolOutcomeLoot, finishPatrol,
+  describePatrolResult, beginPatrol, markPatrolFought, normalizePatrolOutcome, rollPatrolOutcomeLoot, finishPatrol,
   PATROL_HOURS, PATROL_FATIGUE, PATROL_FOES, canBeginPatrol, getPatrolAllowance, patrolCoinCapCp,
   selectPatrolChoices, getPatrolChoices, patrolEncounterIdOf, patrolLevelOf, scaleRoadThreat,
 } from './patrolEngine';
@@ -328,5 +328,12 @@ describe('magic bandits', () => {
     const c = beginPatrol(traveler(), 'hedge_mage_brigands', undefined, 'region3');
     expect(c.progression.activePatrol.regionId).toBe('region3');
     expect(beginPatrol(traveler(), 'highway_bandit_ambush').progression.activePatrol.regionId).toBe('region1');
+  });
+});
+
+describe('describePatrolResult', () => {
+  it('does not claim there was no fight when blows were traded', () => {
+    expect(describePatrolResult({ outcome: 'parley', fought: true })).toContain('the fight ended in a truce');
+    expect(describePatrolResult({ outcome: 'parley', fought: false })).toContain('without a fight');
   });
 });
