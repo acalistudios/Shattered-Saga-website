@@ -474,3 +474,23 @@ export function getEquippedDefenseGear(equipment = {}) {
   const shieldName = hands.find(isShield) || null;
   return { weaponName, shieldName };
 }
+
+/** Prompt notice appended to a player's action when carrying a heavy load. Keeps SLOWED distinct from OVERLOADED. */
+export function formatEncumbrancePromptNotice(encumbrance) {
+  if (!encumbrance || (!encumbrance.isOverloaded && !encumbrance.isSlowed)) return '';
+  const drivenByVolume = encumbrance.volumeRatio > encumbrance.weightRatio;
+  const loadPct = Math.max(encumbrance.weightRatio, encumbrance.volumeRatio);
+  const loadKind = drivenByVolume ? 'pack volume' : 'weight';
+  if (encumbrance.isOverloaded) {
+    return `\n\n[WARNING: Player is OVERLOADED (${loadPct}% ${loadKind} capacity)! Physical movement and actions risk physical collapse. Double fatigue is consumed.]`;
+  }
+  return `\n\n[Notice: Player is SLOWED (${loadPct}% ${loadKind} capacity, still within carrying capacity — NOT overloaded). Movement is slightly heavier with a minor physical roll penalty; do not describe them as overloaded or exhausted unless their Fatigue stat is actually low.]`;
+}
+
+/** Status summary for the GM system prompt's Encumbrance block. */
+export function formatEncumbranceStatusLine(encumbrance) {
+  if (encumbrance?.isOverloaded) return 'OVERLOADED (Risks collapse, cannot move easily, 2x fatigue costs, heavy penalties)';
+  if (encumbrance?.isSlowed) return 'SLOWED (within capacity, NOT overloaded; slightly heavier movement only — check Fatigue stat before describing exhaustion)';
+  if (encumbrance?.isEncumbered) return 'ENCUMBERED';
+  return 'Light Load';
+}

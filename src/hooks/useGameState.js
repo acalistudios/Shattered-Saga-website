@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import storage from '../utils/storage';
 import { GMS, SAGA_ENGINES, BASE_SYSTEM_PROMPT, SKILLS_LIST, PROFESSIONS_LIST, ELEMENTS_LIST, getGm, DEFAULT_GM_ID, PREMIUM_TURN_COST } from '../data/gms';
 import { getArmorType, getShieldSoakDie, getShieldRollBonus, getDualWield, getDualWieldPenalty, getParryDie, isShieldName, getPlayerFightingStyle, getMatchupModifiers, inferFightingStyle, getArmorPieces, traitDamageMods, getWeaponType } from '../data/gearStats';
-import { calculateWeightAndVolume, clearLostEquipment, getItemDetails, getEquippedDefenseGear } from '../utils/items';
+import { calculateWeightAndVolume, clearLostEquipment, getItemDetails, getEquippedDefenseGear, formatEncumbrancePromptNotice, formatEncumbranceStatusLine } from '../utils/items';
 import { generateCompletion, executeOpposedCheck, rollDie, rollAttributePrimary, rollAttributeSecondary, rollSkillRanks } from '../utils/ai';
 import { ADVENTURES_LIST } from '../data/adventures';
 import { renameMerchantKeys, renameAdventureTrades } from '../utils/merchantRenames';
@@ -57,7 +57,7 @@ import { installStarfallBowstring, strungBowName, STARFALL_BOWSTRING } from '../
 import { resolveCombatTarget } from '../utils/combatTarget';
 import { filterGmItemGrants, filterGmCurrencyChanges, isElementalUnlockAllowed } from '../utils/rewardPolicy';
 import { claimDepot, isAtDepot, settleConfiscatedOnCompletion, shouldConfiscateOnEntry, reclaimDepotHold } from '../utils/depotEngine';
-import { historyForGm, latestSuggestions, tidyGmReply, quietFightNote, coinNote, handedItemNote, isRepeatCharge } from '../utils/gmHistory';
+import { historyForGm, latestSuggestions, tidyGmReply, quietFightNote, coinNote, handedItemNote, isRepeatCharge, playerOfferedCoin } from '../utils/gmHistory';
 import { dropCharacterPack, droppedPackNote, pickUpCharacterPack, forfeitDroppedPack, gatherPackFrom, movePackTo, wantsPackBack, wantsPackDown } from '../utils/packEngine';
 import {
   fleePackAnimalOnCombat,
@@ -109,7 +109,7 @@ import { extractSuggestedActions } from '../utils/gmSuggestions';
 import { objectiveIdFor } from '../utils/outcomeClaims';
 import { armFromPack, needsBothHands, questGear, settleHands, wearItem } from '../utils/questGear';
 import { requestedCheck, drainsFatigue, freshNames, healsSomeoneElse, isHealingDeed, withArticle } from '../utils/gmChecks';
-import { GM_LIMITS, limitGm, expandItemCounts, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
+import { GM_LIMITS, limitGm, isCompletionMilestone, companionIdFrom, roomFrom } from '../utils/gmLimits';
 import { capEnemyAttacks } from '../utils/enemyAttackCaps';
 
 function addCopperToCurrency(currency = {}, amountCp = 0) {
@@ -2197,14 +2197,7 @@ export default function useGameState() {
     }
 
     if ((encumbrance.isOverloaded || encumbrance.isSlowed) && !(activeAdventureId && wantsPackDown(actionText))) {
-      const drivenByVolume = encumbrance.volumeRatio > encumbrance.weightRatio;
-      const loadPct = Math.max(encumbrance.weightRatio, encumbrance.volumeRatio);
-      const loadKind = drivenByVolume ? 'pack volume' : 'weight';
-      if (encumbrance.isOverloaded) {
-        finalActionText += `\n\n[WARNING: Player is OVERLOADED (${loadPct}% ${loadKind} capacity)! Physical movement and actions risk physical collapse. Double fatigue is consumed.]`;
-      } else {
-        finalActionText += `\n\n[Notice: Player is SLOWED (${loadPct}% ${loadKind} capacity)! Physical actions suffer heavy fatigue and coordination penalties.]`;
-      }
+      finalActionText += formatEncumbrancePromptNotice(encumbrance);
     }
 
     // Calculate time and resource progression for this action
@@ -2683,7 +2676,7 @@ Inventory: ${character.inventory.join(', ')}
 Encumbrance Status:
 - Carried Weight: ${encumbrance.totalWeight}/${encumbrance.maxWeight} lbs (${encumbrance.weightRatio}% capacity)
 - Backpack Volume: ${encumbrance.totalVolume}/${encumbrance.maxVolume} L (${encumbrance.volumeRatio}% capacity)
-- Level: ${encumbrance.isOverloaded ? 'OVERLOADED (Risks collapse, cannot move easily, 2x fatigue costs, heavy penalties)' : (encumbrance.isSlowed ? 'SLOWED' : (encumbrance.isEncumbered ? 'ENCUMBERED' : 'Light Load'))}
+- Level: ${formatEncumbranceStatusLine(encumbrance)}
 - Physical Penalty: ${encumbrance.isEncumbered ? `${encumbrance.penaltyPercentage}% stat reduction, roll mod ${encumbrance.rollModifier}` : 'None'}
 Days Starving: ${character.daysWithoutFood || 0} (Roll Penalty: -${character.daysWithoutFood || 0})
 
@@ -3180,7 +3173,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       cleanedText = cleanedText.replace(addItemRegex, '').trim();
 
       const removeItemRegex = /\[remove_item:\s*([^\]]+)\]/gi;
-      const itemsToRemove = [...cleanedText.matchAll(removeItemRegex)].map(m => m[1].trim());
+      const itemsToRemove = limitGm.itemRemovals([...cleanedText.matchAll(removeItemRegex)].map(m => m[1].trim()));
       cleanedText = cleanedText.replace(removeItemRegex, '').trim();
 
       // 6. Currency adjustments
@@ -3202,7 +3195,7 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
         ? acceptedWager(character, activeAdventureId, wagerTag, { history: updatedHistory, inFight: !!activeEnemyRef.current || /\[combat_start/i.test(tidied.text) })
         : null;
       if (newWager) setCharacter(prev => placeWager(prev, activeAdventureId, newWager));
-      const currencyMatches = currencyPolicy.allowed.filter(c => !isRepeatCharge(updatedHistory, c)
+      const uncappedCurrencyMatches = currencyPolicy.allowed.filter(c => !isRepeatCharge(updatedHistory, c)
         && !(wagerTag && Math.abs(c.amount) === Number(wagerTag.amount)) && !isBetCharge(updatedHistory, c));
       const contest = newWager || wagerRef.current;
       if (contest && !contest.inFight) cleanedText = raiseContest(cleanedText);
@@ -3221,8 +3214,11 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       cleanedText = cleanedText.replace(addGoldRegex, '').trim();
 
       const removeGoldRegex = /\[remove_gold:\s*(\d+)(?:\s*(?:gp|gold))?\]/gi;
-      const goldToRemove = [...cleanedText.matchAll(removeGoldRegex)].reduce((acc, m) => acc + parseInt(m[1], 10), 0);
+      const rawGoldToRemove = [...cleanedText.matchAll(removeGoldRegex)].reduce((acc, m) => acc + parseInt(m[1], 10), 0);
       cleanedText = cleanedText.replace(removeGoldRegex, '').trim();
+      const { currencyMatches, goldToRemove } = limitGm.coinRemovals(uncappedCurrencyMatches, rawGoldToRemove, {
+        playerOfferedCoin: playerOfferedCoin(updatedHistory),
+      });
 
       // 7. Fatigue
       const fatigueRegex = /\[fatigue:\s*(?:(player|enemy)\s+)?([+-]?\d+)(?:\s*(?:points?|fatigue))?\]/gi;
@@ -3715,8 +3711,8 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
           }
         });
 
-        // A counted stack "Rations (12)" is one entry, so leave room for its units.
-        const parsedItemsToRemove = expandItemCounts(itemsToRemove, 100);
+        // Already expanded and capped per reply by limitGm.itemRemovals above.
+        const parsedItemsToRemove = itemsToRemove;
 
         // Only this adventure's authored items reach here (rewardPolicy).
         // Confiscated gear comes back solely through the depot claim below.

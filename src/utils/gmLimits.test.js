@@ -33,3 +33,32 @@ it('the hero can only be in a room the adventure has', () => {
   expect(roomFrom(rooms, 'Lord’s Study')).toBe("Lord's Study");
   expect(roomFrom(rooms, 'Nowhere')).toBeNull();
 });
+
+it('caps how many items one GM reply may remove', () => {
+  expect(limitGm.itemRemovals(['Torch x2', 'Rope'])).toEqual(['Torch', 'Torch', 'Rope']);
+  expect(limitGm.itemRemovals(['Torch x999999999'])).toHaveLength(5);
+  expect(limitGm.itemRemovals(['A', 'B', 'C', 'D', 'E', 'F', 'G'])).toEqual(['A', 'B', 'C', 'D', 'E']);
+});
+
+it('caps coin removal per GM reply, with higher room when the player offered coin', () => {
+  expect(limitGm.coinRemovals([{ amount: -1, unit: 'sp' }], 0)).toEqual({
+    currencyMatches: [{ amount: -1, unit: 'sp' }],
+    goldToRemove: 0,
+  });
+  expect(limitGm.coinRemovals([], 9999)).toEqual({
+    currencyMatches: [],
+    goldToRemove: 25,
+  });
+  expect(limitGm.coinRemovals([{ amount: -5000, unit: 'gp' }], 500)).toEqual({
+    currencyMatches: [{ amount: -25, unit: 'gp' }],
+    goldToRemove: 0,
+  });
+  expect(limitGm.coinRemovals([{ amount: -200, unit: 'gp' }], 0, { playerOfferedCoin: true })).toEqual({
+    currencyMatches: [{ amount: -200, unit: 'gp' }],
+    goldToRemove: 0,
+  });
+  expect(limitGm.coinRemovals([], 9999, { playerOfferedCoin: true })).toEqual({
+    currencyMatches: [],
+    goldToRemove: 250,
+  });
+});

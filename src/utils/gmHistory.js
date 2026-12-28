@@ -87,6 +87,12 @@ export function isRepeatCharge(history, { amount, unit }) {
   return new RegExp(`${amount}\\s*${unit}\\b`, 'i').test(note);
 }
 
+/** True when the player spoke of paying coin in their last two messages. */
+export function playerOfferedCoin(history) {
+  const said = (history || []).filter((m) => m.role === 'user').slice(-2);
+  return said.some((m) => COIN_RE.test(typed(m)));
+}
+
 /** The GM took ten gold in the story and never charged it: remind it when coin is on offer. */
 export function coinNote(history, currency = {}) {
   const said = (history || []).filter((m) => m.role === 'user').slice(-2);
