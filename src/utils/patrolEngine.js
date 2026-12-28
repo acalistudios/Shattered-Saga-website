@@ -501,11 +501,34 @@ export function markPatrolFought(character) {
 export const PATROL_OUTCOMES = ['victory', 'parley', 'escaped'];
 
 /**
- * The GM's claimed ending, checked against what the engine saw. Victory needs
- * a fight; a "victory" with no fight is a parley at best.
+ * True when the ordinary bandit leading this patrol was cut to half health or
+ * less in it. Peoples' bands are excluded (a victory costs standing with them),
+ * and so are beasts, which cannot surrender. `foe` is the enemy being fought
+ * now; if that fight has already closed, its kept wounds are read instead.
  */
-export function normalizePatrolOutcome(claimed, { fought }) {
+export function patrolLeaderBeaten(character, foe = null) {
+  const active = character?.progression?.activePatrol;
+  const leader = PATROL_FOES[active?.encounterId];
+  const encounter = TRAVEL_ENCOUNTERS.find(e => e.id === active?.encounterId);
+  if (!leader || leader.type === 'beast' || !encounter || encounter.people) return false;
+  const isLeader = f => String(f?.name || '').toLowerCase().trim() === leader.name.toLowerCase();
+  // Wounds from an earlier patrol on the same road do not count.
+  const seen = foe || (character.progression.woundedFoes || []).find(f => isLeader(f)
+    && patrolEncounterIdOf(f.adventureId) === active.encounterId && f.hours >= (active.startedAtHours ?? 0));
+  return isLeader(seen) && seen.maxHp > 0 && seen.hp <= seen.maxHp / 2;
+}
+
+/**
+ * The GM's claimed ending, checked against what the engine saw. Victory needs
+ * a fight; a "victory" with no fight is a parley at best. A beaten bandit
+ * leader who yields is a victory even if the GM calls it a parley (Hans
+ * 2026-12-28). "truce" is the GM saying armed bandits are still standing, which
+ * the engine cannot see because it tracks only the leader: that stays a parley.
+ */
+export function normalizePatrolOutcome(claimed, { fought, leaderBeaten = false }) {
   const outcome = String(claimed || '').trim().toLowerCase();
+  if (outcome === 'truce') return 'parley';
+  if (outcome === 'parley' && fought && leaderBeaten) return 'victory';
   if (outcome === 'victory') return fought ? 'victory' : 'parley';
   return PATROL_OUTCOMES.includes(outcome) ? outcome : 'escaped';
 }

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   applyPatrolCosts, rollPatrolLoot, patrolGearRecovery, pendingPatrolEncounterFor,
   isConsumable, addLootToInventory, buildPatrolAdventure, patrolIdFor, isPatrolId,
-  describePatrolResult, beginPatrol, markPatrolFought, normalizePatrolOutcome, rollPatrolOutcomeLoot, finishPatrol,
+  describePatrolResult, beginPatrol, markPatrolFought, normalizePatrolOutcome, patrolLeaderBeaten, rollPatrolOutcomeLoot, finishPatrol,
   PATROL_HOURS, PATROL_FATIGUE, PATROL_FOES, canBeginPatrol, getPatrolAllowance, patrolCoinCapCp,
   selectPatrolChoices, getPatrolChoices, patrolEncounterIdOf, patrolLevelOf, scaleRoadThreat,
 } from './patrolEngine';
@@ -187,6 +187,35 @@ describe('patrol as a played encounter', () => {
     expect(normalizePatrolOutcome('victory', { fought: false })).toBe('parley');
     expect(normalizePatrolOutcome('victory', { fought: true })).toBe('victory');
     expect(normalizePatrolOutcome('nonsense', { fought: true })).toBe('escaped');
+  });
+
+  it('a beaten bandit leader who yields is a victory, unless his band still stands', () => {
+    const c = beginPatrol(traveler(), 'highway_bandit_ambush');
+    const captain = hp => ({ name: 'Highwayman Captain', hp, maxHp: 16 });
+    expect(patrolLeaderBeaten(c, captain(8))).toBe(true);
+    expect(patrolLeaderBeaten(c, captain(9))).toBe(false);
+    expect(patrolLeaderBeaten(c, { ...captain(2), name: 'Someone Else' })).toBe(false);
+    expect(patrolLeaderBeaten(c)).toBe(false);
+    expect(normalizePatrolOutcome('parley', { fought: true, leaderBeaten: true })).toBe('victory');
+    expect(normalizePatrolOutcome('parley', { fought: true, leaderBeaten: false })).toBe('parley');
+    expect(normalizePatrolOutcome('truce', { fought: true, leaderBeaten: true })).toBe('parley');
+    expect(normalizePatrolOutcome('escaped', { fought: true, leaderBeaten: true })).toBe('escaped');
+  });
+
+  it('counts wounds kept from this patrol only, after the fight has closed', () => {
+    const c = beginPatrol(traveler(), 'highway_bandit_ambush');
+    const start = c.progression.activePatrol.startedAtHours;
+    const withWound = hours => ({ ...c, progression: { ...c.progression,
+      woundedFoes: [{ adventureId: patrolIdFor('highway_bandit_ambush', 1), name: 'Highwayman Captain', hp: 4, maxHp: 16, hours }] } });
+    expect(patrolLeaderBeaten(withWound(start + 1))).toBe(true);
+    expect(patrolLeaderBeaten(withWound(start - 1))).toBe(false);
+  });
+
+  it('never turns a talk with a people or a beast into a victory', () => {
+    for (const id of ['goblin_toll', 'dwarf_hold_patrol', 'frostfire_glacier_ambush']) {
+      const c = beginPatrol(traveler(), id);
+      expect(patrolLeaderBeaten(c, { name: PATROL_FOES[id].name, hp: 1, maxHp: 20 })).toBe(false);
+    }
   });
 
   it('escaping pays nothing; parley pays from the talking approach', () => {

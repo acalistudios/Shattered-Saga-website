@@ -80,7 +80,7 @@ import { merchantsAtLocation, detectMentionedMerchants, buyFromMerchant, sellToM
 import { recordDiscoveries, resolveLoanRemovals, returnLoan, settleLoansOnLeave, settleMissingLoans, getLoan } from '../utils/discoveries';
 import {
   PATROL_FOES, patrolGearRecovery, isPatrolId, patrolEncounterIdOf, patrolIdFor, beginPatrol, markPatrolFought,
-  normalizePatrolOutcome, rollPatrolOutcomeLoot, finishPatrol as applyPatrolFinish, describePatrolResult, FLEE_PURSUIT_FRACTION, canBeginPatrol, getPatrolChoices, selectPatrolChoices,
+  normalizePatrolOutcome, patrolLeaderBeaten, rollPatrolOutcomeLoot, finishPatrol as applyPatrolFinish, describePatrolResult, FLEE_PURSUIT_FRACTION, canBeginPatrol, getPatrolChoices, selectPatrolChoices,
 } from '../utils/patrolEngine';
 import {
   isArenaId, arenaIdFor, beginArenaBout, markArenaFought, normalizeArenaOutcome,
@@ -2631,6 +2631,7 @@ Respect the engine's supplied check result when the player uses a suggestion; do
 ${hunted ? `This is the band that killed the player on this road and took their gear. ${activeAdventure.npcs[0].name} has it. Make that recognizable, but do not hand it over: the engine returns it if the player wins.\n` : ''}End the patrol by emitting exactly one of these, once, when it is truly over:
 - [patrol_end: victory] — the band is defeated, routed, or surrenders after a fight. If the player wounded them and they yield, that is victory, not parley.
 - [patrol_end: parley] — the player talks, bribes, or intimidates their way past without a fight.
+- [patrol_end: truce] — blows were traded, but armed members of the band are still standing and willing to fight, and they let the player pass. If nobody is left to fight, use victory instead.
 - [patrol_end: escaped] — the player gets away.
 The engine pays the predefined spoils and reports them; never name loot or amounts yourself. Never emit [milestone: adventure_complete], [objective_complete] or [ending_selected] on a patrol.
 `;
@@ -4006,7 +4007,9 @@ Ensure all tags are formatted exactly as shown. Always describe the narrative ev
       const activePatrol = character.progression?.activePatrol;
       if (onPatrol && patrolEndClaim !== null && activePatrol) {
         const fought = activePatrol.fought || combatStartTriggered || parsedEnemyAttacks.length > 0 || !!activeEnemy;
-        const outcome = normalizePatrolOutcome(patrolEndClaim, { fought });
+        const outcome = normalizePatrolOutcome(patrolEndClaim, {
+          fought, leaderBeaten: patrolLeaderBeaten(character, activeEnemyRef.current),
+        });
         const loot = rollPatrolOutcomeLoot(activePatrol.encounterId, outcome, Math.random, character.stats.level);
         const pending = character.progression?.pendingGearRecovery;
         const recovered = outcome === 'victory' && pending?.patrolEncounterId === activePatrol.encounterId ? (pending.items || []) : [];
