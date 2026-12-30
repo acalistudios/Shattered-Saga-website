@@ -13,7 +13,7 @@ import { ADVENTURES_LIST } from './data/adventures';
 import { isGloballyBanned } from './utils/safety';
 import { spendGemBalance, usesServerGems } from './utils/gemLedger';
 import storage, { SLOT_STALE_EVENT } from './utils/storage';
-import { consumeAccountReturn, safeBackScreen } from './utils/accountReturn';
+import { consumeAccountReturn, safeBackScreen, socialSignInProblem } from './utils/accountReturn';
 import {
   isBackendConfigured,
   signUpEmail,
@@ -420,8 +420,10 @@ function App() {
 
     if (authError) {
       setAccountAuthError(authError);
-      const source = authProvider ? `${authProvider} ${authFlow === 'link' ? 'linking' : 'sign-in'}` : 'Sign-in';
-      setAccountNotice(`${source} failed. Use Login Help to report this if retrying does not work. Error: ${authError}.`);
+      const problem = socialSignInProblem(authError, authProvider, authFlow);
+      // A retry needs the sign-in buttons, which are on the overview.
+      if (problem.canRetry) setAccountInitialSection('overview');
+      setAccountNotice(problem.message);
       return;
     }
 
@@ -437,10 +439,11 @@ function App() {
     setSessionExpired(false);
     setSandboxMode(false);
     fetchUserProfile();
+    // Without a hero loaded, the play screen would be an empty shell.
     if (['play', 'adventure_selection'].includes(returnScreen)) {
-      setScreen(returnScreen);
+      setScreen(safeBackScreen(returnScreen, character, activeAdventureId));
     }
-  }, [fetchUserProfile, setSandboxMode]);
+  }, [fetchUserProfile, setSandboxMode, character, activeAdventureId]);
 
   // Listen for global 401 session-expired events without wiping local progress.
   // Only show the expiry banner if the player was previously signed in.
@@ -653,6 +656,7 @@ function App() {
       await apiSignOut(); // clears the Better Auth bearer token
       clearLocalSlots();
       prepareLocalSlotsForGuest();
+      consumeAccountReturn(); // the next player must not land on this one's screen
       storage.remove('shattered_username');
       storage.remove('shattered_email');
       // The signed-out player's character is still in memory, and the persist

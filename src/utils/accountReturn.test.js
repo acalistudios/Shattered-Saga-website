@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import storage from './storage';
-import { consumeAccountReturn, safeBackScreen } from './accountReturn';
+import { consumeAccountReturn, safeBackScreen, socialSignInProblem } from './accountReturn';
 
 describe('account return keys', () => {
   beforeEach(() => {
@@ -13,6 +13,20 @@ describe('account return keys', () => {
     storage.set('account_return_section', 'store');
     expect(consumeAccountReturn()).toEqual({ screen: 'play', section: 'store' });
     expect(consumeAccountReturn()).toEqual({ screen: null, section: null });
+  });
+});
+
+describe('a social sign-in that did not finish', () => {
+  it('says a slow sign-in can simply be tried again', () => {
+    const p = socialSignInProblem('state_mismatch', 'google');
+    expect(p.canRetry).toBe(true);
+    expect(p.message).toMatch(/^Google sign-in took too long/);
+    expect(p.message).not.toContain('state_mismatch');
+  });
+  it('names linking and cancelling, and reports anything else with its code', () => {
+    expect(socialSignInProblem('access_denied', 'facebook', 'link').message).toBe('Facebook linking was canceled. You can try again.');
+    expect(socialSignInProblem('email_not_found', 'facebook')).toMatchObject({ canRetry: false });
+    expect(socialSignInProblem('email_not_found', null).message).toMatch(/^Sign-in failed.*email_not_found/);
   });
 });
 

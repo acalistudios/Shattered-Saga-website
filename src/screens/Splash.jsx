@@ -13,6 +13,9 @@ const FEATURED_ADVENTURE_IDS = ['ashveil_keep', 'saltblood_mines', 'sunken_spire
 const readResetParams = () => {
   if (typeof window === 'undefined') return { token: null, error: null };
   const params = new URLSearchParams(window.location.search);
+  // A failed Google or Facebook sign-in also returns ?error=. App explains that
+  // one, and this screen must not clear it first: its effects run before App's.
+  if (params.has('auth_provider')) return { token: null, error: null };
   return { token: params.get('token'), error: params.get('error') };
 };
 const clearResetParams = () => {
