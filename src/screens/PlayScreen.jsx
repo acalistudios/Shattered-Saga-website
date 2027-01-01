@@ -3139,7 +3139,7 @@ export default function PlayScreen({
             })()}
 
           {/* Input Mode Toggles & Active Roll Modifier Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div className="flex flex-wrap max-w-full items-center gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-850">
               <span className="text-4xs uppercase tracking-widest text-slate-500 font-bold px-1.5 select-none">
                 Mode:
@@ -3190,7 +3190,7 @@ export default function PlayScreen({
             </div>
 
             {nextRollModifier !== 0 && (
-              <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-3xs font-extrabold uppercase tracking-wider border shadow-sm transition-all animate-pulse ${
+              <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl sm:rounded-full text-3xs font-extrabold uppercase tracking-wider leading-snug border shadow-sm transition-all animate-pulse ${
                 nextRollModifier > 0
                   ? 'bg-amber-500/15 border-amber-400/40 text-amber-300 shadow-amber-500/10'
                   : 'bg-rose-500/15 border-rose-500/40 text-rose-300 shadow-rose-500/10'

@@ -458,7 +458,7 @@ export default function Splash({
                   }
                 }
               }}
-              className="px-2.5 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-4xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors"
+              className="px-2.5 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 text-4xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors shrink-0 whitespace-nowrap"
             >
               Unlock 💎5
             </button>
@@ -555,7 +555,7 @@ export default function Splash({
               handleSelectSlot();
             }
           }}
-          className={`flex justify-between items-center p-3 rounded-lg border transition-all text-left ${
+          className={`flex flex-wrap sm:flex-nowrap justify-between items-center gap-2.5 p-3 rounded-lg border transition-all text-left ${
             isLocked
               ? 'border-red-955/45 bg-red-950/5 opacity-80 cursor-not-allowed'
               : isActive 
@@ -575,8 +575,8 @@ export default function Splash({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className={`text-xs font-bold truncate font-serif ${isLocked ? 'text-red-400 line-through' : 'text-slate-200'}`}>{char.name}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className={`text-xs font-bold break-words font-serif ${isLocked ? 'text-red-400 line-through' : 'text-slate-200'}`}>{char.name}</span>
                 {isActive && !isLocked && (
                   <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 text-5xs font-extrabold uppercase tracking-widest leading-normal shrink-0">
                     Active
@@ -597,7 +597,7 @@ export default function Splash({
             </div>
           </div>
           
-          <div className="flex items-center gap-2 ml-4 shrink-0">
+          <div className="flex items-center gap-2 ml-auto sm:ml-4 shrink-0">
             <button
               type="button"
               disabled={isLocked}
@@ -823,7 +823,7 @@ export default function Splash({
                         type="button"
                         onClick={handleForgotPassword}
                         disabled={isAuthLoading}
-                        className="w-full text-right text-4xs text-slate-400 hover:text-amber-400 underline cursor-pointer disabled:opacity-50"
+                        className="w-full py-2.5 min-h-[44px] text-right text-4xs text-slate-400 hover:text-amber-400 underline cursor-pointer disabled:opacity-50"
                       >
                         Forgot password?
                       </button>
